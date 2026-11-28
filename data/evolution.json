@@ -1,11 +1,11 @@
 {
   "_meta": {
     "generated_by": "scripts/extract-evolution.mjs",
-    "generated_at": "2026-11-13T15:58:05.000Z",
+    "generated_at": "2026-11-28T16:46:15.000Z",
     "do_not_edit": true
   },
   "version": 1,
-  "generated_at": "2026-11-13T15:58:05.000Z",
+  "generated_at": "2026-11-28T16:46:15.000Z",
   "events": [
     {
       "id": "EVT-adr-001",
@@ -5644,6 +5644,304 @@
       "division": null,
       "product": null,
       "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-3302698-labs-sound-frequency",
+      "type": "route_added",
+      "date": "2026-11-19T03:20:14.000Z",
+      "title": "Route added: /labs/sound-frequency",
+      "summary": "app/labs/sound-frequency/page.tsx added in 3302698.",
+      "references": [
+        "3302698",
+        "app/labs/sound-frequency/page.tsx"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-381",
+      "type": "pr_merged",
+      "date": "2026-11-19T03:23:39.000Z",
+      "title": "feat(labs): publish Frequency Sound Animation App at /labs/sound-frequency",
+      "summary": "feat(labs): publish Frequency Sound Animation App at /labs/sound-frequency (0 files changed).",
+      "references": [
+        "PR#381",
+        "10aac05"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-383",
+      "type": "pr_merged",
+      "date": "2026-11-20T20:55:31.000Z",
+      "title": "feat(labs): publish Girih — Turkish Geometry Explorer at /labs/turkish-geometry-explorer",
+      "summary": "feat(labs): publish Girih — Turkish Geometry Explorer at /labs/turkish-geometry-explorer (7 files changed).",
+      "references": [
+        "PR#383",
+        "2f80ba2"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-2f80ba2-labs-turkish-geometry-explorer",
+      "type": "route_added",
+      "date": "2026-11-20T20:55:31.000Z",
+      "title": "Route added: /labs/turkish-geometry-explorer",
+      "summary": "app/labs/turkish-geometry-explorer/page.tsx added in 2f80ba2.",
+      "references": [
+        "2f80ba2",
+        "app/labs/turkish-geometry-explorer/page.tsx",
+        "PR#383"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-385",
+      "type": "pr_merged",
+      "date": "2026-11-20T21:27:52.000Z",
+      "title": "feat(labs): publish Girih 3D — Turkish Geometry Explorer at /labs/turkish-geometry-explorer-3d",
+      "summary": "feat(labs): publish Girih 3D — Turkish Geometry Explorer at /labs/turkish-geometry-explorer-3d (7 files changed).",
+      "references": [
+        "PR#385",
+        "b3dee3b"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-b3dee3b-labs-turkish-geometry-explorer-3d",
+      "type": "route_added",
+      "date": "2026-11-20T21:27:52.000Z",
+      "title": "Route added: /labs/turkish-geometry-explorer-3d",
+      "summary": "app/labs/turkish-geometry-explorer-3d/page.tsx added in b3dee3b.",
+      "references": [
+        "b3dee3b",
+        "app/labs/turkish-geometry-explorer-3d/page.tsx",
+        "PR#385"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-387",
+      "type": "pr_merged",
+      "date": "2026-11-28T00:21:49.000Z",
+      "title": "Publish Marlboro House GeoTwin (password-gated) at /geo/ev",
+      "summary": "Publish Marlboro House GeoTwin (password-gated) at /geo/ev (1 files changed).",
+      "references": [
+        "PR#387",
+        "e1c6ad6"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-389",
+      "type": "pr_merged",
+      "date": "2026-11-28T01:23:59.000Z",
+      "title": "Publish WRY LIRR mechanical system simulation at /geo/rig and /labs/rig",
+      "summary": "Publish WRY LIRR mechanical system simulation at /geo/rig and /labs/rig (2 files changed).",
+      "references": [
+        "PR#389",
+        "f4e426b"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-f4e426b-labs-rig",
+      "type": "route_added",
+      "date": "2026-11-28T01:23:59.000Z",
+      "title": "Route added: /labs/rig",
+      "summary": "app/labs/rig/page.tsx added in f4e426b.",
+      "references": [
+        "f4e426b",
+        "app/labs/rig/page.tsx",
+        "PR#389"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-391",
+      "type": "pr_merged",
+      "date": "2026-11-28T02:32:38.000Z",
+      "title": "Publish gated GO-W005 page and GO-GO board",
+      "summary": "Publish gated GO-W005 page and GO-GO board (2 files changed).",
+      "references": [
+        "PR#391",
+        "bec2652"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-393",
+      "type": "pr_merged",
+      "date": "2026-11-28T02:35:45.000Z",
+      "title": "feat(labs): publish Drill Rig Simulator at /labs/rig-simulator",
+      "summary": "feat(labs): publish Drill Rig Simulator at /labs/rig-simulator (2 files changed).",
+      "references": [
+        "PR#393",
+        "433e424"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-433e424-labs-rig-simulator",
+      "type": "route_added",
+      "date": "2026-11-28T02:35:45.000Z",
+      "title": "Route added: /labs/rig-simulator",
+      "summary": "app/labs/rig-simulator/page.tsx added in 433e424.",
+      "references": [
+        "433e424",
+        "app/labs/rig-simulator/page.tsx",
+        "PR#393"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-395",
+      "type": "pr_merged",
+      "date": "2026-11-28T03:54:37.000Z",
+      "title": "Publish gated GO-W001, GO-W002, GO-W004 pages and update GO-GO board",
+      "summary": "Publish gated GO-W001, GO-W002, GO-W004 pages and update GO-GO board (4 files changed).",
+      "references": [
+        "PR#395",
+        "59e6a7c"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-397",
+      "type": "pr_merged",
+      "date": "2026-11-28T04:42:54.000Z",
+      "title": "Upgrade Drill Rig Alignment Trainer scoring and guided controls",
+      "summary": "Upgrade Drill Rig Alignment Trainer scoring and guided controls (4 files changed).",
+      "references": [
+        "PR#397",
+        "57e3c48"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-399",
+      "type": "pr_merged",
+      "date": "2026-11-28T06:20:18.000Z",
+      "title": "Publish gated GO-W003 concept page (Scope Model Concept v0)",
+      "summary": "Publish gated GO-W003 concept page (Scope Model Concept v0) (1 files changed).",
+      "references": [
+        "PR#399",
+        "8a3a4eb"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-401",
+      "type": "pr_merged",
+      "date": "2026-11-28T07:49:36.000Z",
+      "title": "GO-W005 Stage 1 — WRY reading app (gated)",
+      "summary": "GO-W005 Stage 1 — WRY reading app (gated) (1 files changed).",
+      "references": [
+        "PR#401",
+        "ed21958"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-403",
+      "type": "pr_merged",
+      "date": "2026-11-28T08:02:50.000Z",
+      "title": "GO-W005: embed WRY-SIM-001 system simulation as a Simulation view (gated)",
+      "summary": "GO-W005: embed WRY-SIM-001 system simulation as a Simulation view (gated) (1 files changed).",
+      "references": [
+        "PR#403",
+        "7850e9d"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-405",
+      "type": "pr_merged",
+      "date": "2026-11-28T08:18:40.000Z",
+      "title": "feat(labs): Drill Rig Simulator v3.0 Evolution Edition",
+      "summary": "feat(labs): Drill Rig Simulator v3.0 Evolution Edition (2 files changed).",
+      "references": [
+        "PR#405",
+        "9535af8"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-407",
+      "type": "pr_merged",
+      "date": "2026-11-28T15:17:26.000Z",
+      "title": "Drill Rig Simulator v3.0.1 — canonical RigCore maths core (Phase 0)",
+      "summary": "Drill Rig Simulator v3.0.1 — canonical RigCore maths core (Phase 0) (2 files changed).",
+      "references": [
+        "PR#407",
+        "e97916d"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-409",
+      "type": "pr_merged",
+      "date": "2026-11-28T16:12:17.000Z",
+      "title": "Drill Rig Simulator v3.1 Augmented — STL augmentation on RigCore",
+      "summary": "Drill Rig Simulator v3.1 Augmented — STL augmentation on RigCore (2 files changed).",
+      "references": [
+        "PR#409",
+        "51266ff"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-411",
+      "type": "pr_merged",
+      "date": "2026-11-28T16:46:15.000Z",
+      "title": "feat(labs): Drill Rig Simulator v3.1.1 — mobile edition",
+      "summary": "feat(labs): Drill Rig Simulator v3.1.1 — mobile edition (2 files changed).",
+      "references": [
+        "PR#411",
+        "36b04d1"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
     }
   ],
   "stats": {
@@ -5658,7 +5956,7 @@
     },
     "scenes_total": 9,
     "milestones_shipped": 7,
-    "prs_merged": 181,
+    "prs_merged": 197,
     "verified_capabilities": 8
   }
 }
