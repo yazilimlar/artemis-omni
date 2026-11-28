@@ -2,11 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drill Rig Alignment Trainer — Engineer &amp; Operator Simulator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* layout: one-screen in-cab display. brief on top, twin view (side + plan), monitor readouts, operator levers at the thumb */
@@ -172,6 +170,11 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 .role .card h3{font:700 13px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--spec);margin:0 0 6px}
 .role .card p{margin:0 0 6px;color:#d5dde5;font-size:14px}
 
+.sim-guide{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0}
+.sim-guide li{padding:9px;border:1px solid var(--line);border-radius:8px;color:var(--mute);font-size:13px}
+.sim-guide li[aria-current="step"]{border-color:#5fc9e2;color:#e9eef3;background:#17313c;font-weight:700}
+.sim-scope{color:var(--mute);font-size:13px;line-height:1.4}
+.simwrap button:focus-visible{outline:2px solid #5fc9e2;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -272,7 +275,12 @@ length = (ground level − tip level) / cos θ</pre>
 <main id="sim" hidden><div class="simwrap">
 <h1>Full-mission simulator</h1>
 <p style="margin:0;color:#d5dde5;max-width:68ch">One pile, end to end, the way the job actually runs. The <b>engineer</b> owns the schedule, the tolerance envelope and the sign-off. The <b>operator</b> owns the levers: mast, rotation, crowd and pull-down. The ground owns everything else — it pushes back, it walks the hole, and it stalls a rotary that is pushed too hard. Time runs at 60× (1 second on screen = 1 minute on site) so a real ROP in m/h produces a pile in minutes, not hours.</p>
-<div class="scen" id="simScen"></div>
+<p class="sim-scope">Training simulation only. Settings, tolerances and outcomes are not field directions or engineer approval.</p>
+<div class="scen" id="simScen" aria-label="Training missions"></div>
+<ol class="sim-guide" aria-label="Mission steps">
+<li id="guideSelect">1. Pick a mission</li><li id="guideMast">2. Set and lock mast</li><li id="guideDrill">3. Rotate and drill</li><li id="guideReport">4. Review result</li>
+</ol>
+<p id="guideCue" class="sim-scope" role="status"></p>
 <div class="role">
  <div class="card"><h3>Engineer — pile schedule</h3><p id="simSched"></p><p id="simVerdict"></p></div>
  <div class="card"><h3>Operator — brief</h3><p id="simBrief"></p><p style="color:var(--mute);font-size:13px">Set the mast first, lock it, start rotation, then hold DRILL. Ease crowd before hard ground, spin clean on the way up, and watch the projected tip — the hole remembers every early mistake for its full length.</p></div>
@@ -913,10 +921,9 @@ function fresh(){
     fired:{},done:false,toolChanges:0,padX,padY,maxTq:0,log:[]};
  log(`Pile set out. Design: ${sc.batter?'1:'+sc.batter+' at '+String(sc.az).padStart(3,'0')+'°':'plumb'}, target ${sc.target.toFixed(2)} m, Ø${sc.dia} mm.`);
  if(sc.pad)log(`Pad falls ${sc.pad.toFixed(1)}° toward ${sc.padAz}°. Pad split in the design frame: X ${padX.toFixed(2)}°, Y ${padY.toFixed(2)}° — chassis dial-in = design split minus pad split.`);
- buildScen();buildCtl();render(true);
+ buildScen();buildCtl();q('simLock').textContent='Lock mast';q('simRot').textContent='Rotation: off';q('simDrill').classList.remove('on');render(true);
 }
 function log(m){S.log.push(`[${String(Math.floor(S.time)).padStart(3,'0')} min] ${m}`);const el=q('simLog');if(el)el.textContent=S.log.slice(-40).join('\n'),el.scrollTop=el.scrollHeight}
-function designDir(){const sc=SCEN[si],th=sc.batter?Math.atan(1/sc.batter):0,a=rad(sc.az);return {th,e:Math.sin(th)*Math.sin(a),n:Math.cos? Math.sin(th)*Math.cos(a):0}}
 function trueAngles(){ // cylinder (mx,my) + pad split = true mast inclination components in design frame, then rotate to E/N
  const sc=SCEN[si],a=rad(sc.az);
  const tx=rad(S.mx+S.padX), ty=rad(S.my+S.padY); // fore/aft along az, lateral right of az
@@ -924,13 +931,33 @@ function trueAngles(){ // cylinder (mx,my) + pad split = true mast inclination c
  return {e,n,th:deg(Math.atan(Math.hypot(e,n))),az:(deg(Math.atan2(e,n))+360)%360};
 }
 function curPos(){return S.path[S.path.length-1]}
-function projTip(){const sc=SCEN[si],p=curPos(),rem=Math.max(0,sc.target-S.depth),d=S.dir||{e:0,n:0};
- const e=(p.e+d.e*rem)*1000,n=(p.n+d.n*rem)*1000;return {e,n,mm:Math.hypot(e,n)}}
-function devPct(){const p=curPos();return S.depth>0.2?Math.hypot(p.e,p.n)/S.depth*100:0}
+// Convention: stations and target are drilled lengths; E/N and vertical are metres.
+function unitFromSlopes(e,n){const l=Math.hypot(1,e,n);return {e:e/l,n:n/l,v:1/l}}
+function designAt(sc,station){
+ const t=sc.batter?Math.atan(1/sc.batter):0,a=rad(sc.az),h=station*Math.sin(t);
+ return {e:h*Math.sin(a),n:h*Math.cos(a),v:station*Math.cos(t)};
+}
+function advance(p,dir,step,station){const u=unitFromSlopes(dir.e,dir.n);return {z:station,e:p.e+u.e*step,n:p.n+u.n*step,v:(p.v||0)+u.v*step}}
+function residual(sc,p,station){
+ const d=designAt(sc,station),e=p.e-d.e,n=p.n-d.n,mm=Math.hypot(e,n)*1000;
+ return {e_mm:e*1000,n_mm:n*1000,mm,pct:station>.2?mm/(station*10):0};
+}
+function projTip(){
+ const sc=SCEN[si],p=curPos(),rem=Math.max(0,sc.target-S.depth),d=S.dir||trueAngles();
+ return residual(sc,advance(p,d,rem,sc.target),sc.target);
+}
+function currentResidual(){return residual(SCEN[si],curPos(),S.depth)}
+function devPct(){return currentResidual().pct}
+function guideSim(){
+ const steps=['guideSelect','guideMast','guideDrill','guideReport'],i=S.done?3:S.locked?2:1;
+ for(let k=0;k<steps.length;k++){const el=q(steps[k]);if(i===k)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current')}
+ const next=S.done?'Run complete. Review both limits and export the training record.':!S.locked?'Set the mast to the mission’s design, then lock it.':!S.rot?'Start rotation before you hold Drill.':S.drilling?'Drilling. Watch the projected tip and torque.':'Hold Drill and watch the projected tip and torque.';
+ const cue=q('guideCue');if(cue.textContent!==next)cue.textContent=next;
+}
 function buildScen(){q('simScen').innerHTML=SCEN.map((s,i)=>`<button type="button" data-i="${i}" class="${i===si?'on':''}">${s.name}</button>`).join('');
  q('simScen').querySelectorAll('button').forEach(b=>b.onclick=()=>{si=+b.dataset.i;fresh()});
  const sc=SCEN[si];
- q('simSched').innerHTML=`Ø${sc.dia} mm · target <b>${sc.target.toFixed(2)} m</b> · ${sc.batter?`batter <b>1:${sc.batter}</b> toe az <b>${String(sc.az).padStart(3,'0')}°</b>`:'<b>plumb</b>'}<br>Verticality tolerance <b>1:${Math.round(100/sc.tolDev)}</b> (${sc.tolDev}%) · tip tolerance <b>${sc.tolTip} mm</b>${sc.water<90?`<br>Groundwater at <b>${sc.water} m</b>`:''}`;
+ q('simSched').innerHTML=`Ø${sc.dia} mm · target <b>${sc.target.toFixed(2)} m</b> · ${sc.batter?`batter <b>1:${sc.batter}</b> toe az <b>${String(sc.az).padStart(3,'0')}°</b>`:'<b>plumb</b>'}<br>Design-relative deviation limit <b>1:${Math.round(100/sc.tolDev)}</b> (${sc.tolDev}%) · tip tolerance <b>${sc.tolTip} mm</b>${sc.water<90?`<br>Groundwater at <b>${sc.water} m</b>`:''}`;
  q('simBrief').textContent=sc.brief;
  q('simReport').innerHTML=''}
 const CTLS=[['mx','Mast fore/aft X (cylinder)',-18,8,.1,v=>v.toFixed(1)+'°'],['my','Mast lateral Y (cylinder)',-6,6,.1,v=>v.toFixed(1)+'°'],['rpm','Rotary speed',0,40,1,v=>v.toFixed(0)+' rpm'],['crowd','Crowd / pull-down',0,100,1,v=>v.toFixed(0)+' %']];
@@ -941,46 +968,46 @@ function gauges(){
  const rows=[['Depth',S.depth.toFixed(2)+' m',S.depth>=sc.target-.1?'ok':''],
   ['ROP',(S.drilling?S.rop.toFixed(1):'0.0')+' m/h',''],['Torque',S.torque.toFixed(0)+' kNm',S.torque>105?'bad':S.torque>85?'':''],
   ['Rated torque use',clamp(S.torque/1.2,0,130).toFixed(0)+' %',S.torque>120?'bad':''],
-  ['Hole deviation',devPct().toFixed(2)+' %',devPct()>sc.tolDev?'bad':'ok'],
-  ['Projected tip offset',pr.mm.toFixed(0)+' mm',pr.mm>sc.tolTip?'bad':'ok'],
+  ['Design-relative deviation',devPct().toFixed(2)+' %',devPct()>sc.tolDev?'bad':'ok'],
+  ['Projected tip error',pr.mm.toFixed(0)+' mm',pr.mm>sc.tolTip?'bad':'ok'],
   ['True mast X / Y',(ta.th<.02?'plumb':ta.th.toFixed(2)+'° @ '+ta.az.toFixed(0)+'°'),''],
   ['Soil now',soilAt(S.depth).n,''],['Stalls',String(S.stalls),S.stalls?'bad':'ok'],
   ['Tool wear',S.wear.toFixed(0)+' %',S.wear>80?'bad':''],['Fuel',S.fuel.toFixed(0)+' L',''],['Site time',S.time.toFixed(0)+' min','']];
  q('simGauges').innerHTML=rows.map(([k,v,c])=>`<div class="${c}"><i>${k}</i><b>${v}</b></div>`).join('');
  const light=pr.mm>sc.tolTip||devPct()>sc.tolDev?'var(--bad)':(pr.mm>sc.tolTip*.7||devPct()>sc.tolDev*.7)?'var(--rig)':'var(--ok)';
- q('simVerdict').innerHTML=`<span class="light" style="background:${light}"></span><b>Engineer:</b> ${pr.mm>sc.tolTip?'Projected tip is OUT of tolerance — stop, pull back 2 m, ream and re-plumb before this becomes the as-built.':devPct()>sc.tolDev?'Deviation is over the verticality limit even though the tip may still land — correct now, it will not correct itself.':pr.mm>sc.tolTip*.7?'Inside tolerance but using it up. Hold this line, do not chase it back and forth.':'On line. Keep the same disciplined settings and log every stratum change.'}`;
+ q('simVerdict').innerHTML=`<span class="light" style="background:${light}"></span><b>Engineer:</b> ${pr.mm>sc.tolTip?'Projected tip is OUT of tolerance — pause and review the simulated mast and hole path.':devPct()>sc.tolDev?'Deviation is over the design-relative limit even though the tip may still land — correct now, it will not correct itself.':pr.mm>sc.tolTip*.7?'Inside tolerance but using it up. Hold this line, do not chase it back and forth.':'On line. Keep the same disciplined settings and log every stratum change.'}`;
 }
 function drawSim(){
  const c=q('simCanvas');if(!c||!c.clientWidth)return;const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
  if(c.width!==Math.round(w*d)){c.width=w*d;c.height=h*d}
  const x=c.getContext('2d');if(!x)return;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
  const sc=SCEN[si],maxD=sc.target+3,x0=56,x1=w-70,y0=26,yy=z=>y0+z/maxD*(h-y0-14),scX=mm=> (x0+x1)/2 + mm/1000*((x1-x0)/8);
- x.font='600 11px "Barlow Condensed",Arial';x.fillStyle='#8b98a7';x.fillText('SECTION · hole path exaggerated ×8 horizontally',8,14);
+ x.font='600 11px "Barlow Condensed",Arial';x.fillStyle='#8b98a7';x.fillText('SECTION ALONG DESIGN AZIMUTH · horizontal ×8',8,14);
  let top=0;sc.soils.forEach(s=>{const b=Math.min(s.to,maxD);x.fillStyle=s.c;x.fillRect(x0,yy(top),x1-x0,yy(b)-yy(top));x.fillStyle='#d9dee4';x.textAlign='right';x.fillText(s.n.toUpperCase(),x1-5,yy(top)+13);x.textAlign='left';top=b});
  for(let z=0;z<=maxD;z+=3){x.strokeStyle='#2c3642';x.beginPath();x.moveTo(x0-5,yy(z));x.lineTo(x0,yy(z));x.stroke();x.fillStyle='#8b98a7';x.fillText(z+'',x0-26,yy(z)+4)}
  if(sc.water<90){x.strokeStyle='#5fc9e2';x.setLineDash([4,4]);x.beginPath();x.moveTo(x0,yy(sc.water));x.lineTo(x1,yy(sc.water));x.stroke();x.setLineDash([]);x.fillStyle='#5fc9e2';x.fillText('WT '+sc.water+' m',x1+6,yy(sc.water)+4)}
  // design axis
- const dd=designDir();x.strokeStyle='#5fc9e2';x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();x.moveTo(scX(0),yy(0));x.lineTo(scX(dd.e*sc.target*1000*8/8),yy(sc.target));x.stroke();x.setLineDash([]);
+ const axis=designAt(sc,sc.target),az=rad(sc.az),along=p=>(p.e*Math.sin(az)+p.n*Math.cos(az))*1000*8;x.strokeStyle='#5fc9e2';x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();x.moveTo(scX(0),yy(0));x.lineTo(scX(along(axis)),yy(sc.target));x.stroke();x.setLineDash([]);
  // tolerance envelope at tip
- x.strokeStyle='#4fc48d';x.beginPath();x.moveTo(scX(-sc.tolTip*8),yy(sc.target));x.lineTo(scX(sc.tolTip*8),yy(sc.target));x.lineWidth=3;x.stroke();
+ x.strokeStyle='#4fc48d';x.beginPath();x.moveTo(scX(along(axis)-sc.tolTip*8),yy(sc.target));x.lineTo(scX(along(axis)+sc.tolTip*8),yy(sc.target));x.lineWidth=3;x.stroke();
  x.fillStyle='#5fc9e2';x.fillText('TIP '+sc.target.toFixed(2)+' m',x1+6,yy(sc.target)+4);
  // actual path (horizontal exaggeration x8 for visibility)
- x.strokeStyle='#f2a71b';x.lineWidth=3;x.beginPath();S.path.forEach((p,i)=>{const px=scX((p.e)*1000*8),py=yy(p.z);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
- const p=curPos();x.fillStyle='#ef6f5e';x.beginPath();x.arc(scX(p.e*1000*8),yy(S.depth),4,0,7);x.fill();
- x.fillStyle='#e9eef3';x.fillText('TOOL',scX(p.e*1000*8)+8,yy(S.depth)+4);
+ x.strokeStyle='#f2a71b';x.lineWidth=3;x.beginPath();S.path.forEach((p,i)=>{const px=scX(along(p)),py=yy(p.z);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ const p=curPos();x.fillStyle='#ef6f5e';x.beginPath();x.arc(scX(along(p)),yy(S.depth),4,0,7);x.fill();
+ x.fillStyle='#e9eef3';x.fillText('TOOL',scX(along(p))+8,yy(S.depth)+4);
 }
-function render(force){if(q('sim').hidden)return;gauges();drawSim()}
+function render(force){if(q('sim').hidden)return;guideSim();gauges();drawSim()}
 function finishSim(){
- S.done=true;const sc=SCEN[si],p=curPos(),tipMM=Math.hypot(p.e,p.n)*1000,dev=devPct();
+ S.done=true;const sc=SCEN[si],p=curPos(),tipMM=currentResidual().mm,dev=devPct();
  const pass=tipMM<=sc.tolTip&&dev<=sc.tolDev;
  const grade=!pass?'REJECT — engineer review':(S.stalls===0&&S.wear<70?'A — accept, exemplary':'B — accept');
  const stars=pass?(S.stalls===0&&tipMM<=sc.tolTip*.5?3:S.stalls<=1?2:1):0;
  q('simReport').innerHTML=`<h2>As-built report — ${sc.name}</h2><div class="res">
-  <div><i>Drilled length</i><b>${S.depth.toFixed(2)} m</b></div><div><i>Vertical depth</i><b>${(S.depth*Math.cos(rad(trueAngles().th))).toFixed(2)} m</b></div>
+  <div><i>Drilled length</i><b>${S.depth.toFixed(2)} m</b></div><div><i>Vertical depth</i><b>${(p.v||0).toFixed(2)} m</b></div>
   <div><i>Tip offset (actual)</i><b>${tipMM.toFixed(0)} mm</b><small>tol ${sc.tolTip} mm</small></div><div><i>Deviation</i><b>${dev.toFixed(2)} %</b><small>tol ${sc.tolDev} %</small></div>
   <div><i>Max torque</i><b>${S.maxTq.toFixed(0)} kNm</b></div><div><i>Stalls</i><b>${S.stalls}</b></div>
   <div><i>Site time</i><b>${S.time.toFixed(0)} min</b></div><div><i>Fuel / wear</i><b>${S.fuel.toFixed(0)} L / ${S.wear.toFixed(0)}%</b></div></div>
-  <p class="verdict${pass?'':' no'}" style="margin-top:10px"><b>Engineer sign-off: ${grade}.</b> ${pass?'Pile is inside both the tip and verticality envelopes. Log it, cage it, pour it.':'Do not pour. Options in order: accept-as-is only with the designer\u2019s written concession, ream and re-drill the top section, or abandon and re-pile offset — the engineer decides, the operator does not.'} ${stars?'★'.repeat(stars)+'☆'.repeat(3-stars):''}</p>`;
+  <p class="verdict${pass?'':' no'}" style="margin-top:10px"><b>Training grade: ${grade}.</b> ${pass?'Run is within both modeled limits. Record the result.':'The run exceeded a modeled limit. Review the alignment and repeat the scenario.'} ${stars?'★'.repeat(stars)+'☆'.repeat(3-stars):''}</p>`;
  log(`AS-BUILT: tip offset ${tipMM.toFixed(0)} mm, deviation ${dev.toFixed(2)}%, ${S.stalls} stalls — ${grade}.`);
  try{navigator.vibrate&&navigator.vibrate(pass?[40,60,40]:200)}catch(e){}
 }
@@ -1007,7 +1034,7 @@ function tick(t){
      S.rop=soil.rop*crowdF*rpmWin*(1-S.wear/260);
      for(const ev of sc.events)if(Math.abs(S.depth-ev.at)<1.2&&ev.k==='cobble')S.rop*=.45;
      for(const ev of sc.events)if(Math.abs(S.depth-ev.at)<1.0&&ev.k==='soft')S.rop*=1.7;
-     const dz=S.rop/60*dt; // site-min per real-sec: ROP m/h * (1 min /60) per sec
+     const dz=Math.min(Math.max(0,sc.target-S.depth),S.rop/60*dt); // site-min per real-sec: ROP m/h * (1 min /60) per sec
      // direction: start from true mast angles, then walk
      if(!S.dir){const ta=trueAngles();S.dir={e:ta.e,n:ta.n}}
      const wa=rad(sc.walk[1]); // hole walk: direction angle grows per metre drilled, faster with excess crowd in hard ground
@@ -1015,7 +1042,7 @@ function tick(t){
      const walkA=sc.walk[0]*0.00185*hardF*(0.5+excess)*dz; // rad of added inclination over this step; calibrated so a disciplined plumb pile lands ~30 mm at 18 m
      S.dir={e:S.dir.e + Math.sin(wa)*walkA, n:S.dir.n + Math.cos(wa)*walkA};
      const p=curPos();S.depth=Math.min(sc.target,S.depth+dz);
-     S.path.push({z:S.depth,e:p.e+S.dir.e*dz,n:p.n+S.dir.n*dz});
+     S.path.push(advance(p,S.dir,dz,S.depth));
      S.fuel+=dt*(2.1+S.crowd/38); S.wear+=dz*(soil.ucs/28)*(S.crowd>75?1.8:1);
      for(const ev of sc.events)if(!S.fired[ev.k+ev.at]&&S.depth>=ev.at){S.fired[ev.k+ev.at]=1;log('GROUND: '+ev.msg)}
      if(S.depth>=sc.target){log(`Tip reached at ${sc.target.toFixed(2)} m.`);finishSim()}
@@ -1024,16 +1051,21 @@ function tick(t){
  render();
 }
 q('simLock').onclick=()=>{S.locked=!S.locked;q('simLock').textContent=S.locked?'Mast locked ✓':'Lock mast';
- if(S.locked){const ta=trueAngles();S.dir={e:ta.e,n:ta.n};log(`Mast locked. True inclination ${ta.th.toFixed(2)}° toward ${ta.az.toFixed(0)}° (cylinders X ${S.mx.toFixed(1)}°, Y ${S.my.toFixed(1)}°).`)}else{S.dir=null;log('Mast unlocked — settings can be changed.')}};
-q('simRot').onclick=()=>{S.rot=!S.rot;q('simRot').textContent='Rotation: '+(S.rot?'on · '+S.rpm+' rpm':'off');log(S.rot?'Rotation started.':'Rotation stopped.')};
+ if(S.locked){const ta=trueAngles();S.dir={e:ta.e,n:ta.n};log(`Mast locked. True inclination ${ta.th.toFixed(2)}° toward ${ta.az.toFixed(0)}° (cylinders X ${S.mx.toFixed(1)}°, Y ${S.my.toFixed(1)}°).`)}else{S.dir=null;log('Mast unlocked — settings can be changed.')}render();};
+q('simRot').onclick=()=>{S.rot=!S.rot;q('simRot').textContent='Rotation: '+(S.rot?'on · '+S.rpm+' rpm':'off');log(S.rot?'Rotation started.':'Rotation stopped.');render();};
 const db=q('simDrill');
 db.addEventListener('pointerdown',e=>{e.preventDefault();if(!S.locked){log('Engineer: mast is not locked — lock it before drilling.');return}if(!S.rot){log('Operator: rotation is off — start rotation before crowd.');return}S.drilling=true;db.classList.add('on');try{db.setPointerCapture(e.pointerId)}catch(_){}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>db.addEventListener(ev,()=>{S.drilling=false;db.classList.remove('on')}));
 db.addEventListener('contextmenu',e=>e.preventDefault());
-q('simUp').onclick=()=>{if(S.depth<=0)return;const p=S.path;let removed=0;while(p.length>1&&removed<1){p.pop();removed=p[p.length-1]? (S.depth-p[p.length-1].z):0;S.depth=p[p.length-1].z}
+const stopKeyboardDrill=()=>{S.drilling=false;db.classList.remove('on');render();};
+db.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.code!=='Enter')return;e.preventDefault();if(!e.repeat&&S.locked&&S.rot&&!S.done){S.drilling=true;db.classList.add('on');render();}});
+db.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();stopKeyboardDrill();}});
+db.addEventListener('blur',stopKeyboardDrill);
+window.addEventListener('blur',stopKeyboardDrill);
+q('simUp').onclick=()=>{if(S.depth<=0||S.done||S.drilling)return;const p=S.path,target=Math.max(0,S.depth-1);while(p.length>1&&p[p.length-2].z>=target)p.pop();if(p.length>1){const from=p[p.length-2],to=p[p.length-1],f=(target-from.z)/(to.z-from.z);p[p.length-1]={z:target,e:from.e+(to.e-from.e)*f,n:from.n+(to.n-from.n)*f,v:(from.v||0)+((to.v||0)-(from.v||0))*f};}S.depth=target;
  S.time+=4;S.fuel+=6;log(`Clean spin and pull up to ${S.depth.toFixed(2)} m (+4 min). Reaming the last metre clears spoil and can recover a small amount of walk.`);render(true)};
 q('simReset').onclick=()=>fresh();
-q('simExport').onclick=()=>{const sc=SCEN[si],p=curPos(),data={pile:sc.name,diameter_mm:sc.dia,design:{batter:sc.batter?('1:'+sc.batter):'plumb',azimuth_deg:sc.az,target_m:sc.target},asbuilt:{depth_m:+S.depth.toFixed(2),tip_offset_mm:Math.round(Math.hypot(p.e,p.n)*1000),deviation_pct:+devPct().toFixed(2),stalls:S.stalls,site_time_min:+S.time.toFixed(0),fuel_L:+S.fuel.toFixed(0),tool_wear_pct:+S.wear.toFixed(0)},path:S.path.filter((_,i)=>i%5===0||i===S.path.length-1),log:S.log};
+q('simExport').onclick=()=>{const sc=SCEN[si],p=curPos(),data={schema_version:2,training_only:true,completed:S.done,measurement_basis:'horizontal residual at matched drilled-length station',pile:sc.name,diameter_mm:sc.dia,design:{batter:sc.batter?('1:'+sc.batter):'plumb',azimuth_deg:sc.az,target_m:sc.target},asbuilt:{depth_m:+S.depth.toFixed(2),vertical_depth_m:+(p.v||0).toFixed(3),tip_offset_mm:Math.round(currentResidual().mm),deviation_pct:+devPct().toFixed(2),projected_tip_error_mm:Math.round(projTip().mm),stalls:S.stalls,site_time_min:+S.time.toFixed(0),fuel_L:+S.fuel.toFixed(0),tool_wear_pct:+S.wear.toFixed(0)},path:S.path.filter((_,i)=>i%5===0||i===S.path.length-1),log:S.log};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='asbuilt_'+sc.name.split(' ')[0]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 /* tabs integration */
 function showSim(){q('app').hidden=true;q('theory').hidden=true;q('sim').hidden=false;q('tabT').classList.remove('on');q('tabL').classList.remove('on');q('tabS').classList.add('on');if(!S)fresh();render(true)}
