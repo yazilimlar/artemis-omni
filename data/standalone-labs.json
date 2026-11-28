@@ -263,7 +263,9 @@
       "sandbox": "allow-scripts allow-downloads",
       "paths": [
         "/geo/rig-simulator",
-        "/geo/rig-simulator/index.html"
+        "/geo/rig-simulator/index.html",
+        "/geo/rig-simulator-evolution",
+        "/geo/rig-simulator-evolution/index.html"
       ],
       "reason": "Canvas training and user-initiated JSON export only; no shared origin."
     }
