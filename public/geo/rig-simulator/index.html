@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.3 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.4 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -414,6 +414,15 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 }
 /* ===== end V4.3 layer ===== */
 
+/* ===== V4.4 — scene zoom viewport (chrome only) ===== */
+.sim-scene{overflow:hidden}
+#rigScene{transform-origin:50% 50%;will-change:transform}
+#zoomCtl{position:absolute;right:8px;bottom:8px;z-index:8;display:flex;gap:6px;align-items:center;background:rgba(10,16,22,.88);border:1px solid var(--line);border-radius:9px;padding:5px}
+#zoomCtl button{width:38px;height:38px;border:1px solid #334457;border-radius:7px;background:#192530;color:var(--ink);font:700 17px var(--f-body);line-height:1}
+#zoomCtl button:active{border-color:var(--rig);color:var(--rig)}
+#zoomCtl span{font:600 11.5px var(--f-mono);color:var(--mute);min-width:38px;text-align:center}
+/* ===== end V4.4 layer ===== */
+
 </style>
 </head>
 <body>
@@ -445,7 +454,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.3 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.4 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -768,7 +777,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.3 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.4 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -793,7 +802,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="work" hidden>
   <div class="wk-shell">
     <div class="wk-head">
-      <div class="eyebrow">ARTEMIS v4.3 · SURVEY TO DRILL</div>
+      <div class="eyebrow">ARTEMIS v4.4 · SURVEY TO DRILL</div>
       <h1>Position the Rig · Steer · Drill</h1>
       <div class="subtle">Work from the survey, not from guesses: set out the pin from the reference points, drag the rig into place on the plan, read the angles three ways — trigonometry, vector match, analytic geometry — steer, then hand the geometry to the Field Simulator and drill it.</div>
     </div>
@@ -826,7 +835,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.3 · Clean Edition</b><span>One edition — survey-to-drill workflow, live 2D profile, rig sound.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<footer id="v4foot"><b>ARTEMIS v4.4 · Clean Edition</b><span>One edition — survey-to-drill workflow, live 2D profile, rig sound, scene zoom.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2661,7 +2670,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.3', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.4', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -3189,6 +3198,41 @@ window.wkRefresh=wkDraw;
   window.RG=RG;
 })();
 wkDraw();
+})();
+
+</script>
+<script>
+/* ===== V4.4 additive script: scene zoom =====
+   The simulator's own camera is yaw-only with fixed elevation and
+   distance (closure state, not reachable without rewriting the core),
+   so zoom is a viewport magnification of the rendered scene inside its
+   frame: wheel on desktop, pinch on touch, buttons always available.
+   Orbit drag is delta-based, so it keeps working at any zoom. */
+(function(){
+"use strict";
+const cv=document.getElementById('rigScene'); if(!cv) return;
+const scene=cv.parentElement;
+const ctl=document.createElement('div'); ctl.id='zoomCtl';
+ctl.innerHTML='<button type="button" id="zOut" aria-label="Zoom out">−</button><span id="zPct">100%</span><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zReset" aria-label="Reset zoom">⟲</button>';
+scene.appendChild(ctl);
+let z=1;
+function apply(){ cv.style.transform='scale('+z+')';
+  const p=document.getElementById('zPct'); if(p) p.textContent=Math.round(z*100)+'%'; }
+function setZ(nz){ z=Math.min(3,Math.max(1,nz)); apply(); }
+document.getElementById('zIn').addEventListener('click',()=>setZ(z*1.25));
+document.getElementById('zOut').addEventListener('click',()=>setZ(z/1.25));
+document.getElementById('zReset').addEventListener('click',()=>setZ(1));
+cv.addEventListener('wheel',e=>{ e.preventDefault(); setZ(z*(e.deltaY<0?1.13:0.885)); },{passive:false});
+const ptrs=new Map(); let pinchD=0;
+cv.addEventListener('pointerdown',e=>{ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinchD=Math.hypot(a.x-b.x,a.y-b.y); } });
+cv.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2&&pinchD>0){ const [a,b]=[...ptrs.values()];
+    const d2=Math.hypot(a.x-b.x,a.y-b.y); if(d2>0){ setZ(z*(d2/pinchD)); pinchD=d2; } } });
+['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinchD=0; }));
+window.sceneZoom={ set:setZ, get:()=>z };
+apply();
 })();
 
 </script>
