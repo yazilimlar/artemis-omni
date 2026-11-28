@@ -212,7 +212,7 @@ export const ATLAS_STYLE_META: Record<AtlasStyle, { title: string; blurb: string
   geodesic: {
     title: "The labs as a geodesic dome",
     blurb:
-      "A lattice under tension — thirteen nodes in a triangulated shell, flagships nearest the crown, Diana standing guard at the heart of the dome. Drag to orbit, click a node to open its lab.",
+      "A lattice under tension — every lab a node in a triangulated shell, flagships nearest the crown, Diana standing guard at the heart of the dome. Drag to orbit, click a node to open its lab.",
   },
   octagon: {
     title: "The labs as an octagon",
@@ -222,17 +222,17 @@ export const ATLAS_STYLE_META: Record<AtlasStyle, { title: string; blurb: string
   rotonda: {
     title: "The labs as a sala rotonda",
     blurb:
-      "A round mosaic hall — thirteen medallions inlaid in concentric rings beneath the oculus, flagships in the innermost ring, Diana standing on the central medallion. Drag to orbit, click a medallion to open its lab.",
+      "A round mosaic hall — a medallion for every lab inlaid in concentric rings beneath the oculus, flagships in the innermost ring, Diana standing on the central medallion. Drag to orbit, click a medallion to open its lab.",
   },
   gallery: {
     title: "The labs as a gallery",
     blurb:
-      "The Architect's wall — thirteen live screens in a dark room, the colossus Diana standing guard at the center. Hover to lean in; click a screen and she'll loose a golden arrow to open its lab.",
+      "The Architect's wall — every lab a live screen in a dark room, the colossus Diana standing guard at the center. Hover to lean in; click a screen and she'll loose a golden arrow to open its lab.",
   },
   radcliffe: {
     title: "The labs as the Radcliffe Camera",
     blurb:
-      "The Radcliffe Camera itself — thirteen live screens ring its drum while Diana patrols a slow orbit; step Inside into the round reading room, where she presides over the catalogue table. Drag to orbit, click a screen and she'll loose a golden arrow to open its lab.",
+      "The Radcliffe Camera itself — live screens for the labs ring its drum while Diana patrols a slow orbit; step Inside into the round reading room, where she presides over the catalogue table. Drag to orbit, click a screen and she'll loose a golden arrow to open its lab.",
   },
 };
 
