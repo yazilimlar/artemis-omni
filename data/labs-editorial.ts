@@ -476,13 +476,13 @@ export const labsEditorial: LabEditorial[] = [
     title: "Drill Rig Field Simulator",
     eyebrow: "Construction Intelligence",
     href: "/labs/rig-simulator",
-    statusLabel: "v4",
+    statusLabel: "v4.1",
     statusTone: "test",
     Icon: Hammer,
     accentIcon: Landmark,
     description:
-      "A compact, mobile-friendly drill rig field simulator and alignment trainer on the canonical RigCore maths — one clean edition, no version shell: operator cab console, live telemetry, pre-start release, geotechnical profile and instructor fault injection, plus the Site Theory Labs. The Evolution Edition keeps every earlier version at /labs/rig-simulator-evolution.",
-    signals: ["Operator cab console", "Live telemetry", "Instructor fault injection", "Clean single edition"],
+      "A compact, mobile-friendly drill rig field simulator and alignment trainer on the canonical RigCore maths — one clean edition, no version shell: operator cab console, live telemetry, pre-start release, geotechnical profile and instructor fault injection, plus the Site Theory Labs. v4.1 adds a Drawings studio that drafts three-view technical drawings of any pile (front, side, plan — dimensioned, PNG export), a sticky thumb time bar, cab sound and generative music. The Evolution Edition keeps every earlier version at /labs/rig-simulator-evolution.",
+    signals: ["Operator cab console", "Live telemetry", "3-view pile drawings", "Sound & generative music"],
     commercialPath:
       "Best pilot path: piling and drilling crew alignment training, field-setup practice, and instructor-led fault drills.",
     boundary:

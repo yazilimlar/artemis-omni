@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.1 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -314,6 +314,36 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
   .sim-kpis{grid-template-columns:repeat(2,1fr)}
 }
 /* ===== end V4 layer ===== */
+/* ===== V4.1 — Drawings module, time bar, music toggle (chrome only) ===== */
+#timeBar{position:sticky;top:54px;z-index:6;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(13,20,28,.92);border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:10px 0 2px;backdrop-filter:blur(6px)}
+#timeBar .tb-label{font:700 11px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-right:2px}
+#timeBar .tb-seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+#timeBar .tb-seg button{border:0;background:transparent;color:var(--mute);min-height:40px;padding:7px 13px;border-radius:6px;font:700 13px var(--f-mono)}
+#timeBar .tb-seg button.on{background:var(--rig);color:#171100}
+#tbPause{margin-left:auto;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:40px;padding:7px 14px;border-radius:8px;font:600 13px var(--f-body)}
+#bMus.on{border-color:var(--ok);color:var(--ok)}
+#draw{flex:1;overflow-y:auto;min-height:0;background:var(--bg)}
+.draw-shell{max-width:1240px;margin:0 auto;padding:14px 14px 26px}
+.draw-head h1{font:700 24px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;margin:2px 0}
+.draw-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.draw-form label{font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.draw-form input{background:#0b131c;color:#fff;border:1px solid #334457;border-radius:6px;padding:9px 10px;font:14px var(--f-mono);width:100%;min-width:0;min-height:44px}
+.draw-actions{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
+.draw-actions button{flex:1;border:1px solid #334457;border-radius:8px;background:#192530;color:var(--ink);min-height:44px;padding:9px 12px;font:600 13.5px var(--f-body);white-space:nowrap}
+.draw-actions button.primary{background:var(--rig);border-color:var(--rig);color:#171100;font-weight:700}
+.dwg-wrap{background:#20262e;border:1px solid var(--line);border-radius:10px;padding:8px;overflow-x:auto}
+#dwgCanvas{display:block;width:100%;height:auto;border-radius:4px}
+.draw-note{color:var(--mute);font-size:12.5px;line-height:1.5;margin-top:10px}
+@media (max-width:820px){
+  #tabs button{font-size:12px;padding:11px 3px 9px;letter-spacing:.05em}
+  #timeBar{top:50px}
+  .draw-form{grid-template-columns:1fr 1fr}
+  .draw-head h1{font-size:20px}
+  .draw-shell{padding:10px 9px 18px}
+}
+@media (max-width:480px){ .draw-form{grid-template-columns:1fr 1fr} #timeBar .tb-seg button{padding:7px 10px} }
+/* ===== end V4.1 layer ===== */
+
 </style>
 </head>
 <body>
@@ -323,6 +353,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
       <button type="button" id="tabS" class="on">Field Simulator</button>
       <button type="button" id="tabT">Alignment Trainer</button>
       <button type="button" id="tabL">Theory &amp; Labs</button>
+      <button type="button" id="tabD">Drawings</button>
     </nav>
     <div class="nav-tools">
       <div class="role-grp" role="group" aria-label="Role selector">
@@ -331,6 +362,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
         <button type="button" data-grole="dual">Dual Shift</button>
       </div>
       <button type="button" id="bSfx" class="tool-btn" title="Toggle Web Audio cab synthesizer">SFX: OFF</button>
+      <button type="button" id="bMus" class="tool-btn" title="Toggle generative Web Audio music">MUSIC: OFF</button>
     </div>
   </div>
 </div>
@@ -341,7 +373,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.1 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -399,7 +431,18 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
             </label>
           </div>
           <div class="sim-control" id="simControls"></div>
-          <div class="sim-actions">
+          <div id="timeBar" role="group" aria-label="Simulation time controls">
+  <span class="tb-label">Time</span>
+  <div class="tb-seg">
+    <button type="button" data-speed="1">1×</button>
+    <button type="button" data-speed="5">5×</button>
+    <button type="button" data-speed="10">10×</button>
+    <button type="button" data-speed="30">30×</button>
+  </div>
+  <button type="button" id="tbPause">Pause</button>
+</div>
+
+<div class="sim-actions">
             <button id="armSim" type="button" class="primary">Enable Hydraulics</button>
             <button id="holdDrill" type="button">Hold to Drill</button>
             <button id="hoistSim" type="button">Raise Tool</button>
@@ -650,7 +693,32 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   <ul><li>Read chassis pitch and roll only after the rig is at its working heading and the tracks have settled.</li><li>Set true X and Y on the mast monitor, then check the mast face with a digital level in two planes at right angles.</li><li>For azimuth, have survey set two offset stakes on the toe-azimuth line through the pin and sight the mast against them.</li><li>Tilting the mast moves the tool point. Check the pin again after raking and again after the first metres of drilling.</li><li>These are general methods. The project specification and the rig manual govern tolerances, limits and procedure.</li></ul>
 </div></main>
 
-<footer id="v4foot"><b>ARTEMIS v4 · Clean Edition</b><span>The current simulator — one edition, no version shell.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<main id="draw" hidden>
+  <div class="draw-shell">
+    <div class="draw-head">
+      <div class="eyebrow">ARTEMIS v4.1 · TECHNICAL DRAWING STUDIO</div>
+      <h1>Pile Drawings · 3 Views</h1>
+      <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
+    </div>
+    <div class="draw-form">
+      <label>Pile ID <input id="dwgId" type="text" value="P-01" autocomplete="off"></label>
+      <label>Diameter (mm) <input id="dwgDia" type="number" value="900" min="100" step="10"></label>
+      <label>Pile Length (m) <input id="dwgLen" type="number" value="18" min="1" step="0.1"></label>
+      <label>Batter X — Front (°) <input id="dwgBx" type="number" value="4" step="0.1"></label>
+      <label>Batter Y — Side (°) <input id="dwgBy" type="number" value="2" step="0.1"></label>
+      <label>Toe Azimuth (°) <input id="dwgAz" type="number" value="35" step="1"></label>
+    </div>
+    <div class="draw-actions">
+      <button type="button" id="dwgLoad">Load Simulator / Trainer Setup</button>
+      <button type="button" id="dwgRedraw">Redraw Sheet</button>
+      <button type="button" id="dwgPng" class="primary">Download PNG</button>
+    </div>
+    <div class="dwg-wrap"><canvas id="dwgCanvas" width="1488" height="1056"></canvas></div>
+    <p class="draw-note" id="dwgNote">Front and side elevations show the pile axis at its batter through schematic strata, with depth, toe-offset and diameter dimensions; the plan plots head vs toe with the offset vector and north point. Schematic — not for construction.</p>
+  </div>
+</main>
+
+<footer id="v4foot"><b>ARTEMIS v4.1 · Clean Edition</b><span>One edition — now with 3-view pile drawings, a thumb time bar, sound &amp; generative music.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2278,6 +2346,236 @@ const _tr31=window.theoryRefresh;window.theoryRefresh=()=>{_tr31();startAnim31()
 (function(){var t=0;function refit(){try{if(window.simRefresh)window.simRefresh();if(window.trainerRefresh)window.trainerRefresh();if(window.theoryRefresh)window.theoryRefresh();}catch(e){}}
 window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(refit,180);});
 window.addEventListener('orientationchange',function(){setTimeout(refit,250);});})();
+</script>
+<script>
+/* ===== V4.1 additive script: Drawings module + time bar + music =====
+   Additive only — the six original scripts are untouched. Navigation is
+   extended by wrapping the existing tab handlers. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const on=(id,ev,fn)=>{const e=$(id); if(e) e.addEventListener(ev,fn);};
+
+/* ---------- Drawings module: navigation ---------- */
+const drawMain=$('draw');
+function hideDraw(){ if(drawMain) drawMain.hidden=true; const d=$('tabD'); if(d) d.classList.remove('on'); }
+['tabS','tabT','tabL'].forEach(id=>{ const b=$(id); if(!b) return; const orig=b.onclick;
+  b.onclick=function(ev){ if(orig) orig.call(b,ev); hideDraw(); }; });
+on('tabD','click',()=>{
+  ['sim','app','theory'].forEach(id=>{ const m=$(id); if(m) m.hidden=true; });
+  if(drawMain) drawMain.hidden=false;
+  ['tabS','tabT','tabL'].forEach(id=>{ const b=$(id); if(b) b.classList.remove('on'); });
+  $('tabD').classList.add('on');
+  if(window.simPause) try{ window.simPause(); }catch(e){}
+  try{ activeMod='draw'; }catch(e){}
+  drawAll();
+});
+
+/* ---------- Time bar (synced to the existing #simSpeed + #pauseSim) ---------- */
+const speedSel=$('simSpeed');
+if(speedSel && !speedSel.querySelector('option[value="30"]')){
+  const o=document.createElement('option'); o.value='30'; o.textContent='30× Fast'; speedSel.appendChild(o);
+}
+function syncTimeBar(){
+  const v=speedSel?speedSel.value:'5';
+  document.querySelectorAll('#timeBar [data-speed]').forEach(b=>b.classList.toggle('on',b.dataset.speed===v));
+  const p=$('pauseSim'), tb=$('tbPause');
+  if(p&&tb) tb.textContent=(p.textContent||'Pause').trim();
+}
+document.querySelectorAll('#timeBar [data-speed]').forEach(b=>b.addEventListener('click',()=>{
+  if(!speedSel) return; speedSel.value=b.dataset.speed;
+  speedSel.dispatchEvent(new Event('change',{bubbles:true})); syncTimeBar();
+}));
+on('tbPause','click',()=>{ const p=$('pauseSim'); if(p) p.click(); setTimeout(syncTimeBar,60); });
+if(speedSel) speedSel.addEventListener('change',syncTimeBar);
+setInterval(syncTimeBar,800); syncTimeBar();
+
+/* ---------- Generative music engine (Web Audio, no files) ---------- */
+const MUS={ ctx:null,on:false,timer:null,chord:0,nextT:0,
+  chords:[ [110.00,164.81,246.94,261.63], [87.31,130.81,220.00,329.63], [130.81,196.00,246.94,329.63], [98.00,146.83,246.94,329.63] ],
+  roots:[55.00,43.65,65.41,49.00], bells:[440.00,523.25,587.33,659.25,783.99,880.00], bi:2,
+  toggle(){ const b=$('bMus'); this.on=!this.on;
+    if(this.on){ const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC){ this.on=false; if(b) b.textContent='MUSIC: N/A'; return; }
+      if(!this.ctx){ const c=this.ctx=new AC();
+        this.master=c.createGain(); this.master.gain.value=0; this.master.connect(c.destination);
+        this.delay=c.createDelay(1); this.delay.delayTime.value=0.28;
+        const fb=c.createGain(); fb.gain.value=0.34; const wet=c.createGain(); wet.gain.value=0.18;
+        this.delay.connect(fb); fb.connect(this.delay); this.delay.connect(wet); wet.connect(this.master);
+        this.padBus=c.createGain(); this.padBus.gain.value=0.9;
+        const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=950;
+        this.padBus.connect(lp); lp.connect(this.master);
+      }
+      this.ctx.resume(); this.master.gain.setTargetAtTime(0.16,this.ctx.currentTime,0.4);
+      this.nextT=this.ctx.currentTime+0.1; this.chord=0;
+      this.timer=setInterval(()=>this.schedule(),240);
+    } else { if(this.master) this.master.gain.setTargetAtTime(0.0,this.ctx.currentTime,0.25);
+      if(this.timer){ clearInterval(this.timer); this.timer=null; } }
+    if(b){ b.textContent='MUSIC: '+(this.on?'ON':'OFF'); b.classList.toggle('on',this.on); }
+  },
+  pad(freq,t){ const c=this.ctx;
+    [0,4].forEach(det=>{ const o=c.createOscillator(); o.type='triangle'; o.frequency.value=freq; o.detune.value=det-2;
+      const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.045,t+1.4);
+      g.gain.setValueAtTime(0.045,t+6.1); g.gain.linearRampToValueAtTime(0,t+7.6);
+      o.connect(g); g.connect(this.padBus); o.start(t); o.stop(t+7.7); });
+  },
+  sub(freq,t){ const c=this.ctx; const o=c.createOscillator(); o.type='sine'; o.frequency.value=freq;
+    const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.06,t+0.8);
+    g.gain.setValueAtTime(0.06,t+6.4); g.gain.linearRampToValueAtTime(0,t+7.6);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+7.7);
+  },
+  bell(freq,t){ const c=this.ctx; const o=c.createOscillator(); o.type='sine'; o.frequency.value=freq;
+    const g=c.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.11,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.5);
+    o.connect(g); g.connect(this.master); g.connect(this.delay); o.start(t); o.stop(t+1.6);
+  },
+  schedule(){ const c=this.ctx; if(!c) return;
+    while(this.nextT < c.currentTime + 0.6){ const t=this.nextT, ch=this.chords[this.chord%4];
+      ch.forEach(f=>this.pad(f,t)); this.sub(this.roots[this.chord%4],t);
+      let bt=t+0.4; for(let i=0;i<4;i++){ if(Math.random()<0.55){ this.bi=Math.max(0,Math.min(this.bells.length-1,this.bi+[-1,0,1][Math.floor(Math.random()*3)])); this.bell(this.bells[this.bi],bt); } bt+=1.875; }
+      this.chord++; this.nextT+=7.5;
+    }
+  }
+};
+on('bMus','click',()=>MUS.toggle());
+
+/* ---------- 3-view technical drawing of any pile ---------- */
+const IN={ id:'dwgId', dia:'dwgDia', len:'dwgLen', bx:'dwgBx', by:'dwgBy', az:'dwgAz' };
+function val(k,d){ const e=$(IN[k]); const n=parseFloat(e&&e.value); return isFinite(n)?n:d; }
+function txt(k,d){ const e=$(IN[k]); return (e&&e.value.trim())||d; }
+function drawAll(){
+  const cv=$('dwgCanvas'); if(!cv) return; const ctx=cv.getContext('2d'); if(!ctx) return;
+  const W=cv.width,H=cv.height;
+  const P={ id:txt('id','P-01'), dia:Math.max(100,val('dia',900)), len:Math.max(1,val('len',18)),
+            bx:val('bx',0), by:val('by',0), az:val('az',0) };
+  const ink='#1d2733', faint='#8a94a0', paper='#f8f4e9', accent='#a8741a';
+  ctx.fillStyle=paper; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=faint; ctx.lineWidth=1; ctx.globalAlpha=0.25;
+  for(let x=40;x<W;x+=40){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for(let y=40;y<H;y+=40){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.globalAlpha=1;
+  ctx.strokeStyle=ink; ctx.lineWidth=3; ctx.strokeRect(26,26,W-52,H-52);
+  ctx.lineWidth=1; ctx.strokeRect(38,38,W-76,H-76);
+  ctx.fillStyle=ink; ctx.font='700 25px "Barlow Condensed", Arial, sans-serif';
+  ctx.fillText('PILE TECHNICAL DRAWING — THREE VIEWS', 64, 84);
+  ctx.font='13px "IBM Plex Mono", monospace'; ctx.fillStyle='#4a5560';
+  ctx.fillText('ARTEMIS DRILL RIG SIMULATOR · GENERATED FROM DRAWING INPUTS · NOT FOR CONSTRUCTION', 64, 108);
+
+  function elevation(x0, batterDeg, title){
+    const vw=600, vh=430, gx=x0+40, gy=170, gw=vw-120, gh=330;
+    const rad=batterDeg*Math.PI/180, diaM=P.dia/1000;
+    const depth=P.len*Math.cos(rad), off=P.len*Math.sin(rad);
+    const sc=Math.min(gh/(P.len+1.5), gw/Math.max(2.2, Math.abs(off)+diaM+1.2));
+    const headX=gx+gw/2-(off*sc)/2, headY=gy;
+    const toeX=headX+off*sc, toeY=gy+depth*sc;
+    // strata bands
+    const bands=[[0,2,'TOPSOIL'],[2,7,'SAND'],[7,1e6,'CLAY / ROCK']];
+    ctx.font='11px "IBM Plex Mono", monospace';
+    bands.forEach((b,i)=>{ const y1=gy+b[0]*sc, y2=gy+Math.min(b[1],P.len+1.5)*sc;
+      ctx.fillStyle=['#e9e0c8','#efe6cf','#e3dcc9'][i]; ctx.fillRect(gx,Math.max(y1,gy),gw,Math.max(0,y2-Math.max(y1,gy)));
+      ctx.fillStyle='#5a5342'; ctx.fillText(b[2], gx+gw-118, Math.min(y2-6, gy+gh-4)); });
+    // ground line + hatch
+    ctx.strokeStyle=ink; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(gx-14,gy); ctx.lineTo(gx+gw+14,gy); ctx.stroke();
+    ctx.lineWidth=1; for(let hx=gx-10;hx<gx+gw+8;hx+=16){ ctx.beginPath(); ctx.moveTo(hx,gy); ctx.lineTo(hx-7,gy-9); ctx.stroke(); }
+    ctx.fillStyle=ink; ctx.font='12px "IBM Plex Mono", monospace'; ctx.fillText('GL ±0.00', gx-8, gy-14);
+    // centerline
+    ctx.strokeStyle=accent; ctx.setLineDash([14,4,3,4]); ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(headX-Math.sin(rad)*26, headY-Math.cos(rad)*26); ctx.lineTo(toeX+Math.sin(rad)*30, toeY+Math.cos(rad)*30); ctx.stroke(); ctx.setLineDash([]);
+    // shaft
+    const px=Math.cos(rad), py=-Math.sin(rad), hw=(diaM*sc)/2;
+    ctx.fillStyle='#cfe0ea'; ctx.strokeStyle=ink; ctx.lineWidth=2.2;
+    ctx.beginPath();
+    ctx.moveTo(headX+px*hw, headY+py*hw); ctx.lineTo(toeX+px*hw, toeY+py*hw);
+    ctx.lineTo(toeX-px*hw, toeY-py*hw); ctx.lineTo(headX-px*hw, headY-py*hw); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // diameter dimension at head
+    ctx.strokeStyle=ink; ctx.lineWidth=1.1; const dy=gy-34;
+    ctx.beginPath(); ctx.moveTo(headX-hw,dy); ctx.lineTo(headX+hw,dy); ctx.stroke();
+    arrow(ctx,headX-hw,dy,Math.PI); arrow(ctx,headX+hw,dy,0);
+    ctx.fillStyle=ink; ctx.font='13px "IBM Plex Mono", monospace'; ctx.textAlign='center';
+    ctx.fillText('Ø '+Math.round(P.dia), headX, dy-8); ctx.textAlign='left';
+    // depth dimension (right)
+    const dx=gx+gw+34;
+    ctx.beginPath(); ctx.moveTo(dx,gy); ctx.lineTo(dx,toeY); ctx.stroke();
+    arrow(ctx,dx,gy,-Math.PI/2); arrow(ctx,dx,toeY,Math.PI/2);
+    ctx.save(); ctx.translate(dx+18,(gy+toeY)/2); ctx.rotate(-Math.PI/2); ctx.textAlign='center';
+    ctx.fillText('DEPTH '+depth.toFixed(2)+' m',0,0); ctx.restore(); ctx.textAlign='left';
+    // offset dimension (bottom)
+    if(Math.abs(off)>0.02){ const oy=toeY+30; ctx.beginPath(); ctx.moveTo(headX,oy); ctx.lineTo(toeX,oy); ctx.stroke();
+      arrow(ctx,headX,oy,Math.PI); arrow(ctx,toeX,oy,0); ctx.textAlign='center';
+      ctx.fillText('TOE OFFSET '+off.toFixed(2)+' m', (headX+toeX)/2, oy+18); ctx.textAlign='left'; }
+    // batter note + view title
+    ctx.fillStyle=ink; ctx.font='13px "IBM Plex Mono", monospace';
+    const bn = Math.abs(batterDeg)<0.05 ? 'PLUMB' : 'BATTER '+Math.abs(batterDeg).toFixed(1)+'°  (1 : '+(1/Math.tan(Math.abs(rad))).toFixed(1)+')';
+    ctx.fillText(bn+' · AXIS LENGTH '+P.len.toFixed(2)+' m', gx, gy+gh+58);
+    ctx.font='700 21px "Barlow Condensed", Arial, sans-serif';
+    ctx.fillText(title, gx, gy+gh+88);
+  }
+  function arrow(ctx,x,y,ang){ ctx.save(); ctx.translate(x,y); ctx.rotate(ang); ctx.beginPath();
+    ctx.moveTo(0,0); ctx.lineTo(-9,-3.4); ctx.lineTo(-9,3.4); ctx.closePath(); ctx.fillStyle='#1d2733'; ctx.fill(); ctx.restore(); }
+
+  elevation(64, P.bx, 'FRONT ELEVATION — BATTER X');
+  elevation(824, P.by, 'SIDE ELEVATION — BATTER Y');
+
+  /* plan view */
+  (function(){
+    const cx=330, cy=838, r=Math.max(34,Math.min(120,(P.dia/1000)*62));
+    const bxr=P.bx*Math.PI/180, byr=P.by*Math.PI/180;
+    const offM=P.len*Math.sqrt(Math.sin(bxr)**2+Math.sin(byr)**2);
+    const azr=P.az*Math.PI/180;
+    let offPx=offM*16, clamped=false; if(offPx>190){ offPx=190; clamped=true; }
+    const tx=cx+Math.sin(azr)*offPx, ty=cy-Math.cos(azr)*offPx;
+    ctx.strokeStyle=ink; ctx.lineWidth=2.2; ctx.fillStyle='#cfe0ea';
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([7,5]); ctx.beginPath(); ctx.arc(tx,ty,r,0,7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle=accent; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(cx-14,cy); ctx.lineTo(cx+14,cy); ctx.moveTo(cx,cy-14); ctx.lineTo(cx,cy+14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx-10,ty); ctx.lineTo(tx+10,ty); ctx.moveTo(tx,ty-10); ctx.lineTo(tx,ty+10); ctx.stroke();
+    ctx.strokeStyle=ink; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(tx,ty); ctx.stroke();
+    arrow(ctx,tx,ty,Math.atan2(ty-cy,tx-cx));
+    ctx.fillStyle=ink; ctx.font='13px "IBM Plex Mono", monospace';
+    ctx.fillText('HEAD (PIN)', cx+r+12, cy+4); ctx.fillText('TOE', tx+r+10, ty+4);
+    ctx.fillText('TOE OFFSET '+offM.toFixed(2)+' m @ AZ '+P.az.toFixed(0)+'°'+(clamped?' (VECTOR NOT TO SCALE)':''), 84, 990);
+    // north arrow
+    ctx.beginPath(); ctx.moveTo(640,724); ctx.lineTo(640,772); ctx.stroke(); arrow(ctx,640,722,-Math.PI/2);
+    ctx.font='700 17px "Barlow Condensed", Arial, sans-serif'; ctx.fillText('N', 633, 716);
+    ctx.font='700 21px "Barlow Condensed", Arial, sans-serif'; ctx.fillText('PLAN — HEAD vs TOE', 84, 700);
+  })();
+
+  /* title block */
+  (function(){
+    const x=824, y=872, w=600, h=118;
+    ctx.strokeStyle=ink; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,y+40); ctx.lineTo(x+w,y+40);
+    ctx.moveTo(x,y+79); ctx.lineTo(x+w,y+79); ctx.moveTo(x+300,y+40); ctx.lineTo(x+300,y+h); ctx.stroke();
+    ctx.fillStyle=ink; ctx.font='700 19px "Barlow Condensed", Arial, sans-serif';
+    ctx.fillText('ARTEMIS · PILE DRAWING — '+P.id, x+14, y+27);
+    ctx.font='13px "IBM Plex Mono", monospace';
+    ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
+    ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
+    ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.1', x+314, y+103);
+  })();
+}
+Object.values(IN).forEach(id=>on(id,'input',drawAll));
+on('dwgRedraw','click',drawAll);
+on('dwgPng','click',()=>{ const cv=$('dwgCanvas'); if(!cv||!cv.toBlob) return;
+  cv.toBlob(b=>{ if(!b) return; const a=document.createElement('a');
+    a.href=URL.createObjectURL(b); a.download='pile-'+(txt('id','P-01'))+'-drawing.png'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000); }); });
+on('dwgLoad','click',()=>{
+  const pick=(ids,scale)=>{ for(const i of ids){ const e=$(i); if(e&&e.value!==''&&isFinite(parseFloat(e.value))) return parseFloat(e.value)*scale; } return null; };
+  let n=0;
+  const d=pick(['sim_diam'],1000); if(d&&$('dwgDia')){ $('dwgDia').value=Math.round(d); n++; }
+  const l=pick(['sim_len','sim_depth','sl_len'],1); if(l&&$('dwgLen')){ $('dwgLen').value=l; n++; }
+  const bx=pick(['sim_mx'],1); if(bx!==null&&$('dwgBx')){ $('dwgBx').value=bx; n++; }
+  const by=pick(['sim_my'],1); if(by!==null&&$('dwgBy')){ $('dwgBy').value=by; n++; }
+  const az=pick(['sim_hdg','sl_az'],1); if(az!==null&&$('dwgAz')){ $('dwgAz').value=az; n++; }
+  const note=$('dwgNote'); if(note) note.textContent = n? ('Loaded '+n+' value(s) from the simulator / trainer setup. Edit any field — the sheet redraws live.') : 'No simulator setup values found to load — type the pile values directly; the sheet redraws live.';
+  drawAll();
+});
+window.dwgRefresh=drawAll;
+})();
+
 </script>
 </body>
 </html>
