@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.2 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.3 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -376,6 +376,44 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 }
 /* ===== end V4.2 layer ===== */
 
+/* ===== V4.3 — Survey Drill workflow, live profile, rig sound (chrome only) ===== */
+#work{flex:1;overflow-y:auto;min-height:0;background:var(--bg)}
+.wk-shell{max-width:1240px;margin:0 auto;padding:14px 14px 26px}
+.wk-head h1{font:700 24px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;margin:2px 0}
+.wk-stages{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.wk-stages span{font:700 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:5px 11px}
+.wk-stages span b{color:var(--rig)}
+.wk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wk-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.wk-card h3{font:700 13px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.wk-card canvas{display:block;width:100%;height:auto;background:#0d141d;border:1px solid var(--line);border-radius:6px}
+#wkPlan{touch-action:none}
+.wk-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.wk-form label{font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.wk-form input{background:#0b131c;color:#fff;border:1px solid #334457;border-radius:6px;padding:9px 10px;font:14px var(--f-mono);width:100%;min-width:0;min-height:44px}
+.wk-actions{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.wk-actions button{flex:1;border:1px solid #334457;border-radius:8px;background:#192530;color:var(--ink);min-height:44px;padding:9px 12px;font:600 13.5px var(--f-body);white-space:nowrap}
+.wk-actions button.primary{background:var(--rig);border-color:var(--rig);color:#171100;font-weight:700}
+.wk-out{font:12.5px/1.65 var(--f-mono);color:#c8d6e2;background:#101922;border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
+#profilePanel{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+#profilePanel h3{font:700 12px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#profilePanel h3 b{color:var(--ok)}
+#profCv{display:block;width:100%;height:auto;background:#0d141d;border:1px solid var(--line);border-radius:6px}
+#rigBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#rigBar .rb-label{font:700 11px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#rigBar select{background:#0b131c;color:#fff;border:1px solid #334457;border-radius:6px;padding:8px;font:13px var(--f-mono);min-height:40px}
+#rigBar .rb-note{font-size:12px;color:var(--mute);flex:1;min-width:180px}
+#bRig.on{border-color:var(--ok);color:var(--ok)}
+@media (max-width:820px){
+  .wk-grid{grid-template-columns:1fr}
+  .wk-form{grid-template-columns:1fr 1fr}
+  .wk-head h1{font-size:20px}
+  #tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  #tabs::-webkit-scrollbar{display:none}
+  #tabs button{flex:none}
+}
+/* ===== end V4.3 layer ===== */
+
 </style>
 </head>
 <body>
@@ -386,6 +424,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
       <button type="button" id="tabT">Alignment Trainer</button>
       <button type="button" id="tabL">Theory &amp; Labs</button>
       <button type="button" id="tabD">Drawings</button>
+      <button type="button" id="tabW">Survey Drill</button>
     </nav>
     <div class="nav-tools">
       <div class="role-grp" role="group" aria-label="Role selector">
@@ -395,6 +434,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
       </div>
       <button type="button" id="bSfx" class="tool-btn" title="Toggle Web Audio cab synthesizer">SFX: OFF</button>
       <button type="button" id="bMus" class="tool-btn" title="Toggle generative Web Audio music">MUSIC: OFF</button>
+      <button type="button" id="bRig" class="tool-btn" title="Toggle generative rig sound — follows live torque, rpm, depth and drive type">RIG: OFF</button>
     </div>
   </div>
 </div>
@@ -405,7 +445,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.2 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.3 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -728,7 +768,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.2 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.3 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -750,7 +790,43 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.2 · Clean Edition</b><span>One edition — mobile drive deck, one-tap challenges, reference-point lab.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<main id="work" hidden>
+  <div class="wk-shell">
+    <div class="wk-head">
+      <div class="eyebrow">ARTEMIS v4.3 · SURVEY TO DRILL</div>
+      <h1>Position the Rig · Steer · Drill</h1>
+      <div class="subtle">Work from the survey, not from guesses: set out the pin from the reference points, drag the rig into place on the plan, read the angles three ways — trigonometry, vector match, analytic geometry — steer, then hand the geometry to the Field Simulator and drill it.</div>
+    </div>
+    <div class="wk-stages"><span><b>1</b> Set out</span><span><b>2</b> Angles</span><span><b>3</b> Steer</span><span><b>4</b> Drill in the Simulator</span></div>
+    <div class="wk-form">
+      <label>CP1 Easting <input id="wk_cp1E" type="number" step="0.01" value="100.00"></label>
+      <label>CP1 Northing <input id="wk_cp1N" type="number" step="0.01" value="100.00"></label>
+      <label>CP2 Easting <input id="wk_cp2E" type="number" step="0.01" value="122.50"></label>
+      <label>CP2 Northing <input id="wk_cp2N" type="number" step="0.01" value="113.00"></label>
+      <label>Pin Easting <input id="wk_pinE" type="number" step="0.01" value="112.40"></label>
+      <label>Pin Northing <input id="wk_pinN" type="number" step="0.01" value="96.30"></label>
+      <label>Rig Easting <input id="wk_rigE" type="number" step="0.01" value="108.00"></label>
+      <label>Rig Northing <input id="wk_rigN" type="number" step="0.01" value="103.00"></label>
+      <label>Rig heading (°) <input id="wk_hdg" type="number" step="1" value="20"></label>
+      <label>Pile length (m) <input id="wk_len" type="number" step="0.1" value="18"></label>
+      <label>Batter 1 : n <input id="wk_n" type="number" step="0.5" value="6"></label>
+      <label>Design azimuth (°) <input id="wk_az" type="number" step="1" value="160"></label>
+      <label>Diameter (mm) <input id="wk_dia" type="number" step="10" value="900"></label>
+    </div>
+    <div class="wk-grid">
+      <div class="wk-card"><h3>Plan — site, references, rig (drag the rig)</h3><canvas id="wkPlan" width="920" height="560"></canvas></div>
+      <div class="wk-card"><h3>Section — along the design azimuth, with drilling progress</h3><canvas id="wkSec" width="920" height="560"></canvas></div>
+    </div>
+    <div class="wk-actions">
+      <button type="button" id="wkSteer">Steer rig to design azimuth</button>
+      <button type="button" id="wkDraw">Open in Drawings</button>
+      <button type="button" id="wkSend" class="primary">Send geometry, dial in mast &amp; re-spot →</button>
+    </div>
+    <div class="wk-out" id="wkOut"></div>
+  </div>
+</main>
+
+<footer id="v4foot"><b>ARTEMIS v4.3 · Clean Edition</b><span>One edition — survey-to-drill workflow, live 2D profile, rig sound.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2585,7 +2661,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.2', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.3', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -2789,6 +2865,330 @@ ADJUST THE RIG — slew ${c.slew>=0?'+':''}${c.slew.toFixed(1)}° (from ${c.hdg.
   ['l5_cpE','l5_cpN','l5_pinE','l5_pinN','l5_len','l5_n','l5_az','l5_hdg'].forEach(id=>on(id,'input',()=>{ prog=1; draw(); }));
   window.l5Refresh=draw; prog=1; draw();
 }
+})();
+
+</script>
+<script>
+/* ===== V4.3 additive script: Survey Drill workflow + live profile + rig sound =====
+   Additive only. The workflow hands geometry to the Field Simulator through
+   the app's own bridge (window.loadIntoSimulator, the same contract the
+   Trainer and Theory Labs use). Profile and sound read live telemetry
+   from the simulator's own DOM readouts — they never write to it. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const on=(id,ev,fn)=>{const e=$(id); if(e) e.addEventListener(ev,fn);};
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const norm360=d=>((d%360)+360)%360;
+const wrap180=d=>{ const x=norm360(d); return x>180?x-360:x; };
+const F=(id,dflt)=>{ const e=$(id); const n=parseFloat(e&&e.value); return isFinite(n)?n:dflt; };
+
+/* ---------- navigation: add the Survey tab ---------- */
+const work=$('work');
+function hideWork(){ if(work) work.hidden=true; const b=$('tabW'); if(b) b.classList.remove('on'); }
+['tabS','tabT','tabL','tabD'].forEach(id=>{ const b=$(id); if(!b) return; const orig=b.onclick;
+  b.onclick=function(ev){ if(orig) orig.call(b,ev); hideWork(); }; });
+on('tabW','click',()=>{
+  ['sim','app','theory','draw'].forEach(id=>{ const m=$(id); if(m) m.hidden=true; });
+  if(work) work.hidden=false;
+  ['tabS','tabT','tabL','tabD'].forEach(id=>{ const b=$(id); if(b) b.classList.remove('on'); });
+  $('tabW').classList.add('on');
+  if(window.simPause) try{ window.simPause(); }catch(e){}
+  try{ activeMod='work'; }catch(e){}
+  wkDraw();
+});
+
+/* ---------- telemetry (read-only) ---------- */
+function telemetry(){
+  const kpis={}; document.querySelectorAll('#simKpis .sim-kpi').forEach(k=>{
+    const lab=k.querySelector('small')?.textContent.trim()||'';
+    kpis[lab]={ v:k.querySelector('strong')?.textContent.trim()||'', s:k.querySelector('span')?.textContent.trim()||'' }; });
+  const num=(s)=>{ const m=/(-?[\d.]+)/.exec(s||''); return m?parseFloat(m[1]):0; };
+  const depthPair=(kpis['Bore / Tool Depth']?.v||'0 / 0').split('/').map(x=>num(x));
+  const brief=$('groundBrief')?.textContent||'';
+  const layers=[...document.querySelectorAll('#simLayers .sim-layer')].map(r=>{
+    const spans=r.querySelectorAll('span'); const rng=/([\d.]+)\s*–\s*([\d.]+)/.exec(spans[1]?.textContent||'');
+    return { name:(spans[0]?.textContent||'').trim(), from:rng?+rng[1]:0, to:rng?+rng[2]:0,
+             col:r.querySelector('i')?.style.background||'#555' }; });
+  return { bore:depthPair[0]||0, tool:depthPair[1]||0,
+    torque:num(kpis['Rotary Torque']?.v), rated:num(kpis['Rotary Torque']?.s)||240,
+    rpm:num(kpis['Speed & Penetration']?.v), fill:num(kpis['Tool Spoil Fill']?.v),
+    concrete:num((kpis['Oil Temp / Concrete']?.v||'').split('/')[1]),
+    target:num((brief.match(/Target ([\d.]+)/)||[])[1])||12, dia:num((brief.match(/Ø ([\d.]+)/)||[])[1])||0.9,
+    water:num((brief.match(/Water table ([\d.]+)/)||[])[1])||999,
+    status:($('simStatus')?.textContent||'').replace(/\s+/g,' '), layers };
+}
+
+/* ---------- Survey Drill workflow ---------- */
+const wkIds=['wk_cp1E','wk_cp1N','wk_cp2E','wk_cp2N','wk_pinE','wk_pinN','wk_rigE','wk_rigN','wk_hdg','wk_len','wk_n','wk_az','wk_dia'];
+function wkCalc(){
+  const cp1={e:F('wk_cp1E',100),n:F('wk_cp1N',100)}, cp2={e:F('wk_cp2E',122.5),n:F('wk_cp2N',113)},
+        pin={e:F('wk_pinE',112.4),n:F('wk_pinN',96.3)}, rig={e:F('wk_rigE',108),n:F('wk_rigN',103)};
+  const hdg=F('wk_hdg',20), L=Math.max(1,F('wk_len',18)), n=Math.max(1,F('wk_n',6)), az=F('wk_az',160), dia=Math.max(100,F('wk_dia',900));
+  const brg=(a,b)=>norm360(deg(Math.atan2(b.e-a.e,b.n-a.n))), dst=(a,b)=>Math.hypot(b.e-a.e,b.n-a.n);
+  const batter=deg(Math.atan(1/n)), horiz=L*Math.sin(rad(batter)), vert=L*Math.cos(rad(batter));
+  const toe={e:pin.e+horiz*Math.sin(rad(az)), n:pin.n+horiz*Math.cos(rad(az))};
+  const tv={e:toe.e-pin.e, n:toe.n-pin.n};
+  const frame=(th)=>{ const f={e:Math.sin(rad(th)),n:Math.cos(rad(th))}, r={e:Math.cos(rad(th)),n:-Math.sin(rad(th))};
+    const fore=tv.e*f.e+tv.n*f.n, lat=tv.e*r.e+tv.n*r.n;
+    return { fore, lat, mx:deg(Math.atan2(fore,vert)), my:deg(Math.atan2(lat,vert)) }; };
+  return { cp1,cp2,pin,rig,hdg,L,n,az,dia,batter,horiz,vert,toe,tv,
+    setout1:{brg:brg(cp1,pin),dst:dst(cp1,pin)}, setout2:{brg:brg(cp2,pin),dst:dst(cp2,pin)},
+    rigPin:{brg:brg(rig,pin),dst:dst(rig,pin),dE:pin.e-rig.e,dN:pin.n-rig.n},
+    slewFace:wrap180(brg(rig,pin)-hdg), slewAz:wrap180(az-hdg), atHdg:frame(hdg), atAz:frame(az),
+    vecMag:Math.hypot(tv.e,tv.n) };
+}
+function wkDraw(){
+  const plan=$('wkPlan'), sec=$('wkSec'); if(!plan||!sec) return;
+  const c=wkCalc(), t=telemetry();
+  // ---- plan
+  { const ctx=plan.getContext('2d'); if(!ctx) return;
+    const pts=[c.cp1,c.cp2,c.pin,c.rig,c.toe]; let mnE=1e9,mxE=-1e9,mnN=1e9,mxN=-1e9;
+    pts.forEach(p=>{ mnE=Math.min(mnE,p.e); mxE=Math.max(mxE,p.e); mnN=Math.min(mnN,p.n); mxN=Math.max(mxN,p.n); });
+    mnE-=7; mnN-=7; mxE+=7; mxN+=7;
+    const sc=Math.min(920/(mxE-mnE),560/(mxN-mnN)), ox=(920-(mxE-mnE)*sc)/2, oy=(560-(mxN-mnN)*sc)/2;
+    const X=e=>ox+(e-mnE)*sc, Y=n=>560-(oy+(n-mnN)*sc);
+    plan._view={X,Y,sc,mnE,mnN,ox,oy};
+    ctx.fillStyle='#0d141d'; ctx.fillRect(0,0,920,560);
+    ctx.strokeStyle='#1c2836'; ctx.lineWidth=1;
+    for(let gx=0;gx<=920;gx+=46){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,560); ctx.stroke(); }
+    for(let gy=0;gy<=560;gy+=46){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(920,gy); ctx.stroke(); }
+    ctx.strokeStyle='#e9eef3'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(884,64); ctx.lineTo(884,30); ctx.stroke();
+    ctx.fillStyle='#e9eef3'; ctx.font='700 15px "Barlow Condensed",Arial'; ctx.fillText('N',878,24);
+    const L2=(a,b,col,w,dash)=>{ ctx.strokeStyle=col; ctx.lineWidth=w||2; ctx.setLineDash(dash||[]);
+      ctx.beginPath(); ctx.moveTo(X(a.e),Y(a.n)); ctx.lineTo(X(b.e),Y(b.n)); ctx.stroke(); ctx.setLineDash([]); };
+    L2(c.cp1,c.pin,'#76d3e1',2.4); L2(c.cp2,c.pin,'#3d7ea6',1.6,[6,4]); L2(c.rig,c.pin,'#e8a33d',2);
+    L2(c.pin,c.toe,'#f2c14e',3);
+    ctx.font='12px "IBM Plex Mono",monospace'; ctx.fillStyle='#76d3e1';
+    ctx.fillText('CP1→PIN '+c.setout1.brg.toFixed(1)+'° · '+c.setout1.dst.toFixed(2)+' m',(X(c.cp1.e)+X(c.pin.e))/2+8,(Y(c.cp1.n)+Y(c.pin.n))/2-8);
+    ctx.fillStyle='#e8a33d'; ctx.fillText('RIG→PIN '+c.rigPin.brg.toFixed(1)+'° · '+c.rigPin.dst.toFixed(2)+' m',(X(c.rig.e)+X(c.pin.e))/2+8,(Y(c.rig.n)+Y(c.pin.n))/2+16);
+    const dot=(p,col,lab,sub)=>{ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(X(p.e),Y(p.n),6,0,7); ctx.fill();
+      ctx.font='700 13px "IBM Plex Mono",monospace'; ctx.fillText(lab,X(p.e)+10,Y(p.n)-8);
+      if(sub){ ctx.font='11px "IBM Plex Mono",monospace'; ctx.fillStyle='#8fa5b8'; ctx.fillText(sub,X(p.e)+10,Y(p.n)+9); } };
+    dot(c.cp1,'#76d3e1','CP1','E '+c.cp1.e.toFixed(1)+' · N '+c.cp1.n.toFixed(1));
+    dot(c.cp2,'#3d7ea6','CP2','check');
+    dot(c.pin,'#ffffff','PIN','E '+c.pin.e.toFixed(1)+' · N '+c.pin.n.toFixed(1));
+    dot(c.toe,'#f2c14e','TOE','');
+    // rig glyph
+    ctx.save(); ctx.translate(X(c.rig.e),Y(c.rig.n)); ctx.rotate(rad(c.hdg));
+    ctx.fillStyle='#e8a33d'; ctx.fillRect(-9,-20,18,32); ctx.fillRect(-3,-36,6,18);
+    ctx.fillStyle='#0d141d'; ctx.fillRect(-9,-20,4,32); ctx.fillRect(5,-20,4,32); ctx.restore();
+    ctx.fillStyle='#e8a33d'; ctx.font='700 13px "IBM Plex Mono",monospace';
+    ctx.fillText('RIG '+c.hdg.toFixed(0)+'°',X(c.rig.e)+14,Y(c.rig.n)+22);
+  }
+  // ---- section along design azimuth (uses simulator strata + live drilled depth)
+  { const ctx=sec.getContext('2d'); if(!ctx) return;
+    const maxD=Math.max(c.vert+3, t.target+3, 15);
+    const gy=70, gh=560-150, sx0=90, sx1=880, Z=d=>gy+(d/maxD)*gh;
+    ctx.fillStyle='#0d141d'; ctx.fillRect(0,0,920,560);
+    const layers=t.layers.length?t.layers:[{name:'Layered ground',from:0,to:maxD,col:'#6a6253'}];
+    layers.forEach(Ly=>{ const y1=Z(Math.min(Ly.from,maxD)), y2=Z(Math.min(Ly.to,maxD));
+      ctx.fillStyle=Ly.col; ctx.globalAlpha=0.5; ctx.fillRect(sx0,y1,sx1-sx0,Math.max(0,y2-y1)); ctx.globalAlpha=1;
+      ctx.fillStyle='#c8d6e2'; ctx.font='11px "IBM Plex Mono",monospace'; ctx.fillText(Ly.name+' '+Ly.from+'–'+Ly.to+' m',sx0+8,y1+14); });
+    if(t.water<maxD){ ctx.strokeStyle='#76d3e1'; ctx.setLineDash([8,5]); ctx.beginPath(); ctx.moveTo(sx0,Z(t.water)); ctx.lineTo(sx1,Z(t.water)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#76d3e1'; ctx.font='11px "IBM Plex Mono",monospace'; ctx.fillText('WT '+t.water+' m',sx1-70,Z(t.water)-6); }
+    ctx.strokeStyle='#e9eef3'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(sx0-16,gy); ctx.lineTo(sx1+16,gy); ctx.stroke();
+    ctx.fillStyle='#e9eef3'; ctx.font='12px "IBM Plex Mono",monospace'; ctx.fillText('GL ±0.00 · SECTION AT AZ '+c.az.toFixed(0)+'°',sx0-8,gy-14);
+    // depth axis
+    ctx.font='11px "IBM Plex Mono",monospace'; ctx.fillStyle='#8fa5b8';
+    for(let d=0;d<=maxD;d+=Math.max(2,Math.round(maxD/8))){ ctx.fillText(d+' m',sx0-44,Z(d)+4);
+      ctx.strokeStyle='#24303e'; ctx.beginPath(); ctx.moveTo(sx0-6,Z(d)); ctx.lineTo(sx0,Z(d)); ctx.stroke(); }
+    // pile axis: pin at x=300, toe displaced by horiz (exaggerated x3 for legibility, labelled)
+    const pinX=300, ex=3, toeX=pinX+c.horiz*ex*((sx1-sx0)/40), toeY=Z(c.vert);
+    ctx.strokeStyle='#f2c14e'; ctx.setLineDash([12,5,2,5]); ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(pinX,gy-24); ctx.lineTo(pinX+(toeX-pinX)*1.12,gy+(toeY-gy)*1.12); ctx.stroke(); ctx.setLineDash([]);
+    const diaPx=Math.max(7,(c.dia/1000)*((sx1-sx0)/40));
+    ctx.fillStyle='rgba(207,224,234,0.85)'; ctx.strokeStyle='#e9eef3'; ctx.lineWidth=1.6;
+    ctx.save(); ctx.translate(pinX,gy); ctx.rotate(Math.atan2(toeX-pinX,toeY-gy));
+    ctx.fillRect(-diaPx/2,0,diaPx,Math.hypot(toeX-pinX,toeY-gy)); ctx.strokeRect(-diaPx/2,0,diaPx,Math.hypot(toeX-pinX,toeY-gy)); ctx.restore();
+    // drilled progress (live from simulator)
+    const prog=Math.min(t.bore,c.vert);
+    if(prog>0.05){ const pY=Z(prog), pX=pinX+(toeX-pinX)*(prog/c.vert);
+      ctx.strokeStyle='#7ee2a0'; ctx.lineWidth=3.4; ctx.beginPath(); ctx.moveTo(pinX,gy); ctx.lineTo(pX,pY); ctx.stroke();
+      ctx.fillStyle='#7ee2a0'; ctx.font='700 12px "IBM Plex Mono",monospace';
+      ctx.fillText('DRILLED '+t.bore.toFixed(2)+' m (live)',pX+12,pY); }
+    ctx.fillStyle='#f2c14e'; ctx.font='12px "IBM Plex Mono",monospace';
+    ctx.fillText('TOE at '+c.vert.toFixed(2)+' m vertical · offset '+c.horiz.toFixed(2)+' m (×3 horizontal exaggeration)',sx0,540);
+    ctx.fillText('TARGET (SIM) '+t.target.toFixed(1)+' m · TOOL '+t.tool.toFixed(2)+' m',sx0,520);
+  }
+  const o=$('wkOut'); if(o) o.textContent=
+`SET-OUT · analytic geometry (coordinates → bearing/distance)
+  CP1→PIN  bearing ${c.setout1.brg.toFixed(2)}° · ${c.setout1.dst.toFixed(2)} m      CP2→PIN check  ${c.setout2.brg.toFixed(2)}° · ${c.setout2.dst.toFixed(2)} m
+  RIG→PIN  ΔE ${c.rigPin.dE.toFixed(2)} m · ΔN ${c.rigPin.dN.toFixed(2)} m → bearing ${c.rigPin.brg.toFixed(2)}° · ${c.rigPin.dst.toFixed(2)} m to track in
+ANGLES · trigonometry
+  Batter 1:${c.n} = atan(1/${c.n}) = ${c.batter.toFixed(2)}° · toe offset L·sin = ${c.horiz.toFixed(2)} m · vertical L·cos = ${c.vert.toFixed(2)} m
+  Slew to face the pin: ${c.slewFace>=0?'+':''}${c.slewFace.toFixed(1)}° · Slew to design azimuth: ${c.slewAz>=0?'+':''}${c.slewAz.toFixed(1)}° (heading ${c.hdg.toFixed(0)}° → ${c.az.toFixed(0)}°)
+VECTOR MATCH · plan vs section
+  Toe vector from plan components: (ΔE ${c.tv.e.toFixed(2)}, ΔN ${c.tv.n.toFixed(2)}) → |v| ${c.vecMag.toFixed(3)} m · from section geometry: ${c.horiz.toFixed(3)} m → ${Math.abs(c.vecMag-c.horiz)<0.01?'MATCH ✓':'CHECK INPUTS'}
+STEER · rotation matrix into the rig frame at heading ${c.hdg.toFixed(0)}°
+  Mast X (fore/aft) ${c.atHdg.mx.toFixed(2)}° · Mast Y (lateral) ${c.atHdg.my.toFixed(2)}° — at the design azimuth: X ${c.atAz.mx.toFixed(2)}° · Y ${c.atAz.my.toFixed(2)}° (lateral zeroes when the rig faces the batter)`;
+}
+wkIds.forEach(id=>on(id,'input',wkDraw));
+// drag the rig on the plan
+(function(){ const plan=$('wkPlan'); if(!plan) return; let drag=false;
+  const pos=ev=>{ const r=plan.getBoundingClientRect(), v=plan._view; if(!v) return null;
+    const px=(ev.clientX-r.left)*(920/r.width), py=(ev.clientY-r.top)*(560/r.height);
+    return { e:v.mnE+(px-v.ox)/v.sc, n:v.mnN+(560-py-v.oy)/v.sc }; };
+  plan.addEventListener('pointerdown',ev=>{ const p=pos(ev); if(!p) return;
+    const c=wkCalc(); if(Math.hypot(p.e-c.rig.e,p.n-c.rig.n)<3.2){ drag=true; plan.setPointerCapture&&plan.setPointerCapture(ev.pointerId); } });
+  plan.addEventListener('pointermove',ev=>{ if(!drag) return; const p=pos(ev); if(!p) return;
+    $('wk_rigE').value=p.e.toFixed(2); $('wk_rigN').value=p.n.toFixed(2); wkDraw(); });
+  plan.addEventListener('pointerup',()=>drag=false); plan.addEventListener('pointercancel',()=>drag=false);
+})();
+on('wkSteer','click',()=>{ const c=wkCalc(); const el=$('wk_hdg'); if(!el) return;
+  const from=c.hdg, delta=wrap180(c.az-c.hdg), t0=performance.now();
+  (function anim(t){ const k=Math.min(1,(t-t0)/1200), e2=1-Math.pow(1-k,3);
+    el.value=(from+delta*e2).toFixed(1); wkDraw();
+    if(k<1) requestAnimationFrame(anim); else el.value=c.az; wkDraw(); })(t0); });
+on('wkDraw','click',()=>{ const c=wkCalc();
+  const set=(id,v)=>{ const e=$(id); if(e) e.value=v; };
+  set('dwgLen',c.L); set('dwgDia',c.dia); set('dwgBx',c.atAz.mx.toFixed(1)); set('dwgBy',c.atAz.my.toFixed(1)); set('dwgAz',c.az);
+  $('tabD')?.click(); if(window.dwgRefresh) window.dwgRefresh(); });
+on('wkSend','click',()=>{ const c=wkCalc();
+  if(window.loadIntoSimulator){ window.loadIntoSimulator({ depth:Math.max(4,+c.vert.toFixed(2)), diam:c.dia/1000,
+    batter:+c.batter.toFixed(2), az:c.az, slope:0, dip:0, hdg:c.az }); }
+  $('tabS')?.click();
+  // Dial in the mast from the rotation-matrix result and re-spot the collar
+  // (the simulator's own start sequence: align mast, then re-spot on the pin).
+  setTimeout(()=>{ const setS=(id,v)=>{ const e=$(id); if(!e) return; e.value=v;
+      e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); };
+    setS('sim_mx',c.atAz.mx.toFixed(2)); setS('sim_my',c.atAz.my.toFixed(2));
+    setTimeout(()=>$('spotPin')?.click(),120); },300); });
+window.wkRefresh=wkDraw;
+
+/* ---------- live pile elevation profile (Field Simulator) ---------- */
+(function(){
+  const scene=document.querySelector('#sim .sim-scene'); if(!scene) return;
+  const panel=document.createElement('div'); panel.id='profilePanel';
+  panel.innerHTML='<h3><span>Pile Elevation Profile — 2D, live with the 3D scene</span><b id="profState">—</b></h3><canvas id="profCv" width="1240" height="300"></canvas>';
+  scene.parentNode.insertBefore(panel, scene.nextSibling);
+  const cv=panel.querySelector('#profCv'), ctx=cv.getContext('2d'); let lastKey='';
+  function draw(){
+    const t=telemetry(); if(!ctx) return;
+    const key=[t.bore,t.tool,t.concrete,t.target,t.dia,t.layers.length,t.status.slice(0,20)].join('|');
+    if(key===lastKey) return; lastKey=key;
+    const W=1240,H=300, x0=86, x1=W-30, gy=34, gh=H-64;
+    const maxD=Math.max(t.target+2, (t.layers.at(-1)?.to||25)+1, t.bore+2);
+    const Z=d=>gy+(d/maxD)*gh;
+    ctx.fillStyle='#0d141d'; ctx.fillRect(0,0,W,H);
+    t.layers.forEach(Ly=>{ const y1=Z(Math.min(Ly.from,maxD)), y2=Z(Math.min(Ly.to,maxD));
+      ctx.fillStyle=Ly.col; ctx.globalAlpha=0.45; ctx.fillRect(x0,y1,x1-x0,Math.max(0,y2-y1)); ctx.globalAlpha=1;
+      ctx.fillStyle='#c8d6e2'; ctx.font='12px "IBM Plex Mono",monospace';
+      ctx.fillText(Ly.name+' · '+Ly.from+'–'+Ly.to+' m',x0+10,y1+16); });
+    ctx.strokeStyle='#e9eef3'; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x0-14,gy); ctx.lineTo(x1+14,gy); ctx.stroke();
+    ctx.fillStyle='#8fa5b8'; ctx.font='11px "IBM Plex Mono",monospace';
+    for(let d=0;d<=maxD;d+=Math.max(2,Math.round(maxD/7))){ ctx.fillText(d+' m',x0-46,Z(d)+4); }
+    if(t.water<maxD){ ctx.strokeStyle='#76d3e1'; ctx.setLineDash([8,5]); ctx.beginPath(); ctx.moveTo(x0,Z(t.water)); ctx.lineTo(x1,Z(t.water)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#76d3e1'; ctx.fillText('WT',x1-24,Z(t.water)-6); }
+    // shaft
+    const cx=(x0+x1)/2, shaftW=Math.max(10,(t.dia/3.2)*(x1-x0)/10);
+    ctx.strokeStyle='#334457'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(cx-shaftW/2,gy); ctx.lineTo(cx-shaftW/2,Z(maxD)); ctx.moveTo(cx+shaftW/2,gy); ctx.lineTo(cx+shaftW/2,Z(maxD)); ctx.stroke();
+    // drilled hole + concrete + tool
+    if(t.bore>0.02){ ctx.fillStyle='rgba(10,14,18,0.85)'; ctx.fillRect(cx-shaftW/2,gy,shaftW,Z(t.bore)-gy); }
+    const area=Math.PI*Math.pow(t.dia/2,2), ch=t.concrete>0?Math.min(t.bore,t.concrete/area):0;
+    if(ch>0.02){ ctx.fillStyle='rgba(150,160,170,0.9)';
+      ctx.fillRect(cx-shaftW/2,Z(t.bore-ch),shaftW,Z(t.bore)-Z(t.bore-ch)); }
+    if(t.tool>0.02){ ctx.strokeStyle='#f2c14e'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx-shaftW/2-8,Z(t.tool)); ctx.lineTo(cx+shaftW/2+8,Z(t.tool)); ctx.stroke(); }
+    ctx.strokeStyle='#7ee2a0'; ctx.setLineDash([7,5]); ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(x0,Z(t.target)); ctx.lineTo(x1,Z(t.target)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#7ee2a0'; ctx.font='12px "IBM Plex Mono",monospace';
+    ctx.fillText('TARGET '+t.target.toFixed(1)+' m',x1-130,Z(t.target)-7);
+    ctx.fillStyle='#e9eef3'; ctx.fillText('BORE '+t.bore.toFixed(2)+' m · TOOL '+t.tool.toFixed(2)+' m · Ø '+t.dia.toFixed(2)+' m',x0,20);
+    const st=$('profState'); if(st) st.textContent=t.status.split('/')[0].trim()||'—';
+  }
+  setInterval(()=>{ if(!$('sim').hidden) draw(); },250);
+  window.profRefresh=()=>{ lastKey=''; draw(); };
+})();
+
+/* ---------- generative rig sound (size · depth · drive type, from telemetry) ---------- */
+(function(){
+  const scene=document.querySelector('#sim .sim-scene'); if(!scene) return;
+  const bar=document.createElement('div'); bar.id='rigBar';
+  bar.innerHTML='<span class="rb-label">Rig sound</span>'
+    +'<select id="rgSize" aria-label="Rig size"><option value="0">Compact · 25 t</option><option value="1" selected>Standard · 45 t</option><option value="2">Heavy · 85 t</option></select>'
+    +'<select id="rgDrive" aria-label="Drive type"><option value="hyd">Hydraulic · diesel</option><option value="pneu">Pneumatic</option><option value="elec">Electric motor</option></select>'
+    +'<span class="rb-note">Generative audio from live torque, rpm, depth and state — toggle RIG in the top bar. Illustrative, not recorded audio.</span>';
+  const prof=$('profilePanel'); (prof?prof.parentNode:scene.parentNode).insertBefore(bar, prof||scene.nextSibling);
+  const RG={ ctx:null,on:false,nodes:null,timer:null,nextTick:0,nextSwell:0,
+    toggle(){ const b=$('bRig'); this.on=!this.on;
+      if(this.on){ const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC){ this.on=false; if(b) b.textContent='RIG: N/A'; return; }
+        if(!this.ctx) this.build();
+        this.ctx.resume(); this.nodes.master.gain.setTargetAtTime(0.34,this.ctx.currentTime,0.4);
+        this.timer=setInterval(()=>this.update(),200);
+      } else { if(this.nodes) this.nodes.master.gain.setTargetAtTime(0.0,this.ctx.currentTime,0.2);
+        if(this.timer){ clearInterval(this.timer); this.timer=null; } }
+      if(b){ b.textContent='RIG: '+(this.on?'ON':'OFF'); b.classList.toggle('on',this.on); } },
+    build(){ const c=this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+      const master=c.createGain(); master.gain.value=0;
+      const comp=c.createDynamicsCompressor(); const muffle=c.createBiquadFilter(); muffle.type='lowpass'; muffle.frequency.value=16000;
+      master.connect(muffle); muffle.connect(comp); comp.connect(c.destination);
+      const mk=(type,f)=>{ const o=c.createOscillator(); o.type=type; o.frequency.value=f; o.start(); return o; };
+      const engGain=c.createGain(); engGain.gain.value=0.0;
+      const engFlt=c.createBiquadFilter(); engFlt.type='lowpass'; engFlt.frequency.value=200;
+      const saw1=mk('sawtooth',48), saw2=mk('sawtooth',48.7), sub=mk('sine',24);
+      saw1.connect(engFlt); saw2.connect(engFlt); sub.connect(engFlt); engFlt.connect(engGain); engGain.connect(master);
+      const lope=c.createOscillator(); lope.frequency.value=6.5; const lopeG=c.createGain(); lopeG.gain.value=0.012;
+      lope.connect(lopeG); lopeG.connect(engGain.gain); lope.start();
+      const whine=mk('triangle',300); const whineF=c.createBiquadFilter(); whineF.type='bandpass'; whineF.frequency.value=600; whineF.Q.value=6;
+      const whineG=c.createGain(); whineG.gain.value=0; whine.connect(whineF); whineF.connect(whineG); whineG.connect(master);
+      const hum1=mk('sine',120), hum2=mk('sine',240), humG=c.createGain(); humG.gain.value=0;
+      hum1.connect(humG); hum2.connect(humG); humG.connect(master);
+      const inv=mk('sine',900), invG=c.createGain(); invG.gain.value=0; inv.connect(invG); invG.connect(master);
+      const nbuf=c.createBuffer(1,c.sampleRate*1.2,c.sampleRate); const nd=nbuf.getChannelData(0);
+      for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+      const noise=c.createBufferSource(); noise.buffer=nbuf; noise.loop=true;
+      const nFlt=c.createBiquadFilter(); nFlt.type='bandpass'; nFlt.frequency.value=1000; nFlt.Q.value=0.7;
+      const nGain=c.createGain(); nGain.gain.value=0; noise.connect(nFlt); nFlt.connect(nGain); nGain.connect(master); noise.start();
+      this.nodes={ master,muffle,engGain,engFlt,saw1,saw2,sub,lope,lopeG,whine,whineG,humG,inv,invG,nFlt,nGain,nbuf };
+    },
+    burst(inten){ const c=this.ctx, n=this.nodes; if(!c||!n) return; const t=c.currentTime;
+      const src=c.createBufferSource(); src.buffer=n.nbuf;
+      const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1400;
+      const g=c.createGain(); g.gain.setValueAtTime(0.20*inten,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.07);
+      src.connect(hp); hp.connect(g); g.connect(n.master); src.start(t,Math.random()); src.stop(t+0.09);
+      const o=c.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(95,t); o.frequency.exponentialRampToValueAtTime(55,t+0.09);
+      const og=c.createGain(); og.gain.setValueAtTime(0.22*inten,t); og.gain.exponentialRampToValueAtTime(0.001,t+0.11);
+      o.connect(og); og.connect(n.master); o.start(t); o.stop(t+0.12); },
+    update(){ const n=this.nodes; if(!n||!this.ctx) return; const c=this.ctx, t=telemetry();
+      const size=+$('rgSize').value, drive=$('rgDrive').value;
+      const drilling=/DRILL/i.test(t.status), pouring=/POUR|TREMIE/i.test(t.status), ready=/READY/i.test(t.status);
+      const load=Math.min(1,t.torque/Math.max(1,t.rated)), work=drilling?1:(ready?0.35:0.12);
+      const base=[58,48,40][size], now=c.currentTime;
+      const muff=16000-11000*Math.min(1,t.bore/Math.max(1,t.target));
+      n.muffle.frequency.setTargetAtTime(drive==='elec'?16000:muff,now,0.3);
+      // diesel/hydraulic voice
+      const engOn=drive==='hyd'&&!pouring?1:(drive==='hyd'?0.5:0);
+      const freq=base*(0.92+0.30*load*work+0.10*work);
+      n.saw1.frequency.setTargetAtTime(freq,now,0.15); n.saw2.frequency.setTargetAtTime(freq*1.008,now,0.15);
+      n.sub.frequency.setTargetAtTime(freq/2,now,0.15);
+      n.engFlt.frequency.setTargetAtTime(150+520*load*work,now,0.2);
+      n.engGain.gain.setTargetAtTime(0.16*engOn*(0.6+0.4*work),now,0.25);
+      n.lope.frequency.setTargetAtTime(6.5-3.5*work,now,0.4);
+      n.lopeG.gain.setTargetAtTime(0.012*(1-work*0.7)*engOn,now,0.4);
+      n.whine.frequency.setTargetAtTime(220+7*Math.min(240,t.torque),now,0.2);
+      n.whineG.gain.setTargetAtTime(drive==='hyd'&&drilling?0.028*(0.3+load):0,now,0.25);
+      // electric voice
+      n.humG.gain.setTargetAtTime(drive==='elec'?0.020*(0.5+0.5*work):0,now,0.3);
+      n.inv.frequency.setTargetAtTime(700+55*t.rpm,now,0.2);
+      n.invG.gain.setTargetAtTime(drive==='elec'?(drilling?0.016:0.004):0,now,0.25);
+      // pneumatic voice
+      if(drive==='pneu'){
+        n.nFlt.frequency.setTargetAtTime(900,now,0.3);
+        n.nGain.gain.setTargetAtTime(0.012+0.010*work,now,0.4);
+        if(drilling&&now>=this.nextTick){ this.burst(0.5+load*0.7); this.nextTick=now+1/(2+t.rpm/5); }
+        if(now>=this.nextSwell){ n.nGain.gain.cancelScheduledValues(now);
+          n.nGain.gain.setValueAtTime(0.012,now); n.nGain.gain.linearRampToValueAtTime(0.05,now+1.6);
+          n.nGain.gain.linearRampToValueAtTime(0.012,now+3.2); this.nextSwell=now+17+Math.random()*8; }
+      } else if(drive==='hyd'&&pouring){
+        n.nFlt.frequency.setTargetAtTime(500,now,0.3); n.nGain.gain.setTargetAtTime(0.006,now,0.4);
+      } else if(drive!=='pneu'){ n.nGain.gain.setTargetAtTime(drive==='elec'?0.0015:0,now,0.4); }
+    } };
+  on('bRig','click',()=>RG.toggle());
+  window.RG=RG;
+})();
+wkDraw();
 })();
 
 </script>
