@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drill Rig Alignment Trainer — Engineer &amp; Operator Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one-screen in-cab display. brief on top, twin view (side + plan), monitor readouts, operator levers at the thumb */
+  color-scheme: dark;
+  --bg:#11161c;        /* cab at night */
+  --panel:#1a212a;
+  --line:#2c3642;
+  --ink:#e9eef3;
+  --mute:#8b98a7;
+  --rig:#f2a71b;       /* machine yellow: what the rig is doing now */
+  --spec:#5fc9e2;      /* drawing blue: what the pile schedule asks for */
+  --ok:#4fc48d;
+  --bad:#ef6f5e;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Barlow","Segoe UI",Roboto,Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.35 var(--f-body);-webkit-text-size-adjust:100%;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--spec);outline-offset:2px}
+#app{flex:1;min-height:0;width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow-y:auto}
+
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+header .ttl{flex:1;min-width:0;text-align:center}
+header .ttl small{display:block;font:600 11px/1 var(--f-display);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+header .ttl b{display:block;font:700 21px/1.1 var(--f-display);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:600 14px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;min-height:36px}
+
+#brief{padding:8px 14px 6px;flex:none}
+#brief p{margin:0 0 6px;color:#c9d2db;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 12px/1 var(--f-mono);padding:5px 7px;border-radius:4px;border:1px solid var(--spec);color:var(--spec);white-space:nowrap}
+.chip.no{border-color:var(--bad);color:var(--bad)}
+.chip.tol{border-color:var(--line);color:var(--mute)}
+#hintBox{margin:6px 14px 0;padding:8px 10px;border-left:3px solid var(--spec);background:var(--panel);font-size:13.5px;color:#d5dde5;flex:none}
+#hintBox[hidden]{display:none}
+#hintBox b{font:600 12px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--spec)}
+
+#viewWrap{flex:1 1 auto;min-height:190px;position:relative;margin:6px 0 0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:var(--ink);color:#11161c;font:600 13px/1.2 var(--f-body);padding:7px 11px;border-radius:5px;max-width:90%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+
+#read{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line);flex:none}
+.cell{background:var(--panel);padding:6px 8px 7px;min-width:0}
+.cell i{display:block;font:600 10.5px/1 var(--f-display);letter-spacing:.13em;color:var(--mute);font-style:normal;text-transform:uppercase}
+.cell b{display:block;font:600 16px/1.25 var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--rig)}
+.cell.ok b{color:var(--ok)}
+.cell.ok i::after{content:" ●";color:var(--ok)}
+.cell.bad b{color:var(--bad)}
+.bar{height:5px;background:var(--bg);border-radius:3px;margin-top:3px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--rig)}
+
+#ctl{padding:6px 12px 2px;display:flex;flex-direction:column;gap:6px;flex:none}
+.row .lab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row .lab span{font:600 12.5px/1 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.row .lab output{font:600 13px/1 var(--f-mono);color:var(--ink)}
+.row .in{display:flex;align-items:center;gap:8px;margin-top:3px}
+.nb{flex:none;width:44px;height:38px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font:600 20px/1 var(--f-mono);user-select:none;-webkit-user-select:none;touch-action:none}
+.nb:active{background:var(--line)}
+input[type=range]{flex:1;min-width:0;height:38px;margin:0;background:transparent;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:4px;background:var(--rig);border:2px solid #11161c}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:4px;background:var(--rig);border:2px solid #11161c}
+
+footer{display:flex;gap:8px;padding:8px 12px 12px;flex:none}
+footer button{min-height:46px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font:700 16px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:0 12px}
+footer .pri{flex:1;background:var(--rig);border-color:var(--rig);color:#1a1300}
+footer .hold{flex:1;background:transparent;border:2px solid var(--rig);color:var(--rig);user-select:none;-webkit-user-select:none;touch-action:none}
+footer .hold.on{background:var(--rig);color:#1a1300}
+footer .hold.stall{border-color:var(--bad);color:var(--bad)}
+[hidden]{display:none!important}
+
+#sheet{position:fixed;inset:0;background:rgba(8,11,14,.72);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#sheet .box{background:var(--panel);border-top:3px solid var(--rig);width:100%;max-width:520px;max-height:88%;overflow-y:auto;padding:16px 16px 20px;border-radius:12px 12px 0 0}
+#sheet h2{font:700 26px/1.05 var(--f-display);letter-spacing:.03em;text-transform:uppercase;margin:0 0 4px;text-wrap:balance}
+#sheet h2.pass{color:var(--ok)} #sheet h2.fail{color:var(--bad)}
+.stars{font-size:26px;letter-spacing:4px;color:var(--rig);margin:2px 0 10px}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px}
+td{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;vertical-align:baseline}
+td.v{font:600 14px var(--f-mono);text-align:right;white-space:nowrap}
+td.t{color:var(--mute);font:500 12px var(--f-mono);text-align:right;white-space:nowrap;padding-left:10px}
+tr.ok td.v{color:var(--ok)} tr.no td.v{color:var(--bad)}
+.why{font-size:14px;color:#d5dde5;margin:0 0 14px;max-width:62ch}
+.acts{display:flex;gap:8px}
+.acts button{flex:1;min-height:46px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font:700 16px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase}
+.acts .pri{background:var(--rig);border-color:var(--rig);color:#1a1300}
+dl{margin:8px 0 14px}
+dt{font:700 16px/1.2 var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--rig);margin-top:12px}
+dd{margin:2px 0 0;font-size:14px;color:#d5dde5;max-width:62ch}
+dd code{font:500 13px var(--f-mono);color:var(--spec)}
+.lv{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 12px;margin-top:6px}
+.lv.cur{border-color:var(--rig)}
+.lv n{font:600 13px var(--f-mono);color:var(--mute)}
+.lv b{flex:1;font:600 17px/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
+.lv s{text-decoration:none;color:var(--rig);letter-spacing:2px;font-size:14px}
+.note{font-size:12.5px;color:var(--mute);margin:0 0 12px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+#tabs{flex:none;display:flex;width:100%;max-width:860px;margin:0 auto;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:9px 6px 7px;font:700 14px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+#tabs button.on{color:var(--ink);border-bottom-color:var(--rig)}
+#theory{flex:1;min-height:0;overflow-y:auto;width:100%}
+.th{max-width:560px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:12px}
+.th h1{font:700 30px/1.02 var(--f-display);letter-spacing:.02em;text-transform:uppercase;margin:4px 0 0;text-wrap:balance}
+.th h2{font:700 21px/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;margin:16px 0 0;color:var(--rig);text-wrap:balance}
+.th h3{font:600 13px/1 var(--f-display);letter-spacing:.13em;text-transform:uppercase;margin:6px 0 0;color:var(--mute)}
+.th p{margin:0;color:#d5dde5;max-width:62ch}
+.th ul{margin:0;padding-left:18px;color:#d5dde5;display:flex;flex-direction:column;gap:5px}
+.th .lede{font-size:16px;color:var(--ink)}
+.f{margin:0;background:var(--panel);border-left:3px solid var(--spec);padding:9px 11px;font:500 12.5px/1.55 var(--f-mono);color:#dfe6ec;overflow-x:auto;white-space:pre;font-variant-numeric:tabular-nums}
+.f em{font-style:normal;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font:600 12px var(--f-mono)}
+.key span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+#scene,#sec{display:block;width:100%;background:#0e1318;border:1px solid var(--line);border-radius:8px;touch-action:pan-y}
+#scene{height:280px;cursor:grab} #sec{height:190px}
+.stepper{display:flex;gap:8px;align-items:center}
+.stepper button,.seg button,.send{min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font:700 14px/1 var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:0 12px}
+.stepper .n{flex:1;text-align:center;font:600 12px var(--f-mono);color:var(--mute)}
+#cap{min-height:4.2em}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:0 4px;font-size:13px}
+.seg button.on{background:var(--rig);border-color:var(--rig);color:#1a1300}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld label{font:600 11.5px/1.15 var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.fld input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:500 16px var(--f-mono);padding:8px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.res div{background:var(--panel);padding:8px 10px;min-width:0}
+.res i{display:block;font:600 10.5px/1.1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-style:normal}
+.res b{display:block;font:600 16px/1.3 var(--f-mono);color:var(--rig);white-space:nowrap}
+.res small{display:block;font:500 11.5px var(--f-mono);color:var(--mute)}
+.verdict{padding:9px 11px;border-left:3px solid var(--ok);background:var(--panel);color:#e3eaef}
+.verdict.no{border-left-color:var(--bad)}
+.send{background:var(--rig);border-color:var(--rig);color:#1a1300;min-height:46px;font-size:16px}
+
+/* --- Round 3: realistic simulator --- */
+#sim{flex:1;min-height:0;overflow-y:auto;width:100%}
+.simwrap{max-width:860px;margin:0 auto;padding:14px 14px 40px;display:flex;flex-direction:column;gap:12px}
+.simwrap h1{font:700 30px/1.02 var(--f-display);letter-spacing:.02em;text-transform:uppercase;margin:4px 0 0}
+.simwrap h2{font:700 20px/1.1 var(--f-display);letter-spacing:.04em;text-transform:uppercase;margin:8px 0 0;color:var(--rig)}
+.scen{display:flex;gap:6px;flex-wrap:wrap}
+.scen button{min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font:700 13px/1 var(--f-display);letter-spacing:.06em;text-transform:uppercase;padding:0 10px}
+.scen button.on{background:var(--rig);border-color:var(--rig);color:#1a1300}
+#simCanvas{display:block;width:100%;height:340px;background:#0e1318;border:1px solid var(--line);border-radius:8px}
+.gauges{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.gauges div{background:var(--panel);padding:7px 9px;min-width:0}
+.gauges i{display:block;font:600 10.5px/1.1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-style:normal}
+.gauges b{display:block;font:600 17px/1.3 var(--f-mono);color:var(--rig);white-space:nowrap}
+.gauges div.bad b{color:var(--bad)} .gauges div.ok b{color:var(--ok)}
+.simctl{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+@media(max-width:560px){.gauges{grid-template-columns:repeat(2,1fr)}.simctl{grid-template-columns:1fr}}
+#simLog{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:500 13px/1.5 var(--f-mono);max-height:170px;overflow-y:auto;white-space:pre-wrap}
+.light{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:middle}
+.simacts{display:flex;gap:8px;flex-wrap:wrap}
+.simacts button{min-height:46px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font:700 15px/1 var(--f-display);letter-spacing:.07em;text-transform:uppercase;padding:0 14px}
+.simacts .pri{background:var(--rig);border-color:var(--rig);color:#1a1300}
+.simacts .holdb{border:2px solid var(--rig);color:var(--rig);background:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+.simacts .holdb.on{background:var(--rig);color:#1a1300}
+.role{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.role{grid-template-columns:1fr}}
+.role .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.role .card h3{font:700 13px/1 var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--spec);margin:0 0 6px}
+.role .card p{margin:0 0 6px;color:#d5dde5;font-size:14px}
+
+</style>
+</head>
+<body>
+<nav id="tabs"><button type="button" id="tabT" class="on">Trainer</button><button type="button" id="tabL">Theory &amp; labs</button><button type="button" id="tabS">Simulator</button></nav>
+<div id="app">
+  <header>
+    <button class="hb" id="bLevels" type="button">Drills</button>
+    <div class="ttl"><small id="lvNo"></small><b id="lvName"></b></div>
+    <button class="hb" id="bTerms" type="button">Terms</button>
+  </header>
+  <section id="brief"><p id="briefTxt"></p><div class="chips" id="chips"></div></section>
+  <div id="hintBox" hidden></div>
+  <div id="viewWrap"><canvas id="view" aria-label="Side view and plan view of the drill rig"></canvas><div id="toast" role="status"></div></div>
+  <section id="read"></section>
+  <section id="ctl"></section>
+  <footer>
+    <button id="bHint" type="button">Hint</button>
+    <button id="bReset" type="button">Reset</button>
+    <button id="bField" type="button" hidden>Site</button>
+    <button id="bAuto" type="button" hidden>Auto-set</button>
+    <button id="bDrill" class="hold" type="button" hidden>Hold to drill</button>
+    <button id="bMain" class="pri" type="button">Lock &amp; check</button>
+  </footer>
+</div>
+<main id="theory" hidden><div class="th">
+<h1>Normal, vertical and axis</h1>
+<p class="lede">Batter and azimuth are fixed to gravity and north. The rig is fixed to the ground it stands on. The whole setup problem is the gap between those two references.</p>
+<div class="key"><span style="color:#e9eef3">V true vertical</span><span style="color:var(--spec)">N ground normal</span><span style="color:var(--rig)">A design axis</span><span style="color:var(--ok)">f, r rig forward, right</span></div>
+<canvas id="scene" aria-label="3D view of vertical, ground normal, design axis and rig frame. Drag to rotate."></canvas>
+<p id="cap"></p>
+<div class="stepper"><button type="button" id="stPrev">Back</button><span class="n" id="stN"></span><button type="button" id="stPlay">Play</button><button type="button" id="stNext">Next</button></div>
+<p class="note" style="margin:0">Drag the view to rotate it. Slope and batter angles are drawn three times larger than they are so the lines separate. The view uses the values in Lab 1.</p>
+
+<h2>1. Three unit vectors</h2>
+<p>Work in site axes East, North, Up. Every line in the problem is a direction, so each one is a vector with three numbers.</p>
+<pre class="f">V = ( 0, 0, 1 )                      <em>true vertical</em>
+N = ( sin s·sin d, sin s·cos d, cos s ) <em>s = slope, d = fall bearing</em>
+A = ( −t·sin Az, −t·cos Az, 1 )      <em>t = 1/b for batter 1:b</em></pre>
+<p>A points up the mast. Its horizontal part points away from the toe azimuth Az, because the mast top and the toe lean opposite ways. The angle between any two of these lines is the arccos of their dot product once both are unit length.</p>
+
+<h2>2. Ground normal from site levels</h2>
+<p>When the ground level varies you rarely have a slope and bearing. You have levels. Three surveyed points define the plane, and the cross product of two edges gives its normal.</p>
+<pre class="f">N = unit( (P2 − P1) × (P3 − P1) )   <em>flip if Up is negative</em></pre>
+<p>Under the rig it is simpler to level the four track corners. The front-to-rear difference over the track length gives pitch, and right-to-left over the track gauge gives roll.</p>
+<pre class="f">pitch = atan( (front − rear) / track length )
+roll  = atan( (right − left) / track gauge )
+twist = (FL − FR) − (RL − RR)        <em>should be near 0</em>
+N     = unit( −tan pitch·f0 − tan roll·r0 + V )</pre>
+<p>Twist is the check that four points really lie in one plane. A large twist means the rig can rock, and no single normal describes the platform.</p>
+
+<h2>3. The rig frame as a matrix</h2>
+<p>At heading h the level forward direction is f0 = (sin h, cos h, 0). Dropping it onto the ground plane gives the rig's real forward f. Right is r = f × N. These three perpendicular unit vectors are the columns of a rotation matrix.</p>
+<pre class="f">f = unit( f0 − (f0·N)·N )
+r = f × N
+R = [ r | f | N ]        <em>rig frame → site frame</em>
+A_rig = Rᵀ · A           <em>site frame → rig frame</em></pre>
+<p>R is orthonormal, so its inverse is its transpose. Multiplying by Rᵀ is three dot products: A·r, A·f and A·N. That restates the design axis in the directions the mast cylinders actually move.</p>
+
+<h2>4. The delta the cylinders make up</h2>
+<pre class="f">X cylinder = atan( A·f / A·N )       <em>fore/aft</em>
+Y cylinder = atan( A·r / A·N )       <em>lateral</em>
+X true     = atan( A·f0 )            <em>what the monitor shows</em>
+Y true     = atan( A·r0 )
+ΔX = X cyl − X true ≈ pitch          <em>nose up positive</em>
+ΔY = Y cyl − Y true ≈ roll           <em>right side high positive</em></pre>
+<p>With both cylinders at zero the mast lies on N. The delta is the rotation from N to A, split into the two cylinder directions. For slopes of a few degrees it is close to the chassis pitch and roll, which is the rule to carry in your head: cylinder angle equals true angle plus chassis tilt.</p>
+
+<h2>Lab 1. Site references to mast settings</h2>
+<p>Enter what you can measure on site. The lab returns the true X and Y to set on the mast monitor and the cylinder angles behind them.</p>
+<h3>Ground reference</h3>
+<div class="seg" id="lbMode"><button type="button" data-m="incl">Inclinometer</button><button type="button" data-m="lev">Track levels</button><button type="button" data-m="slope">Slope</button></div>
+<div class="grid" id="lbGround"></div>
+<h3>Rig and pile</h3>
+<div class="grid" id="lbPile"></div>
+<h3>Restrictions</h3>
+<div class="grid" id="lbLim"></div>
+<div id="lbOut"></div>
+<pre class="f" id="lbMath"></pre>
+<button type="button" class="send" id="lbSend">Open this site in the trainer</button>
+
+<h2>5. When orientation is restricted</h2>
+<p>Normally you turn the rig until the axis falls inside mast travel. With heading fixed or limited to a sector, three things are left to adjust, in this order:</p>
+<ul><li>Use the lateral cylinder for the part of the batter that is off the rig's line. It is the shortest travel, so it runs out first.</li><li>Search the allowed sector for a heading where both cylinders fit. Lab 1 does this and reports the nearest one.</li><li>Change the ground. Packing or regrading by the shortfall angle moves N toward A. Over a 4.4 m track, 1° is about 77 mm.</li></ul>
+
+<h2>Lab 2. Varying ground level at the pin</h2>
+<p>Setting-out coordinates for a battered pile apply at one level, usually cut-off. If the ground you drill from is higher or lower, the axis crosses it at a different plan position. Start on the pin and the pile is out of position at cut-off by the same amount.</p>
+<pre class="f">offset = (ground level − reference level) / b
+toward = Az + 180°      <em>when ground is above reference</em>
+length = (ground level − tip level) / cos θ</pre>
+<div class="grid" id="lb2In"></div>
+<canvas id="sec" aria-label="Section along the batter direction showing collar offset"></canvas>
+<div id="lb2Out"></div>
+
+<h2>6. Checking against site references</h2>
+<ul><li>Read chassis pitch and roll only after the rig is at its working heading and the tracks have settled.</li><li>Set true X and Y on the mast monitor, then check the mast face with a digital level in two planes at right angles.</li><li>For azimuth, have survey set two offset stakes on the toe-azimuth line through the pin and sight the mast against them.</li><li>Tilting the mast moves the tool point. Check the pin again after raking and again after the first metres of drilling.</li><li>These are general methods. The project specification and the rig manual govern tolerances, limits and procedure.</li></ul>
+</div></main>
+
+<main id="sim" hidden><div class="simwrap">
+<h1>Full-mission simulator</h1>
+<p style="margin:0;color:#d5dde5;max-width:68ch">One pile, end to end, the way the job actually runs. The <b>engineer</b> owns the schedule, the tolerance envelope and the sign-off. The <b>operator</b> owns the levers: mast, rotation, crowd and pull-down. The ground owns everything else — it pushes back, it walks the hole, and it stalls a rotary that is pushed too hard. Time runs at 60× (1 second on screen = 1 minute on site) so a real ROP in m/h produces a pile in minutes, not hours.</p>
+<div class="scen" id="simScen"></div>
+<div class="role">
+ <div class="card"><h3>Engineer — pile schedule</h3><p id="simSched"></p><p id="simVerdict"></p></div>
+ <div class="card"><h3>Operator — brief</h3><p id="simBrief"></p><p style="color:var(--mute);font-size:13px">Set the mast first, lock it, start rotation, then hold DRILL. Ease crowd before hard ground, spin clean on the way up, and watch the projected tip — the hole remembers every early mistake for its full length.</p></div>
+</div>
+<canvas id="simCanvas" aria-label="Section view of the hole being drilled, showing soil layers, groundwater, design axis and actual hole path"></canvas>
+<div class="gauges" id="simGauges"></div>
+<h2>Cab controls</h2>
+<div class="simctl" id="simCtl"></div>
+<div class="simacts">
+ <button type="button" id="simLock" class="pri">Lock mast</button>
+ <button type="button" id="simRot">Rotation: off</button>
+ <button type="button" id="simDrill" class="holdb">Hold to drill</button>
+ <button type="button" id="simUp">Clean spin / pull up 1 m</button>
+ <button type="button" id="simReset">New pile</button>
+ <button type="button" id="simExport">Export as-built JSON</button>
+</div>
+<h2>Site log — engineer &amp; operator</h2>
+<div id="simLog" aria-live="polite"></div>
+<div id="simReport"></div>
+<p style="color:var(--mute);font-size:13px;margin:0">Training model, not a rig manual: torque, ROP and walk rates are representative values for a 45–60 t rotary rig. The project specification, the pile schedule and the manufacturer's load and torque charts govern on a real site.</p>
+</div></main>
+
+<div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI, norm=a=>((a%360)+360)%360;
+const angd=(a,b)=>{let d=Math.abs(norm(a)-norm(b));return d>180?360-d:d};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const r2=v=>Math.round(v*100)/100;
+const az3=v=>{let x=norm(Math.round(v*10)/10);return x.toFixed(1).padStart(5,'0')+'°'};
+
+const STRATA_A=[{to:6,n:'Fill',h:.5,c:'#3d4136'},{to:13,n:'Stiff clay',h:.9,c:'#4b3f35'},{to:17,n:'Dense sand',h:1.2,c:'#5a4d33'},{to:99,n:'Weathered rock',h:1.8,c:'#39434f'}];
+const STRATA_B=[{to:4,n:'Fill',h:.5,c:'#3d4136'},{to:9,n:'Stiff clay',h:.9,c:'#4b3f35'},{to:12.5,n:'Dense sand',h:1.2,c:'#5a4d33'},{to:99,n:'Weathered rock',h:1.8,c:'#39434f'}];
+
+const LEVELS=[
+ {name:'Plumb the mast', ctl:['fa','lat'], start:{hdg:0,fa:2.4,lat:-1.7}, target:{},
+  brief:'The mast was parked out of plumb. Bring both inclination axes back to vertical.',
+  hint:'X is fore/aft, Y is side to side. Plumb means both read 0.0°. Drag for coarse moves, then tap − and + for tenths of a degree.',
+  why:'Plumb means the mast axis is truly vertical on both axes. Rig monitors show X and Y separately because either one alone can throw a pile out of tolerance.'},
+ {name:'Rake forward', ctl:['fa'], start:{hdg:0}, target:{n:12,az:180},
+  brief:'Rig faces north. Set a 1:12 batter with the toe heading back under the rig.',
+  hint:'1:12 means 1 across for every 12 down. Angle = arctan(1/12) = 4.76°. The toe travels the opposite way to the mast top, so lean the top forward to send the toe back toward 180°.',
+  why:'Batter ratio to degrees: arctan(1 ÷ 12) = 4.76°. The mast top and the pile toe always go opposite ways. Forward rake is small on most rigs, about 5°, so steeper batters are drilled raking back.'},
+ {name:'Rake back', ctl:['fa'], start:{hdg:90}, target:{n:4,az:90},
+  brief:'Rig faces east. Set a 1:4 batter with the toe heading away from the rig.',
+  hint:'arctan(1/4) = 14.04°. The toe must head 090, the same way the rig faces, so the mast top leans back toward the cab.',
+  why:'1:4 is 14.04° off vertical. With the toe heading away from the machine, toe azimuth equals rig heading and the whole batter is made on the fore/aft axis.'},
+ {name:'Slew to azimuth', ctl:['hdg','fa','lat'], start:{hdg:20}, target:{n:5,az:135},
+  brief:'Pile schedule: batter 1:5, toe azimuth 135°. Slew the rig, then rake.',
+  hint:'Azimuth is a compass bearing, clockwise from north. Face the rig along the toe azimuth (135°), then rake back arctan(1/5) = 11.31°. Facing the other way would need 11° of forward rake, which the mast cannot reach.',
+  why:'Azimuth fixes which way the pile leans; batter fixes how much. The simplest setup points the rig along the toe azimuth so lateral stays at zero.'},
+ {name:'Compound batter', ctl:['fa','lat'], start:{hdg:90}, target:{n:8,az:75},
+  brief:'The rig is committed at heading 090. Make batter 1:8 at toe azimuth 075° using both mast axes.',
+  hint:'The toe must head 15° left of where the rig faces. Split the 7.13° batter: fore/aft = arctan(tan 7.13° × cos 15°) = 6.88° back, lateral = arctan(tan 7.13° × sin 15°) = 1.85°. Toe goes left, so the top leans right.',
+  why:'When the rig cannot face the toe azimuth, the batter is split between X and Y. Lateral travel is short, about 5°, so compound setups only work when the azimuth is close to the rig heading.'},
+ {name:'Set on the pin', ctl:['hdg','rad'], start:{hdg:190,rad:4.0}, target:{}, pin:{brg:212.4,r:4.62},
+  brief:'Vertical pile. Put the tool centre on the survey pin using slew and radius.',
+  hint:'Slew swings the tool along an arc; radius moves it in and out along the boom. Slew to the pin bearing first (212.4°), then set radius to 4.62 m. The round scope shows the remaining offset in millimetres.',
+  why:'Plan position is checked before drilling starts. At 4.6 m radius, one tenth of a degree of slew moves the tool about 8 mm, so the last adjustments are small.'},
+ {name:'Drill to tip', ctl:[], start:{hdg:0}, target:{}, drill:{target:18.5,strata:STRATA_A},
+  brief:'Mast is locked plumb. Drill to 18.50 m without stalling the rotary.',
+  hint:'Torque = crowd × ground resistance. Ease the crowd before each harder layer: full crowd is fine in fill and clay, stay under about 80% in dense sand and 55% in rock. Drop to low crowd near the tip and creep in.',
+  why:'Crowd is the push on the tool; torque is what the rotary needs to turn it. Harder ground needs less crowd for the same torque. Stalling wastes time and loads the kelly.'},
+ {name:'Production pile', ctl:['hdg','rad','fa','lat'], start:{hdg:30,rad:4.2}, target:{n:10,az:40}, pin:{brg:48,r:5.1}, drill:{target:14,strata:STRATA_B},
+  brief:'Full sequence: set on the pin, make batter 1:10 at toe azimuth 040°, then drill 14.00 m.',
+  hint:'Pin first (048.0°, 5.10 m), because slewing afterwards pulls the tool off the pin. The toe then heads 8° left of the rig: 5.66° back and 0.80° right. Then drill, easing crowd in sand and rock.',
+  why:'Sequence on a real pile: position, then inclination, then depth. On a 1:10 batter, 14.00 m of drilled length reaches only 13.93 m of vertical depth, so check which one the schedule gives.'}
+];
+const BATS=[0,12,10,8,6,5,4,3];
+let FIELD={slope:3.2,dip:215,n:6,az:140,gl:3.2,tip:-12.5,cut:1.2,fwd:5,back:18,lat:5,ngc:20,ngw:80};
+const FLV={name:'Field setup',field:true,ctl:['hdg','fa','lat'],start:{},target:{},brief:'',hint:'',why:''};
+LEVELS.push(FLV);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{const l=Math.hypot(a[0],a[1],a[2]);return a.map(v=>v/l)};
+const el=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
+/* chassis frame on the ground plane: n = ground normal, f = forward along the ground, r = right */
+function frame(hd){
+  const F=lvl().field?FIELD:null,sg=F?rad(F.slope):0,dp=F?rad(F.dip):0;
+  const n=[Math.sin(sg)*Math.sin(dp),Math.sin(sg)*Math.cos(dp),Math.cos(sg)];
+  const f0=[Math.sin(rad(hd)),Math.cos(rad(hd)),0],d=dot(f0,n),f=unit([f0[0]-d*n[0],f0[1]-d*n[1],f0[2]-d*n[2]]);
+  return {n,f,r:cross(f,n),f0,r0:[Math.cos(rad(hd)),-Math.sin(rad(hd)),0]};
+}
+function syncField(){FLV.target=FIELD.n?{n:FIELD.n,az:FIELD.az}:{}}
+const inNoGo=hd=>FIELD.ngw>0&&angd(hd,FIELD.ngc)<=FIELD.ngw/2;
+/* cylinder angles (relative to chassis) that put the mast on the design axis at heading hd */
+function solve(hd){
+  const fr=frame(hd),tt=FIELD.n?1/FIELD.n:0,A=rad(FIELD.az),at=[-tt*Math.sin(A),-tt*Math.cos(A),1],cu=dot(at,fr.n);
+  const mx=deg(Math.atan(dot(at,fr.f)/cu)),my=deg(Math.atan(dot(at,fr.r)/cu));
+  return {mx,my,ok:mx>=-FIELD.back-1e-6&&mx<=FIELD.fwd+1e-6&&Math.abs(my)<=FIELD.lat+1e-6,blocked:inNoGo(hd)};
+}
+function fieldLen(){const cs=FIELD.n?Math.cos(Math.atan(1/FIELD.n)):1,V=FIELD.gl-FIELD.tip;return {V,Ld:V/cs,Lp:(V-FIELD.cut)/cs}}
+function randomField(){
+  const R=(a,b,st)=>r2(Math.round((a+Math.random()*(b-a))/st)*st),pick=a=>a[Math.floor(Math.random()*a.length)];
+  for(let i=0;i<80;i++){
+    FIELD={slope:R(0,5,.1),dip:R(0,359,1),n:pick(BATS),az:R(0,359,1),gl:R(-1,8,.05),tip:R(-26,-8,.25),cut:R(.5,2.5,.1),fwd:pick([3,5,5]),back:pick([15,18,18]),lat:pick([3,5,5]),ngc:R(0,359,1),ngw:R(40,140,5)};
+    let ok=0;for(let a=0;a<360;a+=2){const q=solve(a);if(q.ok&&!q.blocked)ok++}
+    if(ok>=6)break;
+  }
+  syncField();
+}
+const CTL={
+ hdg:{label:'Slew · rig heading',min:0,max:359,step:1,nudge:.1,wrap:true,fmt:az3},
+ rad:{label:'Radius · reach',min:3.5,max:6,step:.05,nudge:.01,fmt:v=>v.toFixed(2)+' m'},
+ fa:{label:'Mast fore/aft · X',min:-18,max:5,step:.5,nudge:.1,fmt:v=>Math.abs(v)<.05?'0.0°':Math.abs(v).toFixed(1)+'° '+(v>0?'FWD':'BACK')},
+ lat:{label:'Mast lateral · Y',min:-5,max:5,step:.5,nudge:.1,fmt:v=>Math.abs(v)<.05?'0.0°':Math.abs(v).toFixed(1)+'° '+(v>0?'R':'L')},
+ crowd:{label:'Crowd · pull-down',min:0,max:100,step:1,nudge:1,fmt:v=>v.toFixed(0)+' %'}
+};
+const TOL={plumb:.57,batter:.5,az:3,pin:75,depth:.10};
+
+let li=0,s={},phase='align',depth=0,stalls=0,over=0,stalled=0,drilling=false,hint=false,dirty=true,best={};
+try{best=JSON.parse(localStorage.getItem('rigtrainer.best')||'{}')||{}}catch(e){}
+const lvl=()=>LEVELS[li];
+
+function calc(){
+  const L=lvl(),fr=frame(s.hdg),mx=Math.tan(rad(s.fa)),my=Math.tan(rad(s.lat));
+  const a=unit([0,1,2].map(i=>my*fr.r[i]+mx*fr.f[i]+fr.n[i]));
+  const tE=a[0]/a[2],tN=a[1]/a[2],t=Math.hypot(tE,tN),theta=deg(Math.atan(t)),toeAz=norm(deg(Math.atan2(tE,tN))+180);
+  const xT=deg(Math.atan(dot(a,fr.f0)/a[2])),yT=deg(Math.atan(dot(a,fr.r0)/a[2]));
+  const sh=Math.sin(rad(s.hdg)),ch=Math.cos(rad(s.hdg)),rE=L.field?-s.rad*sh:0,rN=L.field?-s.rad*ch:0,E=rE+s.rad*sh,N=rN+s.rad*ch;
+  let pinD=null,pE=0,pN=0;
+  if(L.pin){pE=L.pin.r*Math.sin(rad(L.pin.brg));pN=L.pin.r*Math.cos(rad(L.pin.brg));pinD=Math.hypot(E-pE,N-pN)*1000}
+  return {t,theta,toeAz,E,N,pE,pN,pinD,xT,yT,rE,rN,pitch:deg(Math.asin(fr.f[2])),roll:deg(Math.asin(fr.r[2])),an:deg(Math.acos(Math.min(1,dot(a,fr.n))))};
+}
+const tTheta=()=>lvl().target.n?deg(Math.atan(1/lvl().target.n)):0;
+const fmtRatio=c=>c.theta<.05?'PLUMB':'1:'+(1/c.t>=100?Math.round(1/c.t):(1/c.t).toFixed(1));
+
+function alignChecks(){
+  const L=lvl(),c=calc(),o=[];
+  if(L.pin)o.push({id:'pin',k:'Pin offset',v:c.pinD.toFixed(0)+' mm',tol:'≤ 75 mm',r:c.pinD/TOL.pin});
+  if(L.target.n){
+    o.push({id:'bat',k:'Batter',v:fmtRatio(c)+' · '+c.theta.toFixed(2)+'°',tol:'1:'+L.target.n+' ±0.5°',r:Math.abs(c.theta-tTheta())/TOL.batter});
+    const none=c.theta<.3;
+    o.push({id:'az',k:'Toe azimuth',v:none?'none':az3(c.toeAz),tol:az3(L.target.az)+' ±3°',r:none?99:angd(c.toeAz,L.target.az)/TOL.az});
+  }else o.push({id:'bat',k:'Out of plumb',v:c.theta.toFixed(2)+'°',tol:'≤ 0.57° (1:100)',r:c.theta/TOL.plumb});
+  if(L.field)o.push({id:'hdg',k:'Heading',v:az3(s.hdg),tol:FIELD.ngw?'clear of blocked sector':'no restriction',r:inNoGo(s.hdg)?99:0});
+  return o;
+}
+
+/* ---------- UI build ---------- */
+function loadLevel(i,keep){
+  li=clamp(i,0,LEVELS.length-1);const L=lvl();
+  if(L.field)syncField();
+  if(!keep){s=Object.assign({hdg:0,rad:4.5,fa:0,lat:0,crowd:40},L.start,L.field?{hdg:norm(FIELD.ngc+180)}:{});phase=L.ctl.length?'align':'drill';depth=0;stalls=0;hint=false}
+  over=0;stalled=0;drilling=false;build();
+}
+function build(){
+  const L=lvl();
+  $('lvNo').textContent='Drill '+(li+1)+' of '+LEVELS.length;$('lvName').textContent=L.name;
+  $('briefTxt').textContent=L.brief;$('briefTxt').hidden=!!L.field;
+  const Lim=L.field?FIELD:{fwd:5,back:18,lat:5};CTL.fa.min=-Lim.back;CTL.fa.max=Lim.fwd;CTL.lat.min=-Lim.lat;CTL.lat.max=Lim.lat;
+  s.fa=clamp(s.fa,CTL.fa.min,CTL.fa.max);s.lat=clamp(s.lat,CTL.lat.min,CTL.lat.max);
+  let ch='';
+  if(L.field){ch+=`<span class="chip">SLOPE ${FIELD.slope.toFixed(1)}° FALLS ${az3(FIELD.dip)}</span><span class="chip">GL ${el(FIELD.gl)} · TIP ${el(FIELD.tip)}</span>`;
+    if(FIELD.ngw)ch+=`<span class="chip no">BLOCKED ${az3(FIELD.ngc-FIELD.ngw/2)}–${az3(FIELD.ngc+FIELD.ngw/2)}</span>`}
+  if(L.pin)ch+=`<span class="chip">PIN ${az3(L.pin.brg)} · ${L.pin.r.toFixed(2)} m</span>`;
+  if(L.target.n)ch+=`<span class="chip">BATTER 1:${L.target.n}</span><span class="chip">TOE AZ ${az3(L.target.az)}</span>`;
+  else if(L.ctl.length)ch+=`<span class="chip">PLUMB</span>`;
+  if(L.drill)ch+=`<span class="chip">TIP ${L.drill.target.toFixed(2)} m</span>`;
+  const tl=[];if(L.pin)tl.push('75 mm');if(L.target.n)tl.push('±0.5°','±3° az');else if(L.ctl.length)tl.push('1:100');if(L.drill)tl.push('±0.10 m');
+  ch+=`<span class="chip tol">TOL ${tl.join(' · ')}</span>`;
+  $('chips').innerHTML=ch;
+  $('hintBox').hidden=!(hint||L.field);if(!L.field)$('hintBox').textContent=L.hint;
+  const cells=phase==='drill'
+    ?[['dep','Depth'],['tq','Rotary torque'],['st','Stratum']]
+    :[['x',L.field?'X true':'X fore/aft'],['y',L.field?'Y true':'Y lateral'],['hd','Heading'],['bat','Batter'],['az','Toe azimuth'],L.pin?['pin','Pin offset']:L.field?['an','Axis to normal']:['ang','Off vertical']];
+  $('read').innerHTML=cells.map(([id,n])=>`<div class="cell" id="c_${id}"><i>${n}</i><b></b>${id==='tq'?'<div class="bar"><span id="tqBar"></span></div>':''}</div>`).join('');
+  const list=phase==='drill'?['crowd']:L.ctl;
+  $('ctl').innerHTML=list.map(k=>{const C=CTL[k],lb=L.field?({hdg:'Approach heading',fa:'Cylinder fore/aft · X',lat:'Cylinder lateral · Y'})[k]:C.label;return `<div class="row"><div class="lab"><span>${lb}</span><output id="o_${k}" for="r_${k}"></output></div><div class="in"><button class="nb" type="button" data-k="${k}" data-d="-1" aria-label="${lb} decrease">−</button><input type="range" id="r_${k}" min="${C.min}" max="${C.max}" step="${C.step}" aria-label="${lb}"><button class="nb" type="button" data-k="${k}" data-d="1" aria-label="${lb} increase">+</button></div></div>`}).join('');
+  list.forEach(k=>{$('r_'+k).value=s[k];$('r_'+k).addEventListener('input',e=>{s[k]=+e.target.value;update()})});
+  document.querySelectorAll('.nb').forEach(b=>{
+    let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+    const go=()=>nudge(b.dataset.k,+b.dataset.d);
+    b.addEventListener('pointerdown',e=>{e.preventDefault();go();t1=setTimeout(()=>{t2=setInterval(go,70)},380)});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+    b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+  $('bDrill').hidden=phase!=='drill';$('bReset').hidden=phase==='drill'||!!L.field;$('bHint').hidden=!!L.field;$('bField').hidden=$('bAuto').hidden=!L.field;
+  $('bMain').textContent=phase==='drill'?'Finish':(L.drill?'Lock mast':'Lock & check');
+  $('bMain').className=phase==='drill'?'':'pri';
+  update();
+}
+function nudge(k,d){
+  const C=CTL[k];let v=s[k]+d*C.nudge;
+  v=C.wrap?norm(v):clamp(v,C.min,C.max);s[k]=r2(v);const r=$('r_'+k);if(r)r.value=s[k];update();
+}
+function setCell(id,txt,cls){const c=$('c_'+id);if(!c)return;c.querySelector('b').textContent=txt;c.className='cell'+(cls?' '+cls:'')}
+function stratumAt(d){return lvl().drill.strata.find(x=>d<x.to)}
+function update(){
+  const L=lvl();
+  (phase==='drill'?['crowd']:L.ctl).forEach(k=>{const o=$('o_'+k);if(o)o.textContent=CTL[k].fmt(s[k])});
+  if(phase==='drill'){
+    const st=stratumAt(depth),tq=drilling&&!stalled?s.crowd*st.h:0;
+    setCell('dep',depth.toFixed(2)+' m',Math.abs(depth-L.drill.target)<=TOL.depth?'ok':'');
+    setCell('tq',stalled?'STALL':tq.toFixed(0)+' %',stalled||tq>100?'bad':'');
+    const b=$('tqBar');if(b){b.style.width=clamp(tq,0,120)/1.2+'%';b.style.background=tq>100?'var(--bad)':tq>85?'var(--rig)':'var(--ok)'}
+    setCell('st',st.n,'');
+  }else{
+    const c=calc(),ck=Object.fromEntries(alignChecks().map(x=>[x.id,x.r<=1]));
+    setCell('x',CTL.fa.fmt(c.xT));setCell('y',CTL.lat.fmt(c.yT));setCell('an',c.an.toFixed(2)+'°');
+    if(L.field){const q=solve(s.hdg),fl=fieldLen();
+      $('hintBox').innerHTML=`<b>Ground:</b> normal ${FIELD.slope.toFixed(1)}° off plumb. Chassis nose ${c.pitch>=0?'up':'down'} ${Math.abs(c.pitch).toFixed(1)}°, right side ${c.roll>=0?'high':'low'} ${Math.abs(c.roll).toFixed(1)}°.<br><b>Needed at ${az3(s.hdg)}:</b> cylinders X ${CTL.fa.fmt(q.mx)}, Y ${CTL.lat.fmt(q.my)}. <span style="color:var(--${q.ok&&!q.blocked?'ok':'bad'})">${q.blocked?'Heading is blocked.':q.ok?'Within mast travel.':'Beyond mast travel. Turn toward the green arc.'}</span><br><b>Drill:</b> ${fl.Ld.toFixed(2)} m along the axis from GL to tip (${fl.V.toFixed(2)} m vertical). Pile below cut-off ${fl.Lp.toFixed(2)} m.`}setCell('hd',az3(s.hdg));
+    setCell('bat',fmtRatio(c),ck.bat?'ok':'');
+    setCell('az',c.theta<.3?'none':az3(c.toeAz),L.target.n?(ck.az?'ok':''):'');
+    setCell('ang',c.theta.toFixed(2)+'°',ck.bat?'ok':'');
+    if(L.pin)setCell('pin',c.pinD>=1000?(c.pinD/1000).toFixed(2)+' m':c.pinD.toFixed(0)+' mm',ck.pin?'ok':'');
+  }
+  dirty=true;
+}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- flow ---------- */
+$('bHint').onclick=()=>{hint=!hint;$('hintBox').hidden=!hint;dirty=true};
+$('bReset').onclick=()=>loadLevel(li);
+$('bMain').onclick=()=>{
+  const L=lvl();
+  if(phase==='align'&&L.drill&&alignChecks().every(x=>x.r<=1)){phase='drill';build();toast('Mast locked and within tolerance. Drill to tip.');return}
+  finish();
+};
+function finish(){
+  const L=lvl(),rows=L.ctl.length?alignChecks():[];
+  const lockedOut=phase==='align'&&L.drill;
+  if(phase==='drill'){
+    rows.push({k:'Drilled length',v:depth.toFixed(2)+' m',tol:L.drill.target.toFixed(2)+' ±0.10 m',r:Math.abs(depth-L.drill.target)/TOL.depth});
+    rows.push({k:'Rotary stalls',v:String(stalls),tol:'each costs a star',r:0});
+  }
+  const pass=rows.every(x=>x.r<=1)&&!lockedOut;let stars=0;
+  if(pass){const m=Math.max(...rows.map(x=>x.r));stars=Math.max(1,(m<=.25?3:m<=.6?2:1)-stalls);
+    if(!(best[li]>=stars)){best[li]=stars;try{localStorage.setItem('rigtrainer.best',JSON.stringify(best))}catch(e){}}}
+  const last=li===LEVELS.length-1;
+  sheet(`<h2 class="${pass?'pass':'fail'}">${pass?'Within tolerance':(lockedOut?'Mast not released':'Out of tolerance')}</h2>
+   ${pass?`<div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>`:`<p class="note">${lockedOut?'Position and inclination must pass before drilling is released.':'Check the rows in red and adjust.'}</p>`}
+   <table>${rows.map(x=>`<tr class="${x.r<=1?'ok':'no'}"><td>${x.k}</td><td class="v">${x.v}</td><td class="t">${x.tol}</td></tr>`).join('')}</table>
+   <p class="why">${pass?(L.field?fieldWhy():L.why):(L.field?'The calculation box shows the cylinder angles needed at your heading. The green arc on the plan marks headings the mast can reach, and red marks blocked headings.':L.hint)}</p>
+   <div class="acts"><button type="button" id="sRetry">${pass?'Run again':'Keep adjusting'}</button>${pass&&!last?'<button type="button" class="pri" id="sNext">Next drill</button>':''}${pass&&last?'<button type="button" class="pri" id="sNext">New random site</button>':''}</div>`);
+  $('sRetry').onclick=()=>{closeSheet();if(pass||phase==='drill')loadLevel(li)};
+  if($('sNext'))$('sNext').onclick=()=>{closeSheet();if(last){randomField();loadLevel(li)}else loadLevel(li+1)};
+}
+function fieldWhy(){const c=calc(),fl=fieldLen();
+  return `The mast inclinometers read true inclination, so the target numbers did not change with the slope. The cylinders did the compensating: ${CTL.fa.fmt(s.fa)} and ${CTL.lat.fmt(s.lat)} relative to the chassis, leaving the pile axis ${c.an.toFixed(1)}° off the ground normal. Drill ${fl.Ld.toFixed(2)} m along the axis from GL ${el(FIELD.gl)} to reach tip ${el(FIELD.tip)}.`}
+function sheet(html){$('sheetBox').innerHTML=html;$('sheet').hidden=false;const b=$('sheetBox').querySelector('button');if(b)b.focus()}
+function closeSheet(){$('sheet').hidden=true}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function showLevels(){
+  sheet('<h2>Drills</h2><p class="note">Eight fixed drills, then a field setup with random slope, levels and restrictions.</p>'+LEVELS.map((L,i)=>`<button type="button" class="lv${i===li?' cur':''}" data-i="${i}"><n>${String(i+1).padStart(2,'0')}</n><b>${L.name}</b><s>${best[i]?'★'.repeat(best[i])+'☆'.repeat(3-best[i]):'☆☆☆'}</s></button>`).join(''));
+  $('sheetBox').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{closeSheet();loadLevel(+b.dataset.i)});
+}
+$('bLevels').onclick=showLevels;
+$('bTerms').onclick=()=>{sheet(`<h2>Terms on the monitor</h2>
+<p class="note">Limits and tolerances here are typical values for training. The rig's load chart and the project specification govern on site.</p>
+<dl>
+<dt>Plumb</dt><dd>Truly vertical. Both mast axes read 0.0°. Plumbness tolerance is usually written as a ratio such as 1:75 or 1:100, or as a percentage of length.</dd>
+<dt>Batter (rake)</dt><dd>A pile installed on purpose at an angle to vertical, to carry horizontal load.</dd>
+<dt>Batter ratio</dt><dd>Horizontal run to vertical drop. 1:6 is 1 across for 6 down. Degrees = <code>arctan(H ÷ V)</code>. 1:12 = 4.76°, 1:10 = 5.71°, 1:8 = 7.13°, 1:6 = 9.46°, 1:5 = 11.31°, 1:4 = 14.04°, 1:3 = 18.43°. Some drawings write it vertical first (6:1, "1 in 6"), so confirm the convention before setting up.</dd>
+<dt>Azimuth</dt><dd>A compass bearing from 000° to 360°, measured clockwise from north. Batter azimuth in this trainer is the direction the pile toe travels as it goes down. Check whether your drawings use grid, true or project north.</dd>
+<dt>Rig heading and slew</dt><dd>Heading is the bearing the upper works face. Slewing rotates the upper works on the undercarriage, which changes heading and swings the tool along an arc.</dd>
+<dt>Mast fore/aft (X)</dt><dd>Mast tilt toward or away from the cab. Typical travel is about 5° forward and 15° back. Raking back sends the toe away from the rig.</dd>
+<dt>Mast lateral (Y)</dt><dd>Mast tilt to the operator's left or right. Typical travel is about ±5°.</dd>
+<dt>Compound batter</dt><dd>A batter made with X and Y together because the rig is not facing the toe azimuth. With the toe at angle β from the heading: <code>X = arctan(tan θ · cos β)</code>, <code>Y = arctan(tan θ · sin β)</code>.</dd>
+<dt>Ground normal</dt><dd>The line square to the working platform. With both mast cylinders at zero the mast sits on the normal, not on true vertical, so on a slope the mast starts out of plumb by the slope angle.</dd>
+<dt>True and cylinder angles</dt><dd>The monitor's X and Y are true inclination from gravity. Cylinder angles are measured from the chassis. On sloping ground the two differ by the chassis pitch and roll, and slope uses up part of the mast travel.</dd>
+<dt>Pitch and roll</dt><dd>How the chassis sits on the slope at the current heading: pitch is nose up or down, roll is side to side. Both change every time the rig slews.</dd>
+<dt>Toe (tip) and head</dt><dd>The bottom and top of the pile. The mast top and the toe move in opposite directions when you rake.</dd>
+<dt>Pin and plan tolerance</dt><dd>The surveyed pile centre and the allowed offset from it, commonly about 75 mm. Re-check the pin after raking, because tilting the mast shifts the tool point.</dd>
+<dt>Radius</dt><dd>Horizontal distance from the slew centre to the tool axis. Larger radius lowers lifting capacity and stability.</dd>
+<dt>Kelly bar</dt><dd>The telescopic bar that carries torque and crowd from the rotary down to the drilling tool.</dd>
+<dt>Rotary torque</dt><dd>Turning effort at the rotary head. If the ground demands more than the rotary can give, the tool stalls.</dd>
+<dt>Crowd (pull-down)</dt><dd>Downward push on the tool from the crowd cylinder or winch. More crowd cuts faster and raises torque demand.</dd>
+<dt>Drilled length and tip elevation</dt><dd>Length is measured along the pile axis. Vertical depth = <code>length × cos θ</code>, so a battered pile needs more length to reach the same tip elevation.</dd>
+<dt>Axis deviation</dt><dd>The gap between the as-built axis and the design axis, in percent of length. It combines batter error and azimuth error into one number.</dd>
+</dl><div class="acts"><button type="button" class="pri" id="sClose">Back to the rig</button></div>`);$('sClose').onclick=closeSheet};
+
+const FS=[['slope','Ground slope',0,6,.1,v=>v.toFixed(1)+'°'],['dip','Ground falls toward',0,359,1,az3],
+ ['bi','Batter',0,BATS.length-1,1,i=>BATS[i]?'1:'+BATS[i]:'Plumb'],['az','Toe azimuth',0,359,1,az3],
+ ['gl','Ground level at pin',-2,10,.05,v=>el(v)+' m'],['tip','Tip elevation',-30,-5,.25,v=>el(v)+' m'],['cut','Cut-off below ground',0,3,.1,v=>v.toFixed(1)+' m'],
+ ['fwd','Mast travel forward',2,8,.5,v=>v.toFixed(1)+'°'],['back','Mast travel back',10,20,.5,v=>v.toFixed(1)+'°'],['lat','Mast travel lateral',2,8,.5,v=>'±'+v.toFixed(1)+'°'],
+ ['ngc','Blocked headings, centre',0,359,1,az3],['ngw','Blocked sector width',0,180,5,v=>v?v+'°':'none']];
+function showField(){
+  const get=k=>k==='bi'?Math.max(0,BATS.indexOf(FIELD.n)):FIELD[k];
+  sheet(`<h2>Site settings</h2><p class="note">Set the ground, the pile and the restrictions, or roll a random site. The trainer recalculates as you change them.</p>`+
+   FS.map(([k,n,a,b,st,f])=>`<div class="row"><div class="lab"><span>${n}</span><output id="fo_${k}" for="fi_${k}">${k==='bi'&&BATS.indexOf(FIELD.n)<0?'1:'+FIELD.n:f(get(k))}</output></div><div class="in"><input type="range" id="fi_${k}" min="${a}" max="${b}" step="${st}" value="${get(k)}" aria-label="${n}"></div></div>`).join('')+
+   `<div class="acts" style="margin-top:14px"><button type="button" id="fRand">Randomise</button><button type="button" class="pri" id="fDone">Use this site</button></div>`);
+  FS.forEach(([k,n,a,b,st,f])=>$('fi_'+k).addEventListener('input',e=>{const v=+e.target.value;if(k==='bi')FIELD.n=BATS[v];else FIELD[k]=v;$('fo_'+k).textContent=f(v);syncField();dirty=true}));
+  $('fRand').onclick=()=>{randomField();showField()};
+  $('fDone').onclick=()=>{closeSheet();loadLevel(li)};
+}
+$('bField').onclick=showField;
+$('bAuto').onclick=()=>{
+  const q=solve(s.hdg);s.fa=r2(clamp(q.mx,CTL.fa.min,CTL.fa.max));s.lat=r2(clamp(q.my,CTL.lat.min,CTL.lat.max));
+  ['fa','lat'].forEach(k=>{const r=$('r_'+k);if(r)r.value=s[k]});update();
+  toast(q.blocked?'Cylinders set, but this heading is blocked.':q.ok?'Cylinders set from the ground normal and the design axis.':'Mast travel runs out at this heading. Turn toward the green arc.');
+};
+const bd=$('bDrill');
+const dOn=e=>{e.preventDefault();if(stalled)return;drilling=true;bd.classList.add('on');try{bd.setPointerCapture(e.pointerId)}catch(_){}};
+const dOff=()=>{drilling=false;bd.classList.remove('on');update()};
+bd.addEventListener('pointerdown',dOn);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>bd.addEventListener(ev,dOff));
+bd.addEventListener('contextmenu',e=>e.preventDefault());
+bd.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat&&!stalled){e.preventDefault();drilling=true;bd.classList.add('on')}});
+bd.addEventListener('keyup',dOff);
+
+/* ---------- drawing ---------- */
+const cv=$('view'),ctx=cv.getContext('2d');let W=0,H=0;
+function size(){const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);dirty=true}
+new ResizeObserver(size).observe($('viewWrap'));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const K={};['bg','panel','line','ink','mute','rig','spec','ok','bad'].forEach(n=>K[n]=css('--'+n));
+function label(t,x,y,col,al,sz){ctx.font=`600 ${sz||11}px "Barlow Condensed",Arial,sans-serif`;ctx.fillStyle=col||K.mute;ctx.textAlign=al||'left';ctx.fillText(t,x,y)}
+function ln(x1,y1,x2,y2,col,w,dash){ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])}
+
+function drawElev(w,h){
+  const L=lvl(),c=calc(),G=h*.6,u=Math.min(w/150,G/128),ox=(w-150*u)/2,p=rad(c.pitch),cp=Math.cos(p),sp=Math.sin(p);
+  const px=ox+108*u,py=G,X=x=>(x-108)*u,Y=y=>-y*u,T=(x,y)=>[px+x*cp+y*sp,py-x*sp+y*cp];
+  label('SIDE VIEW',8,14);
+  ctx.save();ctx.translate(px,py);ctx.rotate(-p);
+  ctx.fillStyle='#161c23';ctx.fillRect(-w*3,0,w*6,h*3);ln(-w*3,0,w*3,0,K.line,1);
+  ctx.fillStyle='#3a4552';ctx.beginPath();ctx.roundRect(X(8),Y(13),78*u,13*u,6*u);ctx.fill();
+  ctx.fillStyle='#b9871f';ctx.fillRect(X(12),Y(40),66*u,25*u);
+  ctx.fillStyle='#2a323c';ctx.fillRect(X(12),Y(34),20*u,19*u);
+  ctx.fillStyle='#d19a25';ctx.fillRect(X(58),Y(60),22*u,22*u);ctx.fillStyle='#25303b';ctx.fillRect(X(63),Y(57),14*u,11*u);
+  ctx.restore();
+  const [fx,fy]=T(0,Y(7)),[sx0,sy0]=T(X(78),Y(28)),ML=112*u,a=rad(c.xT),sx=Math.sin(a),cx=Math.cos(a),tx=fx+ML*sx,ty=fy-ML*cx,dy=h-6-fy;
+  ln(sx0,sy0,fx+ML*.32*sx,fy-ML*.32*cx,'#8d6a1c',4*u);
+  ln(fx,fy-2,fx,8,K.line,1,[2,4]); // true vertical
+  if(L.field){ // ground normal
+    ln(fx,fy,fx-ML*.8*sp,fy-ML*.8*cp,K.mute,1.5,[4,3]);
+    label('N',fx-ML*.8*sp-(sp>=0?10:-5),fy-ML*.8*cp+4,K.mute,'left',12);label('V',fx+4,18,K.mute,'left',12);
+    const gp=T(X(2),0);label('GL '+el(FIELD.gl),4,Math.min(h-16,Math.max(gp[1],G)+14),K.mute,'left',10.5);
+  }
+  if(hint||L.field){const tt=Math.tan(rad(tTheta())),ft=L.target.n?tt*Math.cos(rad(L.target.az+180-s.hdg)):0,g=Math.atan(ft);
+    ln(fx+ML*Math.sin(g),fy-ML*Math.cos(g),fx-(h-fy)*Math.tan(g),h,K.spec,2,[5,4])}
+  const ex=fx-dy*Math.tan(a);
+  ln(fx,fy,ex,h-6,K.rig,3*u,[6,4]); // pile axis below ground
+  ctx.fillStyle=K.rig;ctx.beginPath();ctx.arc(ex,h-6,3.5,0,7);ctx.fill();
+  const tl=L.field?'TIP '+el(FIELD.tip):'TOE';ctx.font='600 11px "Barlow Condensed",Arial,sans-serif';
+  const tw=ctx.measureText(tl).width;label(tl,ex+7+tw>w-2?ex-7-tw:ex+7,h-4,K.rig);
+  ln(fx,fy,tx,ty,K.rig,6*u);
+  ln(fx+5*u*cx,fy+5*u*sx,tx+5*u*cx,ty+5*u*sx,'#d9dee4',1.2);
+  if(L.field)label('A',tx+8,ty+12,K.rig,'left',12);
+  ctx.save();ctx.translate(fx+ML*.4*sx,fy-ML*.4*cx);ctx.rotate(a);ctx.fillStyle='#2a323c';ctx.fillRect(1*u,-7*u,11*u,14*u);ctx.restore();
+  ctx.fillStyle='#3a4552';ctx.beginPath();ctx.arc(fx,fy,4*u,0,7);ctx.fill();
+  const bx=8,by=22,bw=46,bh=54;ctx.strokeStyle=K.line;ctx.lineWidth=1;ctx.strokeRect(bx+.5,by+.5,bw,bh);
+  ln(bx+bw/2,by+6,bx+bw/2,by+bh-6,K.line,1,[2,3]);
+  const la=rad(c.yT*3);ln(bx+bw/2,by+bh-6,bx+bw/2+40*Math.sin(la),by+bh-6-40*Math.cos(la),K.rig,3);
+  label('FROM CAB · Y×3',bx,by+bh+12,K.mute,'left',10);
+}
+function drawStrata(w,h){
+  const D=lvl().drill,maxD=D.target+3,x0=34,x1=w-8,y0=22,yy=d=>y0+d/maxD*(h-y0-8);
+  label('GROUND PROFILE',8,14);let top=0;
+  D.strata.forEach(st=>{const b=Math.min(st.to,maxD);if(b<=top)return;ctx.fillStyle=st.c;ctx.fillRect(x0,yy(top),x1-x0,yy(b)-yy(top));
+    label(st.n.toUpperCase(),x1-5,yy(top)+13,'#d9dee4','right',10.5);top=b});
+  for(let d=0;d<=maxD;d+=5){ln(x0-5,yy(d),x0,yy(d),K.mute,1);label(d+'',x0-8,yy(d)+4,K.mute,'right',10.5)}
+  const mx=x0+(x1-x0)*.3;ctx.fillStyle='#11161c';ctx.fillRect(mx-8,yy(0),16,yy(depth)-yy(0));
+  ctx.fillStyle=stalled?K.bad:K.rig;ctx.fillRect(mx-2,yy(0)-10,4,yy(depth)-yy(0)+10);ctx.fillRect(mx-8,yy(depth)-7,16,7);
+  ln(x0,yy(D.target),x1,yy(D.target),K.spec,2,[5,4]);label('TIP '+D.target.toFixed(2),x1-5,yy(D.target)-4,K.spec,'right',11);
+}
+function drawPlan(x0,w,h){
+  const L=lvl(),c=calc(),cx=x0+w/2,cy=h/2+5,R=Math.min(w,h)/2-17,k=R/7;
+  label('PLAN · NORTH UP',x0+w-8,14,K.mute,'right');
+  ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle=K.line;ctx.lineWidth=1;ctx.stroke();
+  for(let a=0;a<360;a+=10){const m=a%90===0?7:a%30===0?5:2,sa=Math.sin(rad(a)),ca=Math.cos(rad(a));ln(cx+R*sa,cy-R*ca,cx+(R-m)*sa,cy-(R-m)*ca,a%30?K.line:K.mute,1)}
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>label(t,cx+(R+9)*Math.sin(rad(a)),cy-(R+9)*Math.cos(rad(a))+4,a?K.mute:K.ink,'center',12));
+  const P=(E,N)=>[cx+E*k,cy-N*k];
+  if(L.field){
+    if(FIELD.slope>.05){ctx.save();ctx.beginPath();ctx.arc(cx,cy,R-8,0,7);ctx.clip();ctx.translate(cx,cy);ctx.rotate(rad(FIELD.dip));
+      for(let y=-R;y<=R;y+=R/3.5)ln(-R,y,R,y,'#222b35',1);ctx.restore();
+      const sa=Math.sin(rad(FIELD.dip)),ca=Math.cos(rad(FIELD.dip)),q=(d,o)=>[cx+d*sa+o*ca,cy-d*ca+o*sa];
+      ctx.beginPath();ctx.moveTo(...q(R-9,0));ctx.lineTo(...q(R-19,-5));ctx.lineTo(...q(R-19,5));ctx.fillStyle=K.mute;ctx.fill();
+      const lp=q(R-27,0);label('FALL',lp[0],lp[1]+4,K.mute,'center',10)}
+    for(let a=0;a<360;a+=2){const q=solve(a);if(!q.blocked&&!q.ok)continue;
+      ctx.beginPath();ctx.arc(cx,cy,R+3.5,rad(a-1.1)-Math.PI/2,rad(a+1.1)-Math.PI/2);ctx.strokeStyle=q.blocked?K.bad:K.ok;ctx.lineWidth=4;ctx.stroke()}
+    const ha=Math.sin(rad(s.hdg)),hc=Math.cos(rad(s.hdg));ctx.beginPath();ctx.arc(cx+(R+3.5)*ha,cy-(R+3.5)*hc,4,0,7);ctx.fillStyle=K.rig;ctx.fill();ctx.strokeStyle=K.bg;ctx.lineWidth=1.5;ctx.stroke();
+  }
+  const [rx,ry]=P(c.rE,c.rN);
+  ctx.save();ctx.translate(rx,ry);ctx.rotate(rad(s.hdg));
+  ctx.fillStyle='#3a4552';ctx.fillRect(-1.6*k,-2.2*k,.6*k,4.4*k);ctx.fillRect(1*k,-2.2*k,.6*k,4.4*k);
+  ctx.fillStyle='#b9871f';ctx.fillRect(-1.05*k,-1.5*k,2.1*k,3.3*k);ctx.fillStyle='#25303b';ctx.fillRect(.25*k,-1.3*k,.7*k,.9*k);
+  ln(0,-1.5*k,0,-s.rad*k,'#8d6a1c',3);ctx.restore();
+  const [tx,ty]=P(c.E,c.N),KA=R*1.35;
+  const [ax,ay]=L.pin?P(c.pE,c.pN):[tx,ty];
+  if(L.pin){ln(ax-7,ay,ax+7,ay,K.spec,1.5);ln(ax,ay-7,ax,ay+7,K.spec,1.5)}
+  if(L.target.n){const tl=Math.tan(rad(tTheta()))*KA,sa=Math.sin(rad(L.target.az)),ca=Math.cos(rad(L.target.az));
+    ctx.globalAlpha=.55;ln(ax,ay,ax+tl*sa,ay-tl*ca,K.spec,6);ctx.globalAlpha=1}
+  else if(L.ctl.length){ctx.beginPath();ctx.arc(ax,ay,7,0,7);ctx.strokeStyle=K.spec;ctx.lineWidth=1.5;ctx.stroke()}
+  if(c.theta>.2){const l=Math.max(7,c.t*KA),sa=Math.sin(rad(c.toeAz)),ca=Math.cos(rad(c.toeAz)),ex=tx+l*sa,ey=ty-l*ca;
+    ln(tx,ty,ex,ey,K.rig,2.5);ctx.beginPath();ctx.moveTo(ex+5*sa,ey-5*ca);ctx.lineTo(ex-4*ca,ey-4*sa);ctx.lineTo(ex+4*ca,ey+4*sa);ctx.fillStyle=K.rig;ctx.fill()}
+  ctx.beginPath();ctx.arc(tx,ty,4,0,7);ctx.fillStyle=K.rig;ctx.fill();ctx.strokeStyle=K.bg;ctx.lineWidth=1.5;ctx.stroke();
+  if(L.pin){ // zoom scope, placed away from the pin
+    const sr=27,right=Math.sin(rad(L.pin.brg))<0,up=Math.cos(rad(L.pin.brg))<0;
+    const sxc=right?x0+w-sr-6:x0+sr+6,syc=up?sr+20:h-sr-4,rg=clamp(c.pinD/1000*1.5,.15,3);
+    ctx.beginPath();ctx.arc(sxc,syc,sr,0,7);ctx.fillStyle=K.bg;ctx.fill();ctx.strokeStyle=K.mute;ctx.lineWidth=1;ctx.stroke();
+    const tr=.075/rg*sr;if(tr>=3){ctx.beginPath();ctx.arc(sxc,syc,Math.min(tr,sr-1),0,7);ctx.strokeStyle=K.spec;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}
+    ln(sxc-5,syc,sxc+5,syc,K.spec,1);ln(sxc,syc-5,sxc,syc+5,K.spec,1);
+    const dx=clamp((c.E-c.pE)/rg,-1,1)*(sr-4),dy=clamp((c.N-c.pN)/rg,-1,1)*(sr-4);
+    ctx.beginPath();ctx.arc(sxc+dx,syc-dy,4,0,7);ctx.fillStyle=c.pinD<=TOL.pin?K.ok:K.rig;ctx.fill();
+    label('±'+(rg>=1?rg.toFixed(1)+' m':Math.round(rg*1000)+' mm'),sxc,syc+sr-6,K.mute,'center',9.5);
+  }
+}
+function draw(){
+  if(W<60||H<60)return;
+  ctx.clearRect(0,0,W,H);const sp=Math.round(W*.43);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,sp,H);ctx.clip();if(phase==='drill')drawStrata(sp,H);else drawElev(sp,H);ctx.restore();
+  ln(sp+.5,6,sp+.5,H-6,K.line,1);
+  ctx.save();ctx.beginPath();ctx.rect(sp+1,0,W-sp,H);ctx.clip();drawPlan(sp,W-sp,H);ctx.restore();
+}
+let lastT=0;
+function tick(t){
+  const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+  if(phase==='drill'){
+    const D=lvl().drill;
+    if(stalled>0){stalled-=dt;if(stalled<=0){stalled=0;bd.classList.remove('stall');bd.textContent='Hold to drill'}update()}
+    else if(drilling){
+      const st=stratumAt(depth),tq=s.crowd*st.h;
+      if(tq>100){over+=dt;if(over>.6){stalls++;stalled=2.5;over=0;drilling=false;bd.classList.remove('on');bd.classList.add('stall');bd.textContent='Stalled';toast('Rotary stalled in '+st.n.toLowerCase()+'. Back off the crowd.')}}else over=0;
+      depth=Math.min(D.target+3,depth+.6*s.crowd/100/st.h*dt);update();
+    }
+  }
+  if(dirty){draw();dirty=false}
+  requestAnimationFrame(tick);
+}
+
+/* ---------- boot ---------- */
+function start(d){
+  if(d&&d.FIELD)FIELD=d.FIELD;
+  if(d&&d.s&&LEVELS[d.li]){li=d.li;s=d.s;phase=d.phase;depth=d.depth||0;stalls=d.stalls||0;hint=!!d.hint;loadLevel(li,true)}else loadLevel(0);
+  size();requestAnimationFrame(tick);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true});
+}
+window.claude?.hot?.snapshot?.(()=>({li,s,phase,depth,stalls,hint,FIELD}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script>
+(function(){
+const q=id=>document.getElementById(id);
+const LB={mode:'incl',pitch:-1.4,roll:-2.9,hdg:150,fl:10.02,fr:9.89,rl:10.13,rr:10.0,tl:4.4,tg:2.6,slope:3.2,dip:215,b:6,az:140,fwd:5,back:18,lat:5,hmin:120,hmax:180,ref:1.8,gl:3.2,tip:-12.5};
+const fX=v=>Math.abs(v)<.005?'0.00°':Math.abs(v).toFixed(2)+'° '+(v>0?'FWD':'BACK');
+const fY=v=>Math.abs(v)<.005?'0.00°':Math.abs(v).toFixed(2)+'° '+(v>0?'R':'L');
+const sgn=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+Math.abs(r)};
+const v3=a=>'[ '+a.map(x=>(x<0?'−':' ')+Math.abs(x).toFixed(3)).join(', ')+' ]';
+const hz=hd=>({f0:[Math.sin(rad(hd)),Math.cos(rad(hd)),0],r0:[Math.cos(rad(hd)),-Math.sin(rad(hd)),0]});
+function ground(){
+  if(LB.mode==='slope'){const sg=rad(LB.slope),dp=rad(LB.dip);return {n:[Math.sin(sg)*Math.sin(dp),Math.sin(sg)*Math.cos(dp),Math.cos(sg)]}}
+  let p=rad(LB.pitch),r=rad(LB.roll),tw=null;
+  if(LB.mode==='lev'){p=Math.atan(((LB.fl+LB.fr)/2-(LB.rl+LB.rr)/2)/LB.tl);r=Math.atan(((LB.fr+LB.rr)/2-(LB.fl+LB.rl)/2)/LB.tg);tw=((LB.fl-LB.fr)-(LB.rl-LB.rr))*1000}
+  const {f0,r0}=hz(LB.hdg),gf=Math.tan(p),gr=Math.tan(r);
+  return {n:unit([-gf*f0[0]-gr*r0[0],-gf*f0[1]-gr*r0[1],1]),tw,p:deg(p),r:deg(r)};
+}
+function basis(hd,n){const {f0,r0}=hz(hd),d=dot(f0,n),f=unit([f0[0]-d*n[0],f0[1]-d*n[1],f0[2]-d*n[2]]);return {f0,r0,f,r:cross(f,n),n}}
+const axis=()=>{const t=LB.b>0?1/LB.b:0,A=rad(LB.az);return [-t*Math.sin(A),-t*Math.cos(A),1]};
+function solveL(hd,n){
+  const B=basis(hd,n),A=axis(),ac=[dot(A,B.r),dot(A,B.f),dot(A,B.n)];
+  const X=deg(Math.atan(ac[1]/ac[2])),Y=deg(Math.atan(ac[0]/ac[2])),X0=deg(Math.atan(dot(A,B.f0))),Y0=deg(Math.atan(dot(A,B.r0)));
+  const ex=X<-LB.back?X+LB.back:X>LB.fwd?X-LB.fwd:0,ey=Y>LB.lat?Y-LB.lat:Y<-LB.lat?Y+LB.lat:0;
+  return {B,A,ac,X,Y,X0,Y0,ex,ey,ok:!ex&&!ey,pitch:deg(Math.asin(B.f[2])),roll:deg(Math.asin(B.r[2]))};
+}
+const inSec=hd=>norm(hd-LB.hmin)<=norm(LB.hmax-LB.hmin)+1e-9;
+
+/* ---- inputs ---- */
+const FLD={pitch:['Chassis pitch, nose up + (°)',.1],roll:['Chassis roll, right high + (°)',.1],
+ fl:['Level front left (m)',.005],fr:['Level front right (m)',.005],rl:['Level rear left (m)',.005],rr:['Level rear right (m)',.005],tl:['Track length (m)',.05],tg:['Track gauge (m)',.05],
+ slope:['Ground slope (°)',.1],dip:['Falls toward (° bearing)',1],
+ hdg:['Rig heading (°)',.5],b:['Batter 1 : b (0 = plumb)',.5],az:['Toe azimuth (°)',.5],
+ fwd:['Mast travel forward (°)',.5],back:['Mast travel back (°)',.5],lat:['Mast travel lateral ± (°)',.5],hmin:['Heading allowed from (°)',1],hmax:['to, clockwise (°)',1],
+ ref:['Reference level of pin (m)',.05],gl:['Ground level at pin (m)',.05],tip:['Tip level (m)',.05]};
+function fields(box,keys){q(box).innerHTML=keys.map(k=>`<div class="fld"><label for="lb_${k}">${FLD[k][0]}</label><input id="lb_${k}" type="number" inputmode="decimal" step="${FLD[k][1]}" value="${LB[k]}"></div>`).join('');
+  keys.forEach(k=>q('lb_'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){LB[k]=v;recalc()}}))}
+function groundFields(){fields('lbGround',LB.mode==='incl'?['pitch','roll']:LB.mode==='lev'?['fl','fr','rl','rr','tl','tg']:['slope','dip']);
+  q('lbMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===LB.mode))}
+q('lbMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{LB.mode=b.dataset.m;groundFields();recalc()});
+groundFields();fields('lbPile',['hdg','b','az']);fields('lbLim',['fwd','back','lat','hmin','hmax']);fields('lb2In',['ref','gl','tip']);
+
+/* ---- outputs ---- */
+function recalc(){
+  const g=ground(),n=g.n,S=solveL(LB.hdg,n),sl=deg(Math.acos(n[2])),fall=norm(deg(Math.atan2(n[0],n[1])));
+  let v='',cls='';const here=inSec(LB.hdg);
+  if(S.ok&&here)v=`Within mast travel at heading ${az3(LB.hdg)}. Set the true angles on the monitor and confirm with a level on the mast.`;
+  else{cls=' no';let best=null;
+    for(let d=0;d<=180&&best===null;d+=.5)for(const sg of [1,-1]){const hh=norm(LB.hdg+sg*d);if(inSec(hh)&&solveL(hh,n).ok){best=[hh,sg*d];break}}
+    if(best)v=`${here?'Mast travel runs out':'Heading is outside the allowed sector'} at ${az3(LB.hdg)}. Nearest workable heading in your sector is ${az3(best[0])}, ${Math.abs(best[1]).toFixed(1)}° ${best[1]>0?'clockwise':'anticlockwise'}, assuming the platform is one plane.`;
+    else{const a=[];
+      if(S.ex)a.push(`fore/aft is short by ${Math.abs(S.ex).toFixed(2)}°: ${S.ex<0?'raise the front':'raise the rear'} of the tracks about ${Math.round(LB.tl*Math.tan(rad(Math.abs(S.ex)))*1000)} mm over ${LB.tl.toFixed(2)} m`);
+      if(S.ey)a.push(`lateral is short by ${Math.abs(S.ey).toFixed(2)}°: pack the ${S.ey>0?'left':'right'} track about ${Math.round(LB.tg*Math.tan(rad(Math.abs(S.ey)))*1000)} mm over ${LB.tg.toFixed(2)} m`);
+      v=`No heading in the allowed sector reaches this axis. ${a.length?'At '+az3(LB.hdg)+' '+a.join('; ')+', or regrade the platform by the same angle.':'Widen the sector or regrade the platform.'}`}}
+  q('lbOut').innerHTML=`<div class="res">
+   <div><i>Set on monitor · X true</i><b>${fX(S.X0)}</b></div><div><i>Set on monitor · Y true</i><b>${fY(S.Y0)}</b></div>
+   <div><i>Cylinder X</i><b>${fX(S.X)}</b><small>Δ ${(S.X-S.X0>=0?'+':'−')+Math.abs(S.X-S.X0).toFixed(2)}° from level</small></div>
+   <div><i>Cylinder Y</i><b>${fY(S.Y)}</b><small>Δ ${(S.Y-S.Y0>=0?'+':'−')+Math.abs(S.Y-S.Y0).toFixed(2)}° from level</small></div>
+   <div><i>Ground</i><b>${sl.toFixed(2)}°</b><small>falls toward ${az3(fall)}</small></div>
+   <div><i>Chassis at heading</i><b>${(S.pitch>=0?'+':'−')+Math.abs(S.pitch).toFixed(2)}° / ${(S.roll>=0?'+':'−')+Math.abs(S.roll).toFixed(2)}°</b><small>pitch / roll${g.tw!=null?' · twist '+Math.round(g.tw)+' mm':''}</small></div>
+  </div><p class="verdict${cls}" style="margin-top:10px">${v}${g.tw!=null&&Math.abs(g.tw)>20?' Track levels are '+Math.round(Math.abs(g.tw))+' mm out of plane, so the rig may rock. Pack or regrade before trusting these angles.':''}</p>`;
+  q('lbMath').textContent=`N   = ${v3(n)}   E, N, Up
+A   = ${v3(S.A)}
+Rᵀ  = ${v3(S.B.r)}   r
+      ${v3(S.B.f)}   f
+      ${v3(S.B.n)}   N
+Rᵀ·A= ${v3(S.ac)}   A·r, A·f, A·N
+X   = atan(${S.ac[1].toFixed(3)} / ${S.ac[2].toFixed(3)}) = ${fX(S.X)}
+Y   = atan(${S.ac[0].toFixed(3)} / ${S.ac[2].toFixed(3)}) = ${fY(S.Y)}
+A∠N = ${deg(Math.acos(dot(unit(S.A),n))).toFixed(2)}°   A∠V = ${deg(Math.acos(unit(S.A)[2])).toFixed(2)}°`;
+  // lab 2
+  const t=LB.b>0?1/LB.b:0,dh=LB.gl-LB.ref,off=dh*t,dir=norm(LB.az+(off>=0?180:0)),cs=Math.cos(Math.atan(t)),len=(LB.gl-LB.tip)/cs;
+  q('lb2Out').innerHTML=`<div class="res">
+   <div><i>Collar offset from pin</i><b>${Math.round(Math.abs(off)*1000)} mm</b><small>toward ${t&&Math.abs(off)>1e-6?az3(dir):'n/a'}</small></div>
+   <div><i>Offset E / N</i><b>${sgn(Math.abs(off)*Math.sin(rad(dir))*1000)} / ${sgn(Math.abs(off)*Math.cos(rad(dir))*1000)} mm</b><small>east + / north +</small></div>
+   <div><i>Drilled length</i><b>${len.toFixed(2)} m</b><small>along the axis from ground</small></div>
+   <div><i>Vertical depth</i><b>${(LB.gl-LB.tip).toFixed(2)} m</b><small>ground ${el(LB.gl)} to tip ${el(LB.tip)}</small></div>
+  </div><p class="verdict${Math.abs(off)*1000>75?' no':''}" style="margin-top:10px">${!t?'Vertical pile: ground level changes the drilled length only, not the plan position.':Math.abs(off)*1000>75?'Starting on the pin would put the pile '+Math.round(Math.abs(off)*1000)+' mm out at reference level, beyond a 75 mm plan tolerance. Set out the offset collar position.':'The offset is inside a 75 mm plan tolerance, but it uses up part of it. Set out the collar position if you can.'}</p>`;
+  drawSec(t,off);sceneDirty=true;
+}
+function drawSec(t,off){
+  const c=q('sec'),d=window.devicePixelRatio||1,w=c.clientWidth,hh=c.clientHeight;if(!w)return;c.width=w*d;c.height=hh*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  const top=Math.max(LB.gl,LB.ref)+.9,bot=Math.min(LB.gl,LB.ref)-1.6,k=hh/(top-bot),cx0=w/2-(off>=0?-1:1)*Math.min(w*.18,Math.abs(off)*k/2),Y=z=>(top-z)*k,X=u=>cx0+u*k;
+  const L=(a,b,c2,e,col,lw,ds)=>{x.beginPath();x.setLineDash(ds||[]);x.moveTo(a,b);x.lineTo(c2,e);x.strokeStyle=col;x.lineWidth=lw;x.stroke();x.setLineDash([])};
+  const T=(s_,a,b,col,al)=>{x.font='600 11px "Barlow Condensed",Arial,sans-serif';x.fillStyle=col;x.textAlign=al||'left';x.fillText(s_,a,b)};
+  x.fillStyle='#161c23';x.fillRect(0,Y(LB.gl),w,hh);L(0,Y(LB.gl),w,Y(LB.gl),K.mute,1.5);T('GROUND '+el(LB.gl),6,Y(LB.gl)-5,K.mute);
+  L(0,Y(LB.ref),w,Y(LB.ref),K.spec,1,[5,4]);T('REFERENCE '+el(LB.ref),6,Y(LB.ref)+(LB.ref<LB.gl?13:-5),K.spec);
+  L(X(0),0,X(0),hh,K.line,1,[2,4]);T('PIN',X(0),12,K.mute,'center');
+  // axis through pin at reference level; u = distance along toe azimuth, toe side positive
+  const u=z=>(LB.ref-z)*t;L(X(u(top)),Y(top),X(u(bot)),Y(bot),K.rig,2.5);
+  x.beginPath();x.arc(X(0),Y(LB.ref),4,0,7);x.fillStyle=K.spec;x.fill();
+  x.beginPath();x.arc(X(u(LB.gl)),Y(LB.gl),4.5,0,7);x.fillStyle=K.rig;x.fill();
+  if(Math.abs(off)>1e-4){const yy=Y(LB.gl)-(LB.gl>=LB.ref?16:-18);L(X(0),yy,X(u(LB.gl)),yy,K.ink,1);T(Math.round(Math.abs(off)*1000)+' mm',(X(0)+X(u(LB.gl)))/2,yy-4,K.ink,'center')}
+  T('COLLAR',X(u(LB.gl))+(off>=0?-8:8),Y(LB.gl)+14,K.rig,off>=0?'right':'left');
+  T('TOE AZIMUTH →',w-6,hh-6,K.mute,'right');T('to tip '+el(LB.tip),X(u(bot))+8,hh-6,K.rig);
+}
+
+/* ---- 3D scene ---- */
+const CAPS=['True vertical V. Batter and azimuth on the pile schedule are measured from this line and from north, never from the ground.',
+ 'The ground tilts. Its normal N stays square to the surface, so it leans downhill by exactly the slope angle.',
+ 'The rig sits on that ground. Forward f and right r lie in the surface, and with both cylinders at zero the mast stands along N.',
+ 'The design axis A comes from the schedule. Batter sets its angle from V, and toe azimuth sets which way it leans.',
+ 'Resolve A along N, f and r. Fore/aft is atan(A·f ÷ A·N) and lateral is atan(A·r ÷ A·N). That is the delta between the ground normal and the pile axis.'];
+const sc=q('scene'),g2=sc.getContext('2d');let SW=0,SH=0,yaw=rad(LB.az+180-68),step=4,t0=0,auto=false,sceneDirty=true,raf=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sizeScene(){const d=window.devicePixelRatio||1;SW=sc.clientWidth;SH=sc.clientHeight;if(!SW)return;sc.width=SW*d;sc.height=SH*d;g2.setTransform(d,0,0,d,0,0);sceneDirty=true}
+function pr(p){const c=Math.cos(yaw),s_=Math.sin(yaw),e=rad(22),SS=Math.min(SW,SH*1.5)/8.6;return [SW/2+SS*(p[0]*c-p[1]*s_),SH*.6-SS*(p[2]*Math.cos(e)+(p[0]*s_+p[1]*c)*Math.sin(e))]}
+const mul=(a,k)=>a.map(v=>v*k),add=(...v)=>[0,1,2].map(i=>v.reduce((s_,a)=>s_+a[i],0));
+function seg(a,b,col,lw,ds){const A=pr(a),B=pr(b);g2.beginPath();g2.setLineDash(ds||[]);g2.moveTo(A[0],A[1]);g2.lineTo(B[0],B[1]);g2.strokeStyle=col;g2.lineWidth=lw;g2.stroke();g2.setLineDash([])}
+function arrow(a,b,col,lw,lab){seg(a,b,col,lw);const A=pr(a),B=pr(b),an=Math.atan2(B[1]-A[1],B[0]-A[0]);
+  g2.beginPath();g2.moveTo(B[0],B[1]);g2.lineTo(B[0]-9*Math.cos(an-.4),B[1]-9*Math.sin(an-.4));g2.lineTo(B[0]-9*Math.cos(an+.4),B[1]-9*Math.sin(an+.4));g2.fillStyle=col;g2.fill();
+  if(lab)txt(lab,B[0]+8*Math.cos(an),B[1]+8*Math.sin(an)+4,col)}
+function txt(s_,x,y,col){g2.font='700 14px "Barlow Condensed",Arial,sans-serif';g2.fillStyle=col;g2.textAlign='center';g2.fillText(s_,x,y)}
+function poly(pts,fill,stroke){g2.beginPath();pts.forEach((p,i)=>{const P=pr(p);i?g2.lineTo(P[0],P[1]):g2.moveTo(P[0],P[1])});g2.closePath();if(fill){g2.fillStyle=fill;g2.fill()}if(stroke){g2.strokeStyle=stroke;g2.lineWidth=1;g2.stroke()}}
+function drawScene(tw){
+  g2.clearRect(0,0,SW,SH);if(!SW)return;
+  const n0=ground().n,sg=Math.acos(n0[2]),dp=Math.atan2(n0[0],n0[1]),k1=step>=1?(step===1?tw:1):0,sv=Math.min(sg*3,rad(22))*k1;
+  const n=[Math.sin(sv)*Math.sin(dp),Math.sin(sv)*Math.cos(dp),Math.cos(sv)],S=3.3,zp=(e,nn)=>-(n[0]*e+n[1]*nn)/n[2];
+  poly([[-S,-S,0],[S,-S,0],[S,S,0],[-S,S,0]],null,'#26303a');seg([0,S,0],[0,S+.9,0],K.mute,1.5);const np=pr([0,S+1.25,0]);g2.font='600 10.5px "Barlow Condensed",Arial,sans-serif';g2.fillStyle=K.mute;g2.textAlign='center';g2.fillText('NORTH',np[0],np[1]+3);
+  poly([[-S,-S,zp(-S,-S)],[S,-S,zp(S,-S)],[S,S,zp(S,S)],[-S,S,zp(-S,S)]],'rgba(40,52,64,.72)','#3a4856');
+  for(let i=-2;i<=2;i++){const u=i*S/3;seg([u,-S,zp(u,-S)],[u,S,zp(u,S)],'#33404d',1);seg([-S,u,zp(-S,u)],[S,u,zp(S,u)],'#33404d',1)}
+  const O=[0,0,0];
+  if(step>=2){const hd=LB.hdg*(step===2?tw:1),B=basis(hd,n),c0=mul(B.f,-2.5);
+    [-1,1].forEach(sd=>poly([add(c0,mul(B.f,1.7),mul(B.r,sd*1.25)),add(c0,mul(B.f,1.7),mul(B.r,sd*.75)),add(c0,mul(B.f,-1.7),mul(B.r,sd*.75)),add(c0,mul(B.f,-1.7),mul(B.r,sd*1.25))],'rgba(58,69,82,.95)','#55626f'));
+    poly([add(c0,mul(B.f,1.3),mul(B.r,.8)),add(c0,mul(B.f,1.3),mul(B.r,-.8)),add(c0,mul(B.f,-1.4),mul(B.r,-.8)),add(c0,mul(B.f,-1.4),mul(B.r,.8))],'rgba(185,135,31,.9)','#d19a25');
+    seg(add(c0,mul(B.f,1.3)),O,'#8d6a1c',3);
+    arrow(O,mul(B.f,1.9),K.ok,2,'f');arrow(O,mul(B.r,1.9),K.ok,2,'r');
+    if(step>=3){const a0=axis(),th3=Math.min(Math.atan(Math.hypot(a0[0],a0[1]))*3,rad(40)),hl=Math.hypot(a0[0],a0[1])||1,At=unit([a0[0]/hl*Math.tan(th3),a0[1]/hl*Math.tan(th3),1]),A=step===3?unit(add(mul([0,0,1],1-tw),mul(At,tw))):At;
+      seg(O,mul(A,-2.3),K.rig,2,[5,4]);
+      if(step>=4){const kk=2.5/dot(A,B.n),P=mul(A,kk),cf=dot(P,B.f),cr=dot(P,B.r),a1=mul(B.n,2.5),a2=add(a1,mul(B.f,cf)),g1=Math.min(1,tw*2),g3=Math.max(0,tw*2-1);
+        const m1=add(a1,mul(B.f,cf*g1)),m2=add(a2,mul(B.r,cr*g3));seg(a1,m1,K.ok,2.5,[3,3]);if(g3>0)seg(a2,m2,K.ok,2.5,[3,3]);
+        if(tw>=1){const p1=pr(add(a1,mul(B.f,cf/2))),p2=pr(add(a2,mul(B.r,cr/2)));txt('X',p1[0],p1[1]-7,K.ok);if(Math.abs(cr)>.03)txt('Y',p2[0]+10,p2[1]+4,K.ok)}}
+      arrow(O,mul(A,3.4),K.rig,3.5,'A')}
+  }
+  if(step>=1)arrow(O,mul(n,2.9),K.spec,2.5,'N');
+  arrow(O,[0,0,2.9],'#e9eef3',2,'V');
+  g2.beginPath();const o=pr(O);g2.arc(o[0],o[1],3.5,0,7);g2.fillStyle='#e9eef3';g2.fill();
+}
+function setStep(i){step=(i+CAPS.length)%CAPS.length;t0=performance.now();q('cap').textContent=CAPS[step];q('stN').textContent='Step '+(step+1)+' of '+CAPS.length;sceneDirty=true}
+function loop(now){
+  raf=0;if(q('theory').hidden)return;
+  let tw=still?1:clamp((now-t0)/1000,0,1);tw=tw*tw*(3-2*tw);
+  if(auto&&now-t0>4200)setStep(step+1);
+  if(sceneDirty||tw<1||now-t0<1100){drawScene(tw);sceneDirty=false}
+  raf=requestAnimationFrame(loop);
+}
+q('stPrev').onclick=()=>setStep(step-1);q('stNext').onclick=()=>setStep(step+1);
+q('stPlay').onclick=()=>{auto=!auto;q('stPlay').textContent=auto?'Pause':'Play';if(auto)setStep(0)};
+let drag=null;sc.addEventListener('pointerdown',e=>{drag=e.clientX;try{sc.setPointerCapture(e.pointerId)}catch(_){}});
+sc.addEventListener('pointermove',e=>{if(drag===null)return;yaw+=(e.clientX-drag)*.01;drag=e.clientX;sceneDirty=true});
+['pointerup','pointercancel'].forEach(ev=>sc.addEventListener(ev,()=>{drag=null}));
+new ResizeObserver(()=>{sizeScene();recalc()}).observe(sc);
+
+/* ---- send to trainer, tabs ---- */
+q('lbSend').onclick=()=>{
+  const n=ground().n,sp=norm(LB.hmax-LB.hmin),w=Math.min(350,360-sp);
+  FIELD={slope:r2(deg(Math.acos(n[2]))),dip:Math.round(norm(deg(Math.atan2(n[0],n[1])))),n:LB.b>0?LB.b:0,az:norm(LB.az),gl:LB.gl,tip:LB.tip,cut:Math.max(0,r2(LB.gl-LB.ref)),fwd:LB.fwd,back:LB.back,lat:LB.lat,ngc:norm(LB.hmax+(360-sp)/2),ngw:sp>=359.5?0:w};
+  loadLevel(LEVELS.length-1);s.hdg=norm(LB.hdg);const r=$('r_hdg');if(r)r.value=s.hdg;update();show(false);
+};
+function show(th){q('app').hidden=th;q('theory').hidden=!th;q('tabT').classList.toggle('on',!th);q('tabL').classList.toggle('on',th);
+  try{const want=th?'#theory':'';if(location.hash!==want&&(th||location.hash==='#theory'))location.hash=th?'theory':'trainer'}catch(e){}
+  if(th){sizeScene();recalc();if(!raf)raf=requestAnimationFrame(loop)}else dirty=true}
+q('tabT').onclick=()=>show(false);q('tabL').onclick=()=>show(true);
+window.addEventListener('hashchange',()=>{const th=location.hash==='#theory';if(th===q('theory').hidden)show(th)});
+setStep(4);if(location.hash==='#theory')show(true);
+})();
+</script>
+
+<script>
+(function(){
+const q=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const SCEN=[
+ {name:'P01 · Bored pile, mixed ground',dia:900,target:18,batter:0,az:0,tolDev:1.0,tolTip:75,water:4.5,walk:[0.10,35],
+  soils:[{to:3,n:'Made ground',ucs:2,rop:9,tq:.35,c:'#3d4136'},{to:8,n:'Firm clay',ucs:8,rop:6,tq:.55,c:'#4b3f35'},{to:13,n:'Dense sand & gravel',ucs:18,rop:3.2,tq:.95,c:'#5a4d33'},{to:99,n:'Weathered sandstone',ucs:45,rop:1.4,tq:1.5,c:'#39434f'}],
+  events:[{at:6.2,k:'cobble',msg:'Cobble / obstruction band — torque spikes, ROP falls. Drop crowd, keep rotation, work through slowly.'},{at:11.5,k:'water',msg:'Water-bearing gravel — spoil comes up wet, torque eases, hole can slough if you stop rotating.'}],
+  brief:'Vertical production pile under a core wall. Straightforward on paper — the gravel band at 11–14 m is where holes walk.'},
+ {name:'P02 · Raked pile 1:8',dia:750,target:14,batter:8,az:140,tolDev:1.5,tolTip:100,water:6,walk:[0.14,140],
+  soils:[{to:4,n:'Fill',ucs:2,rop:10,tq:.3,c:'#3d4136'},{to:10,n:'Stiff clay',ucs:12,rop:4.5,tq:.7,c:'#4b3f35'},{to:99,n:'Dense sand',ucs:20,rop:2.8,tq:1.0,c:'#5a4d33'}],
+  events:[{at:8.5,k:'soft',msg:'Soft pocket in the clay — ROP surges and the tool wants to dive along the batter. Back the crowd right off.'}],
+  brief:'Raked pile at 1:8 toward 140°. Gravity and the batter agree with each other, so deviation grows downhill unless crowd stays disciplined.'},
+ {name:'P03 · Rock socket',dia:1050,target:12,batter:0,az:0,tolDev:0.75,tolTip:50,water:99,walk:[0.06,300],
+  soils:[{to:2,n:'Topsoil / fill',ucs:2,rop:10,tq:.3,c:'#3d4136'},{to:6,n:'Completely weathered rock',ucs:25,rop:2.2,tq:1.1,c:'#4b4038'},{to:99,n:'Moderately strong rock (socket)',ucs:80,rop:.7,tq:2.1,c:'#39434f'}],
+  events:[{at:6.0,k:'rock',msg:'Socket entry — full rock. ROP under 1 m/h is normal here. Crowd above ~55% only buys torque, wear and stalls, not depth.'}],
+  brief:'Tight job: 1:133 verticality and a 50 mm tip tolerance into a rock socket. Slow is fast. Every stall costs tool wear.'},
+ {name:'P04 · Sloped pad, restricted slew',dia:900,target:16,batter:6,az:75,tolDev:1.25,tolTip:100,water:5,walk:[0.12,75],pad:3.0,padAz:210,
+  soils:[{to:5,n:'Fill',ucs:2,rop:9,tq:.35,c:'#3d4136'},{to:12,n:'Stiff clay',ucs:10,rop:5,tq:.65,c:'#4b3f35'},{to:99,n:'Dense sand',ucs:18,rop:3,tq:.95,c:'#5a4d33'}],
+  events:[{at:9.8,k:'cobble',msg:'Cobble band — torque spikes. Work it, do not force it.'}],
+  brief:'Pad falls 3.0° toward 210°, so the chassis starts tilted: the mast settings below are CYLINDER angles — the trainer maths (Theory tab) turns them into true angles. Design axis is 1:6 at 075°.'},
+ {name:'P05 · Deep CFA-style pile, soft to hard',dia:600,target:24,batter:0,az:0,tolDev:1.0,tolTip:75,water:2.5,walk:[0.11,20],
+  soils:[{to:7,n:'Soft clay',ucs:3,rop:11,tq:.4,c:'#453f36'},{to:15,n:'Medium clay',ucs:8,rop:6.5,tq:.6,c:'#4b3f35'},{to:21,n:'Dense gravel',ucs:22,rop:2.6,tq:1.05,c:'#5a4d33'},{to:99,n:'Stiff clay',ucs:12,rop:4,tq:.75,c:'#4b3f35'}],
+  events:[{at:3.5,k:'water',msg:'Groundwater at 2.5 m — you are below the water table for almost the whole pile.'},{at:15.2,k:'soft',msg:'Gravel lens boundary — the hole walks toward the softer side as the tool crosses it.'}],
+  brief:'24 m in soft ground over gravel. Early plumb errors are multiplied by 24 m of length: 0.5° at the top is ~210 mm at the toe.'},
+ {name:'P06 · Night shift, worn tooling',dia:900,target:15,batter:0,az:0,tolDev:1.0,tolTip:75,water:7,walk:[0.16,190],wear0:35,
+  soils:[{to:4,n:'Made ground',ucs:2,rop:9,tq:.4,c:'#3d4136'},{to:10,n:'Stiff clay',ucs:12,rop:4,tq:.85,c:'#4b3f35'},{to:99,n:'Dense sand & gravel',ucs:20,rop:2.6,tq:1.15,c:'#5a4d33'}],
+  events:[{at:7.0,k:'wear',msg:'Tool wear is climbing — the teeth are at end of life. Torque rises for the same crowd; the engineer may call a tool change (costs 25 site-minutes, resets wear).'}],
+  brief:'Same ground as P01, but the tool starts 35% worn and walk tendency is high. Manage wear or ask the engineer for a tool change.'}
+];
+let si=0, S=null;
+function soilAt(d){return SCEN[si].soils.find(x=>d<x.to)}
+function fresh(){
+ const sc=SCEN[si];
+ // pad split for sloped-pad scenario: chassis must offset the pad tilt projected on design frame
+ let padX=0,padY=0;
+ if(sc.pad){const b=rad(sc.pad),dAz=rad(sc.padAz-sc.az);padX=deg(Math.atan(Math.tan(b)*Math.cos(dAz)));padY=deg(Math.atan(Math.tan(b)*Math.sin(dAz)))}
+ S={depth:0,time:0,path:[{z:0,e:0,n:0}],dir:null,locked:false,rot:false,drilling:false,
+    mx:0,my:0,rpm:18,crowd:45,torque:0,rop:0,stalls:0,over:0,stalled:0,fuel:0,wear:sc.wear0||0,
+    fired:{},done:false,toolChanges:0,padX,padY,maxTq:0,log:[]};
+ log(`Pile set out. Design: ${sc.batter?'1:'+sc.batter+' at '+String(sc.az).padStart(3,'0')+'°':'plumb'}, target ${sc.target.toFixed(2)} m, Ø${sc.dia} mm.`);
+ if(sc.pad)log(`Pad falls ${sc.pad.toFixed(1)}° toward ${sc.padAz}°. Pad split in the design frame: X ${padX.toFixed(2)}°, Y ${padY.toFixed(2)}° — chassis dial-in = design split minus pad split.`);
+ buildScen();buildCtl();render(true);
+}
+function log(m){S.log.push(`[${String(Math.floor(S.time)).padStart(3,'0')} min] ${m}`);const el=q('simLog');if(el)el.textContent=S.log.slice(-40).join('\n'),el.scrollTop=el.scrollHeight}
+function designDir(){const sc=SCEN[si],th=sc.batter?Math.atan(1/sc.batter):0,a=rad(sc.az);return {th,e:Math.sin(th)*Math.sin(a),n:Math.cos? Math.sin(th)*Math.cos(a):0}}
+function trueAngles(){ // cylinder (mx,my) + pad split = true mast inclination components in design frame, then rotate to E/N
+ const sc=SCEN[si],a=rad(sc.az);
+ const tx=rad(S.mx+S.padX), ty=rad(S.my+S.padY); // fore/aft along az, lateral right of az
+ const e=Math.tan(tx)*Math.sin(a)+Math.tan(ty)*Math.cos(a), n=Math.tan(tx)*Math.cos(a)-Math.tan(ty)*Math.sin(a);
+ return {e,n,th:deg(Math.atan(Math.hypot(e,n))),az:(deg(Math.atan2(e,n))+360)%360};
+}
+function curPos(){return S.path[S.path.length-1]}
+function projTip(){const sc=SCEN[si],p=curPos(),rem=Math.max(0,sc.target-S.depth),d=S.dir||{e:0,n:0};
+ const e=(p.e+d.e*rem)*1000,n=(p.n+d.n*rem)*1000;return {e,n,mm:Math.hypot(e,n)}}
+function devPct(){const p=curPos();return S.depth>0.2?Math.hypot(p.e,p.n)/S.depth*100:0}
+function buildScen(){q('simScen').innerHTML=SCEN.map((s,i)=>`<button type="button" data-i="${i}" class="${i===si?'on':''}">${s.name}</button>`).join('');
+ q('simScen').querySelectorAll('button').forEach(b=>b.onclick=()=>{si=+b.dataset.i;fresh()});
+ const sc=SCEN[si];
+ q('simSched').innerHTML=`Ø${sc.dia} mm · target <b>${sc.target.toFixed(2)} m</b> · ${sc.batter?`batter <b>1:${sc.batter}</b> toe az <b>${String(sc.az).padStart(3,'0')}°</b>`:'<b>plumb</b>'}<br>Verticality tolerance <b>1:${Math.round(100/sc.tolDev)}</b> (${sc.tolDev}%) · tip tolerance <b>${sc.tolTip} mm</b>${sc.water<90?`<br>Groundwater at <b>${sc.water} m</b>`:''}`;
+ q('simBrief').textContent=sc.brief;
+ q('simReport').innerHTML=''}
+const CTLS=[['mx','Mast fore/aft X (cylinder)',-18,8,.1,v=>v.toFixed(1)+'°'],['my','Mast lateral Y (cylinder)',-6,6,.1,v=>v.toFixed(1)+'°'],['rpm','Rotary speed',0,40,1,v=>v.toFixed(0)+' rpm'],['crowd','Crowd / pull-down',0,100,1,v=>v.toFixed(0)+' %']];
+function buildCtl(){q('simCtl').innerHTML=CTLS.map(([k,lb,a,b,st,f])=>`<div class="row"><div class="lab"><span>${lb}</span><output id="so_${k}">${f(S[k])}</output></div><div class="in"><input type="range" id="sr_${k}" min="${a}" max="${b}" step="${st}" value="${S[k]}" aria-label="${lb}"></div></div>`).join('');
+ CTLS.forEach(([k,,,,,f])=>q('sr_'+k).addEventListener('input',e=>{if((k==='mx'||k==='my')&&S.locked){e.target.value=S[k];return}S[k]=+e.target.value;q('so_'+k).textContent=f(S[k]);render()}))}
+function gauges(){
+ const sc=SCEN[si],p=curPos(),pr=projTip(),ta=trueAngles();
+ const rows=[['Depth',S.depth.toFixed(2)+' m',S.depth>=sc.target-.1?'ok':''],
+  ['ROP',(S.drilling?S.rop.toFixed(1):'0.0')+' m/h',''],['Torque',S.torque.toFixed(0)+' kNm',S.torque>105?'bad':S.torque>85?'':''],
+  ['Rated torque use',clamp(S.torque/1.2,0,130).toFixed(0)+' %',S.torque>120?'bad':''],
+  ['Hole deviation',devPct().toFixed(2)+' %',devPct()>sc.tolDev?'bad':'ok'],
+  ['Projected tip offset',pr.mm.toFixed(0)+' mm',pr.mm>sc.tolTip?'bad':'ok'],
+  ['True mast X / Y',(ta.th<.02?'plumb':ta.th.toFixed(2)+'° @ '+ta.az.toFixed(0)+'°'),''],
+  ['Soil now',soilAt(S.depth).n,''],['Stalls',String(S.stalls),S.stalls?'bad':'ok'],
+  ['Tool wear',S.wear.toFixed(0)+' %',S.wear>80?'bad':''],['Fuel',S.fuel.toFixed(0)+' L',''],['Site time',S.time.toFixed(0)+' min','']];
+ q('simGauges').innerHTML=rows.map(([k,v,c])=>`<div class="${c}"><i>${k}</i><b>${v}</b></div>`).join('');
+ const light=pr.mm>sc.tolTip||devPct()>sc.tolDev?'var(--bad)':(pr.mm>sc.tolTip*.7||devPct()>sc.tolDev*.7)?'var(--rig)':'var(--ok)';
+ q('simVerdict').innerHTML=`<span class="light" style="background:${light}"></span><b>Engineer:</b> ${pr.mm>sc.tolTip?'Projected tip is OUT of tolerance — stop, pull back 2 m, ream and re-plumb before this becomes the as-built.':devPct()>sc.tolDev?'Deviation is over the verticality limit even though the tip may still land — correct now, it will not correct itself.':pr.mm>sc.tolTip*.7?'Inside tolerance but using it up. Hold this line, do not chase it back and forth.':'On line. Keep the same disciplined settings and log every stratum change.'}`;
+}
+function drawSim(){
+ const c=q('simCanvas');if(!c||!c.clientWidth)return;const d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ if(c.width!==Math.round(w*d)){c.width=w*d;c.height=h*d}
+ const x=c.getContext('2d');if(!x)return;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+ const sc=SCEN[si],maxD=sc.target+3,x0=56,x1=w-70,y0=26,yy=z=>y0+z/maxD*(h-y0-14),scX=mm=> (x0+x1)/2 + mm/1000*((x1-x0)/8);
+ x.font='600 11px "Barlow Condensed",Arial';x.fillStyle='#8b98a7';x.fillText('SECTION · hole path exaggerated ×8 horizontally',8,14);
+ let top=0;sc.soils.forEach(s=>{const b=Math.min(s.to,maxD);x.fillStyle=s.c;x.fillRect(x0,yy(top),x1-x0,yy(b)-yy(top));x.fillStyle='#d9dee4';x.textAlign='right';x.fillText(s.n.toUpperCase(),x1-5,yy(top)+13);x.textAlign='left';top=b});
+ for(let z=0;z<=maxD;z+=3){x.strokeStyle='#2c3642';x.beginPath();x.moveTo(x0-5,yy(z));x.lineTo(x0,yy(z));x.stroke();x.fillStyle='#8b98a7';x.fillText(z+'',x0-26,yy(z)+4)}
+ if(sc.water<90){x.strokeStyle='#5fc9e2';x.setLineDash([4,4]);x.beginPath();x.moveTo(x0,yy(sc.water));x.lineTo(x1,yy(sc.water));x.stroke();x.setLineDash([]);x.fillStyle='#5fc9e2';x.fillText('WT '+sc.water+' m',x1+6,yy(sc.water)+4)}
+ // design axis
+ const dd=designDir();x.strokeStyle='#5fc9e2';x.lineWidth=2;x.setLineDash([6,4]);x.beginPath();x.moveTo(scX(0),yy(0));x.lineTo(scX(dd.e*sc.target*1000*8/8),yy(sc.target));x.stroke();x.setLineDash([]);
+ // tolerance envelope at tip
+ x.strokeStyle='#4fc48d';x.beginPath();x.moveTo(scX(-sc.tolTip*8),yy(sc.target));x.lineTo(scX(sc.tolTip*8),yy(sc.target));x.lineWidth=3;x.stroke();
+ x.fillStyle='#5fc9e2';x.fillText('TIP '+sc.target.toFixed(2)+' m',x1+6,yy(sc.target)+4);
+ // actual path (horizontal exaggeration x8 for visibility)
+ x.strokeStyle='#f2a71b';x.lineWidth=3;x.beginPath();S.path.forEach((p,i)=>{const px=scX((p.e)*1000*8),py=yy(p.z);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+ const p=curPos();x.fillStyle='#ef6f5e';x.beginPath();x.arc(scX(p.e*1000*8),yy(S.depth),4,0,7);x.fill();
+ x.fillStyle='#e9eef3';x.fillText('TOOL',scX(p.e*1000*8)+8,yy(S.depth)+4);
+}
+function render(force){if(q('sim').hidden)return;gauges();drawSim()}
+function finishSim(){
+ S.done=true;const sc=SCEN[si],p=curPos(),tipMM=Math.hypot(p.e,p.n)*1000,dev=devPct();
+ const pass=tipMM<=sc.tolTip&&dev<=sc.tolDev;
+ const grade=!pass?'REJECT — engineer review':(S.stalls===0&&S.wear<70?'A — accept, exemplary':'B — accept');
+ const stars=pass?(S.stalls===0&&tipMM<=sc.tolTip*.5?3:S.stalls<=1?2:1):0;
+ q('simReport').innerHTML=`<h2>As-built report — ${sc.name}</h2><div class="res">
+  <div><i>Drilled length</i><b>${S.depth.toFixed(2)} m</b></div><div><i>Vertical depth</i><b>${(S.depth*Math.cos(rad(trueAngles().th))).toFixed(2)} m</b></div>
+  <div><i>Tip offset (actual)</i><b>${tipMM.toFixed(0)} mm</b><small>tol ${sc.tolTip} mm</small></div><div><i>Deviation</i><b>${dev.toFixed(2)} %</b><small>tol ${sc.tolDev} %</small></div>
+  <div><i>Max torque</i><b>${S.maxTq.toFixed(0)} kNm</b></div><div><i>Stalls</i><b>${S.stalls}</b></div>
+  <div><i>Site time</i><b>${S.time.toFixed(0)} min</b></div><div><i>Fuel / wear</i><b>${S.fuel.toFixed(0)} L / ${S.wear.toFixed(0)}%</b></div></div>
+  <p class="verdict${pass?'':' no'}" style="margin-top:10px"><b>Engineer sign-off: ${grade}.</b> ${pass?'Pile is inside both the tip and verticality envelopes. Log it, cage it, pour it.':'Do not pour. Options in order: accept-as-is only with the designer\u2019s written concession, ream and re-drill the top section, or abandon and re-pile offset — the engineer decides, the operator does not.'} ${stars?'★'.repeat(stars)+'☆'.repeat(3-stars):''}</p>`;
+ log(`AS-BUILT: tip offset ${tipMM.toFixed(0)} mm, deviation ${dev.toFixed(2)}%, ${S.stalls} stalls — ${grade}.`);
+ try{navigator.vibrate&&navigator.vibrate(pass?[40,60,40]:200)}catch(e){}
+}
+let last=0;
+function tick(t){
+ requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(q('sim').hidden||!S||S.done)return;
+ const sc=SCEN[si],soil=soilAt(S.depth);
+ if(S.stalled>0){S.stalled-=dt;S.torque=Math.max(0,S.torque-200*dt);if(S.stalled<=0)log('Rotary recovered. Reduce crowd before re-engaging.')}
+ else if(S.drilling&&S.rot&&S.locked&&!S.done){
+   S.time+=dt; // 60x: 1 real second = 1 site minute, dt seconds -> dt site-min... time in minutes = dt*1
+   // torque model (kNm): soil factor x crowd x rpm window x diameter factor x wear
+   const diaF=sc.dia/900, rpmF=S.rpm<6?0.55: S.rpm>32?1.25:1.0;
+   let tq=120*soil.tq*diaF*(S.crowd/62)*rpmF*(1+S.wear/220);
+   S.path.forEach(()=>{});
+   for(const ev of sc.events)if(Math.abs(S.depth-ev.at)<1.2&&ev.k==='cobble')tq*=1.45;
+   S.torque+= (tq + Math.sin(t*0.011)*4 - S.torque)*Math.min(1,dt*5); S.maxTq=Math.max(S.maxTq,S.torque);
+   if(S.torque>120){S.over+=dt;if(S.over>.6){S.stalls++;S.stalled=2.5;S.over=0;S.drilling=false;q('simDrill').classList.remove('on');S.wear+=6;log(`ROTARY STALL in ${soil.n} at ${S.depth.toFixed(2)} m — torque demand exceeded the rotary. Wear +6%.`);try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}}
+   else S.over=0;
+   if(S.stalled<=0){
+     // ROP m/h (site): soil base, crowd optimum ~55-70%, rpm optimum 14-26, wear penalty
+     const crowdF=S.crowd<=70? S.crowd/62 : Math.max(.25,1-(S.crowd-70)/45);
+     const rpmWin=S.rpm>=14&&S.rpm<=26?1:Math.max(.4,1-Math.min(Math.abs(S.rpm-20)/22,.6));
+     S.rop=soil.rop*crowdF*rpmWin*(1-S.wear/260);
+     for(const ev of sc.events)if(Math.abs(S.depth-ev.at)<1.2&&ev.k==='cobble')S.rop*=.45;
+     for(const ev of sc.events)if(Math.abs(S.depth-ev.at)<1.0&&ev.k==='soft')S.rop*=1.7;
+     const dz=S.rop/60*dt; // site-min per real-sec: ROP m/h * (1 min /60) per sec
+     // direction: start from true mast angles, then walk
+     if(!S.dir){const ta=trueAngles();S.dir={e:ta.e,n:ta.n}}
+     const wa=rad(sc.walk[1]); // hole walk: direction angle grows per metre drilled, faster with excess crowd in hard ground
+     const excess=Math.max(0,S.crowd-70)/30, hardF=soil.ucs>15?1:0.35;
+     const walkA=sc.walk[0]*0.00185*hardF*(0.5+excess)*dz; // rad of added inclination over this step; calibrated so a disciplined plumb pile lands ~30 mm at 18 m
+     S.dir={e:S.dir.e + Math.sin(wa)*walkA, n:S.dir.n + Math.cos(wa)*walkA};
+     const p=curPos();S.depth=Math.min(sc.target,S.depth+dz);
+     S.path.push({z:S.depth,e:p.e+S.dir.e*dz,n:p.n+S.dir.n*dz});
+     S.fuel+=dt*(2.1+S.crowd/38); S.wear+=dz*(soil.ucs/28)*(S.crowd>75?1.8:1);
+     for(const ev of sc.events)if(!S.fired[ev.k+ev.at]&&S.depth>=ev.at){S.fired[ev.k+ev.at]=1;log('GROUND: '+ev.msg)}
+     if(S.depth>=sc.target){log(`Tip reached at ${sc.target.toFixed(2)} m.`);finishSim()}
+   }
+ } else {S.torque=Math.max(0,S.torque-160*dt);S.rop=0}
+ render();
+}
+q('simLock').onclick=()=>{S.locked=!S.locked;q('simLock').textContent=S.locked?'Mast locked ✓':'Lock mast';
+ if(S.locked){const ta=trueAngles();S.dir={e:ta.e,n:ta.n};log(`Mast locked. True inclination ${ta.th.toFixed(2)}° toward ${ta.az.toFixed(0)}° (cylinders X ${S.mx.toFixed(1)}°, Y ${S.my.toFixed(1)}°).`)}else{S.dir=null;log('Mast unlocked — settings can be changed.')}};
+q('simRot').onclick=()=>{S.rot=!S.rot;q('simRot').textContent='Rotation: '+(S.rot?'on · '+S.rpm+' rpm':'off');log(S.rot?'Rotation started.':'Rotation stopped.')};
+const db=q('simDrill');
+db.addEventListener('pointerdown',e=>{e.preventDefault();if(!S.locked){log('Engineer: mast is not locked — lock it before drilling.');return}if(!S.rot){log('Operator: rotation is off — start rotation before crowd.');return}S.drilling=true;db.classList.add('on');try{db.setPointerCapture(e.pointerId)}catch(_){}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>db.addEventListener(ev,()=>{S.drilling=false;db.classList.remove('on')}));
+db.addEventListener('contextmenu',e=>e.preventDefault());
+q('simUp').onclick=()=>{if(S.depth<=0)return;const p=S.path;let removed=0;while(p.length>1&&removed<1){p.pop();removed=p[p.length-1]? (S.depth-p[p.length-1].z):0;S.depth=p[p.length-1].z}
+ S.time+=4;S.fuel+=6;log(`Clean spin and pull up to ${S.depth.toFixed(2)} m (+4 min). Reaming the last metre clears spoil and can recover a small amount of walk.`);render(true)};
+q('simReset').onclick=()=>fresh();
+q('simExport').onclick=()=>{const sc=SCEN[si],p=curPos(),data={pile:sc.name,diameter_mm:sc.dia,design:{batter:sc.batter?('1:'+sc.batter):'plumb',azimuth_deg:sc.az,target_m:sc.target},asbuilt:{depth_m:+S.depth.toFixed(2),tip_offset_mm:Math.round(Math.hypot(p.e,p.n)*1000),deviation_pct:+devPct().toFixed(2),stalls:S.stalls,site_time_min:+S.time.toFixed(0),fuel_L:+S.fuel.toFixed(0),tool_wear_pct:+S.wear.toFixed(0)},path:S.path.filter((_,i)=>i%5===0||i===S.path.length-1),log:S.log};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='asbuilt_'+sc.name.split(' ')[0]+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+/* tabs integration */
+function showSim(){q('app').hidden=true;q('theory').hidden=true;q('sim').hidden=false;q('tabT').classList.remove('on');q('tabL').classList.remove('on');q('tabS').classList.add('on');if(!S)fresh();render(true)}
+q('tabS').onclick=showSim;
+q('tabT').addEventListener('click',()=>{q('sim').hidden=true;q('tabS').classList.remove('on')});
+q('tabL').addEventListener('click',()=>{q('sim').hidden=true;q('tabS').classList.remove('on')});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(S)render(true)}).observe(q('simCanvas'));
+fresh();requestAnimationFrame(tick);
+})();
+</script>
+
+</body>
+</html>
