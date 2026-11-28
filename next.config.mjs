@@ -188,22 +188,6 @@ const nextConfig = {
         destination: "/workbench/app",
         permanent: false,
       },
-      // Retired rig pages: old links land on the Drill Rig Trainer.
-      {
-        source: "/labs/rig",
-        destination: "/labs/rig-simulator",
-        permanent: false,
-      },
-      {
-        source: "/geo/rig",
-        destination: "/labs/rig-simulator",
-        permanent: false,
-      },
-      {
-        source: "/geo/rig/index.html",
-        destination: "/labs/rig-simulator",
-        permanent: false,
-      },
     ];
   },
   async rewrites() {
