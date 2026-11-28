@@ -4,6 +4,7 @@ import {
   Crown,
   Gamepad2,
   Globe2,
+  Hammer,
   Landmark,
   Map as MapIcon,
   Sparkles,
@@ -103,8 +104,9 @@ export const labsEditorial: LabEditorial[] = [
     flagship: true,
   },
   {
-    // Not in PRODUCT_REGISTRY.yaml yet; editorial-only until a registry entry exists.
-    registryId: null,
+    // Overlay on the registry product of the same name — keying this entry to
+    // it keeps the flagship from also appearing as a default registry card.
+    registryId: "hvac-mechanical-intelligence-bridge",
     title: "HVAC Mechanical Intelligence Bridge",
     eyebrow: "Construction Intelligence",
     href: "/labs/hvac-mechanical-intelligence-bridge",
@@ -467,5 +469,24 @@ export const labsEditorial: LabEditorial[] = [
     boundary:
       "Artistic and educational demonstration with generative audio and animation. It is not a measurement, engineering, or historical-survey tool.",
     category: "explorations",
+  },
+  {
+    // Not in PRODUCT_REGISTRY.yaml yet; editorial-only until a registry entry exists.
+    registryId: null,
+    title: "Drill Rig Field Simulator",
+    eyebrow: "Construction Intelligence",
+    href: "/labs/rig-simulator",
+    statusLabel: "v3.1.1",
+    statusTone: "test",
+    Icon: Hammer,
+    accentIcon: Landmark,
+    description:
+      "A mobile-edition drill rig field simulator and alignment trainer on the canonical RigCore maths: operator cab console, live telemetry, pre-start release, geotechnical profile and instructor fault injection, plus the Site Theory Labs and an evolution toggle back through the Augmented, Realistic Simulator and original Trainer editions.",
+    signals: ["Operator cab console", "Live telemetry", "Instructor fault injection", "Evolution editions"],
+    commercialPath:
+      "Best pilot path: piling and drilling crew alignment training, field-setup practice, and instructor-led fault drills.",
+    boundary:
+      "Training simulator with illustrative data. It is not a system of record, a lift plan, or engineering advice.",
+    category: "construction",
   },
 ];
