@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.1 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.2 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -344,6 +344,38 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 @media (max-width:480px){ .draw-form{grid-template-columns:1fr 1fr} #timeBar .tb-seg button{padding:7px 10px} }
 /* ===== end V4.1 layer ===== */
 
+/* ===== V4.2 — mobile drive deck, sticky scene, trainer + theory fixes (chrome only) ===== */
+#driveDock{display:none}
+#randPanel{scroll-margin:16px}
+.flash{animation:v42flash 1.6s ease-out}
+@keyframes v42flash{0%{box-shadow:0 0 0 3px var(--rig)}100%{box-shadow:0 0 0 0 transparent}}
+#lab5 .l5-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+#lab5 .l5-form label{font:600 11px var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+#lab5 .l5-form input{background:#0b131c;color:#fff;border:1px solid #334457;border-radius:6px;padding:9px 10px;font:14px var(--f-mono);width:100%;min-width:0;min-height:44px}
+#lab5 .l5-actions{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}
+#lab5 .l5-actions button{flex:1;border:1px solid #334457;border-radius:8px;background:#192530;color:var(--ink);min-height:44px;padding:9px 10px;font:600 13.5px var(--f-body);white-space:nowrap}
+#lab5 .l5-actions button.primary{background:var(--rig);border-color:var(--rig);color:#171100;font-weight:700}
+#lab5 canvas{display:block;width:100%;height:auto;background:#0d141d;border:1px solid var(--line);border-radius:8px}
+#lab5 .l5-out{font:13px/1.65 var(--f-mono);color:#c8d6e2;background:#101922;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;white-space:pre-wrap}
+#lab5 .l5-step{font:700 13px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--rig);margin-top:8px}
+@media (max-width:820px){
+  #sim,#app,#theory{overflow-x:hidden}
+  .sim-scene{position:sticky;top:0;z-index:6;background:var(--bg);padding-bottom:6px}
+  .sim-scene canvas{height:200px!important}
+  #driveDock{display:block;position:sticky;bottom:0;z-index:7;background:rgba(10,16,22,.97);border-top:2px solid var(--rig);padding:8px 10px calc(8px + env(safe-area-inset-bottom));max-height:46vh;overflow-y:auto}
+  #driveDock .dock-h{font:700 11px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--rig);margin:0 0 6px}
+  #driveDock #timeBar{position:static;margin:6px 0}
+  #driveDock .sim-actions{margin-top:7px}
+  #driveDock #operatorPane{border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+  #driveDock #operatorPane h2{font-size:12px;padding:7px 10px}
+  #driveDock #operatorPane .sim-pad{padding:4px 10px 8px}
+  #driveDock .check-item{font-size:12px;margin:5px 0}
+  #v4foot{padding:6px 10px}
+  #v4foot span{display:none}
+  #lab5 .l5-form{grid-template-columns:1fr 1fr}
+}
+/* ===== end V4.2 layer ===== */
+
 </style>
 </head>
 <body>
@@ -373,7 +405,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.1 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.2 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -696,7 +728,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.1 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.2 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -718,7 +750,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.1 · Clean Edition</b><span>One edition — now with 3-view pile drawings, a thumb time bar, sound &amp; generative music.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<footer id="v4foot"><b>ARTEMIS v4.2 · Clean Edition</b><span>One edition — mobile drive deck, one-tap challenges, reference-point lab.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2553,7 +2585,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.1', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.2', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -2574,6 +2606,189 @@ on('dwgLoad','click',()=>{
   drawAll();
 });
 window.dwgRefresh=drawAll;
+})();
+
+</script>
+<script>
+/* ===== V4.2 additive script: mobile drive deck, challenge visibility, Lab 5 =====
+   Additive only — original scripts untouched. On small screens the drive
+   deck relocates EXISTING nodes (pre-start panel, time bar, drive
+   buttons); every handler travels with its node. On desktop nothing moves. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const on=(id,ev,fn)=>{const e=$(id); if(e) e.addEventListener(ev,fn);};
+
+/* ---------- Mobile drive deck ---------- */
+const sim=$('sim');
+let dock=null, spots=[];
+function buildDock(){
+  if(dock||!sim) return;
+  dock=document.createElement('div'); dock.id='driveDock';
+  dock.innerHTML='<p class="dock-h">Drive Deck — pre-start · time · drill</p>';
+  sim.appendChild(dock);
+  const movers=[ $('operatorPane'), $('timeBar'),
+    ...document.querySelectorAll('#sim .sim-panel .sim-actions') ];
+  movers.forEach(el=>{ if(!el) return;
+    if(el.querySelector('#applyDesign')) return; // engineer pane stays put
+    const mark=document.createComment('dock-spot'); el.parentNode.insertBefore(mark,el);
+    spots.push([mark,el]); dock.appendChild(el); });
+}
+function unbuildDock(){
+  if(!dock) return;
+  spots.forEach(([mark,el])=>{ mark.parentNode.insertBefore(el,mark); mark.remove(); });
+  spots=[]; dock.remove(); dock=null;
+}
+const mq=window.matchMedia('(max-width:820px)');
+function applyMq(){ if(mq.matches) buildDock(); else unbuildDock(); }
+if(mq.addEventListener) mq.addEventListener('change',applyMq); applyMq();
+
+/* ---------- Random Challenge: make the result visible ---------- */
+on('bRand2','click',()=>setTimeout(()=>{ const p=$('randPanel');
+  if(p&&!p.hidden){ p.scrollIntoView({block:'nearest',behavior:'smooth'}); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); } },80));
+function afterGen(){ setTimeout(()=>{ const b=$('brief');
+  if(b) b.scrollIntoView({block:'start',behavior:'smooth'});
+  const c=$('ctl'); if(c){ c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); } },150); }
+on('rcGen','click',afterGen); on('rcRand','click',()=>setTimeout(afterGen,60));
+(function(){ const rp=$('randPanel'); if(rp&&!$('rcHint')){
+  const d=document.createElement('div'); d.id='rcHint';
+  d.style.cssText='margin-top:8px;font-size:12.5px;color:var(--mute)';
+  d.textContent='After Generate, the challenge loads above and the Slew · rig heading slider appears in the control deck below the readouts.';
+  rp.appendChild(d); } })();
+
+/* ---------- Lab 5 · The Reference-Point Method (Theory & Labs) ---------- */
+const theory=$('theory');
+if(theory){
+  const host=theory.querySelector('.th')||theory;
+  const sec=document.createElement('section'); sec.id='lab5';
+  sec.innerHTML=`
+  <h2>Lab 5. The reference-point method — from site references to rig adjustments</h2>
+  <p class="lede">Everything before this lab is the mathematics. This lab is the workflow: two surveyed
+  reference points on the ground, measurements drawn on the site map, the map turned into vectors,
+  and the vectors turned into the three numbers the operator actually dials in — slew, mast X, mast Y.
+  Two calculation methods run side by side and must agree: <b>Method A</b> works in bearings and
+  distances (polar), <b>Method B</b> works in coordinate vectors and a rotation matrix.</p>
+  <div class="l5-form">
+    <label>CP1 Easting (m) <input id="l5_cpE" type="number" step="0.01" value="100.00"></label>
+    <label>CP1 Northing (m) <input id="l5_cpN" type="number" step="0.01" value="100.00"></label>
+    <label>Pin Easting (m) <input id="l5_pinE" type="number" step="0.01" value="112.40"></label>
+    <label>Pin Northing (m) <input id="l5_pinN" type="number" step="0.01" value="96.30"></label>
+    <label>Pile length (m) <input id="l5_len" type="number" step="0.1" value="18"></label>
+    <label>Batter 1 : n <input id="l5_n" type="number" step="0.5" value="6"></label>
+    <label>Design azimuth (°) <input id="l5_az" type="number" step="1" value="160"></label>
+    <label>Rig heading now (°) <input id="l5_hdg" type="number" step="1" value="20"></label>
+  </div>
+  <div class="l5-actions">
+    <button type="button" id="l5Play" class="primary">Play the method</button>
+    <button type="button" id="l5Prev">← Step</button>
+    <button type="button" id="l5Next">Step →</button>
+  </div>
+  <canvas id="l5Cv" width="920" height="560"></canvas>
+  <div class="l5-step" id="l5StepLabel"></div>
+  <div class="l5-out" id="l5Out"></div>`;
+  host.appendChild(sec);
+
+  const cv=$('l5Cv'), ctx=cv.getContext('2d');
+  const F=id=>{ const e=$(id); const n=parseFloat(e&&e.value); return isFinite(n)?n:0; };
+  const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+  const norm360=d=>((d%360)+360)%360;
+  const wrap180=d=>{ d=norm360(d); return d>180?d-360:d; };
+  const STEPS=[
+    'Step 1 · The references — two surveyed control points and the design pin, plotted on the site grid (north up).',
+    'Step 2 · Method A (polar) — measure from CP1: bearing and distance to the pin. The second point CP2 checks the fix.',
+    'Step 3 · Method B (vectors) — the same measurement as components: ΔE and ΔN. A vector is just the measurement with its directions kept.',
+    'Step 4 · The design axis as a vector — batter and azimuth give the toe offset vector from the pin.',
+    'Step 5 · Rotate into the rig frame — the rotation matrix R(−θ) turns site vectors into rig vectors: fore/aft and lateral.',
+    'Step 6 · Adjust the rig — slew to the design azimuth, then dial the mast components the matrix returned.'];
+  let step=0, prog=0, playing=false, lastT=0;
+  function calc(){
+    const cp={e:F('l5_cpE'),n:F('l5_cpN')}, pin={e:F('l5_pinE'),n:F('l5_pinN')};
+    const cp2={e:cp.e+22.5,n:cp.n+13.0};
+    const L=Math.max(1,F('l5_len')), n=Math.max(1,F('l5_n')), az=F('l5_az'), hdg=F('l5_hdg');
+    const dE=pin.e-cp.e, dN=pin.n-cp.n, dist=Math.hypot(dE,dN), brg=norm360(deg(Math.atan2(dE,dN)));
+    const dE2=pin.e-cp2.e, dN2=pin.n-cp2.n, dist2=Math.hypot(dE2,dN2), brg2=norm360(deg(Math.atan2(dE2,dN2)));
+    const horiz=L/Math.sqrt(n*n+1), vert=L*n/Math.sqrt(n*n+1);
+    const toe={e:pin.e+horiz*Math.sin(rad(az)), n:pin.n+horiz*Math.cos(rad(az))};
+    const tv={e:toe.e-pin.e, n:toe.n-pin.n};
+    const f={e:Math.sin(rad(hdg)), n:Math.cos(rad(hdg))}, r={e:Math.cos(rad(hdg)), n:-Math.sin(rad(hdg))};
+    const fore=tv.e*f.e+tv.n*f.n, lat=tv.e*r.e+tv.n*r.n;
+    const mx=deg(Math.atan2(fore,vert)), my=deg(Math.atan2(lat,vert));
+    const slew=wrap180(az-hdg);
+    return {cp,cp2,pin,L,n,az,hdg,dE,dN,dist,brg,dist2,brg2,horiz,vert,toe,tv,f,r,fore,lat,mx,my,slew};
+  }
+  // map transform: fit CP/pin/toe with margin
+  function view(c){
+    const pts=[c.cp,c.cp2,c.pin,c.toe]; let mnE=1e9,mxE=-1e9,mnN=1e9,mxN=-1e9;
+    pts.forEach(p=>{ mnE=Math.min(mnE,p.e); mxE=Math.max(mxE,p.e); mnN=Math.min(mnN,p.n); mxN=Math.max(mxN,p.n); });
+    mnE-=6; mnN-=6; mxE+=6; mxN+=6;
+    const sc=Math.min(920/(mxE-mnE), 560/(mxN-mnN));
+    const ox=(920-(mxE-mnE)*sc)/2, oy=(560-(mxN-mnN)*sc)/2;
+    return { X:e=>ox+(e-mnE)*sc, Y:n=>560-(oy+(n-mnN)*sc), sc };
+  }
+  function pt(x,y,col,lab,sub){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x,y,6,0,7); ctx.fill();
+    ctx.font='700 13px "IBM Plex Mono",monospace'; ctx.fillText(lab,x+10,y-8);
+    if(sub){ ctx.font='11px "IBM Plex Mono",monospace'; ctx.fillStyle='#8fa5b8'; ctx.fillText(sub,x+10,y+8); } }
+  function line(x1,y1,x2,y2,col,w,dash){ ctx.strokeStyle=col; ctx.lineWidth=w||2; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.setLineDash([]); }
+  function draw(){
+    const c=calc(), v=view(c);
+    ctx.fillStyle='#0d141d'; ctx.fillRect(0,0,920,560);
+    ctx.strokeStyle='#1c2836'; ctx.lineWidth=1;
+    for(let gx=0;gx<=920;gx+=46){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,560); ctx.stroke(); }
+    for(let gy=0;gy<=560;gy+=46){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(920,gy); ctx.stroke(); }
+    // north arrow
+    line(884,64,884,30,'#e9eef3',2); ctx.fillStyle='#e9eef3'; ctx.font='700 15px "Barlow Condensed",Arial'; ctx.fillText('N',878,24);
+    const P=(p)=>[v.X(p.e),v.Y(p.n)];
+    const [cpX,cpY]=P(c.cp), [c2X,c2Y]=P(c.cp2), [pinX,pinY]=P(c.pin), [toeX,toeY]=P(c.toe);
+    const ease=Math.min(1,prog);
+    const seg=(x1,y1,x2,y2,k)=>[x1+(x2-x1)*k, y1+(y2-y1)*k];
+    if(step>=1){ const [ax,ay]=seg(cpX,cpY,pinX,pinY,ease); line(cpX,cpY,ax,ay,'#76d3e1',2.4);
+      const [bx,by]=seg(c2X,c2Y,pinX,pinY,ease); line(c2X,c2Y,bx,by,'#3d7ea6',1.6,[6,4]);
+      if(prog>0.85){ ctx.fillStyle='#76d3e1'; ctx.font='12px "IBM Plex Mono",monospace';
+        ctx.fillText('CP1→PIN '+c.brg.toFixed(1)+'° · '+c.dist.toFixed(2)+' m',(cpX+pinX)/2+8,(cpY+pinY)/2-8);
+        ctx.fillStyle='#7fa8c4'; ctx.fillText('CP2 check '+c.brg2.toFixed(1)+'° · '+c.dist2.toFixed(2)+' m',(c2X+pinX)/2+8,(c2Y+pinY)/2+16); } }
+    if(step>=2){ line(cpX,cpY,pinX,cpY,'#e8a33d',1.8,[5,4]); line(pinX,cpY,pinX,pinY,'#e8a33d',1.8,[5,4]);
+      ctx.fillStyle='#e8a33d'; ctx.font='12px "IBM Plex Mono",monospace';
+      ctx.fillText('ΔE '+c.dE.toFixed(2), (cpX+pinX)/2-16, cpY+18); ctx.fillText('ΔN '+c.dN.toFixed(2), pinX+8, (cpY+pinY)/2); }
+    if(step>=3){ const [tx,ty]=seg(pinX,pinY,toeX,toeY,ease); line(pinX,pinY,tx,ty,'#f2c14e',3);
+      if(prog>0.85) pt(toeX,toeY,'#f2c14e','TOE','ΔE '+c.tv.e.toFixed(2)+' · ΔN '+c.tv.n.toFixed(2)); }
+    if(step>=4){ const fx=pinX+c.f.e*54, fy=pinY-c.f.n*54, rx=pinX+c.r.e*54, ry=pinY-c.r.n*54;
+      line(pinX,pinY,fx,fy,'#e9eef3',2); line(pinX,pinY,rx,ry,'#98a9ba',2);
+      ctx.fillStyle='#e9eef3'; ctx.font='12px "IBM Plex Mono",monospace'; ctx.fillText('rig FWD '+c.hdg.toFixed(0)+'°',fx+6,fy);
+      ctx.fillStyle='#98a9ba'; ctx.fillText('rig RIGHT',rx+6,ry+4);
+      line(pinX,pinY,pinX+c.f.e*c.fore*v.sc,pinY-c.f.n*c.fore*v.sc,'#7ee2a0',2.6);
+      line(pinX,pinY,pinX+c.r.e*c.lat*v.sc,pinY-c.r.n*c.lat*v.sc,'#e27e7e',2.6); }
+    if(step>=5){ const azr=rad(c.az); const fx=pinX+Math.sin(azr)*62, fy=pinY-Math.cos(azr)*62;
+      line(pinX,pinY,fx,fy,'#f2c14e',2.6); ctx.fillStyle='#f2c14e'; ctx.font='700 12px "IBM Plex Mono",monospace';
+      ctx.fillText('DESIGN AZ '+c.az.toFixed(0)+'°',fx+8,fy); }
+    pt(cpX,cpY,'#76d3e1','CP1','E '+c.cp.e.toFixed(2)+' · N '+c.cp.n.toFixed(2));
+    pt(c2X,c2Y,'#3d7ea6','CP2','check point');
+    pt(pinX,pinY,'#ffffff','PIN','E '+c.pin.e.toFixed(2)+' · N '+c.pin.n.toFixed(2));
+    // rig glyph at pin
+    ctx.save(); ctx.translate(pinX,pinY); ctx.rotate(rad(step>=5?c.az:c.hdg));
+    ctx.fillStyle='#e8a33d'; ctx.fillRect(-7,-16,14,26); ctx.fillRect(-2.5,-30,5,16); ctx.restore();
+    $('l5StepLabel').textContent=STEPS[step];
+    $('l5Out').textContent=
+`METHOD A · polar — CP1→PIN: bearing ${c.brg.toFixed(2)}°, distance ${c.dist.toFixed(2)} m  (CP2 check: ${c.brg2.toFixed(2)}°, ${c.dist2.toFixed(2)} m)
+METHOD B · vectors — ΔE ${c.dE.toFixed(2)} m, ΔN ${c.dN.toFixed(2)} m → same fix: bearing atan2(ΔE, ΔN), distance √(ΔE² + ΔN²). Methods agree.
+DESIGN AXIS — batter 1:${c.n} over ${c.L.toFixed(1)} m → toe offset ${c.horiz.toFixed(2)} m at azimuth ${c.az.toFixed(0)}°: toe vector (ΔE ${c.tv.e.toFixed(2)}, ΔN ${c.tv.n.toFixed(2)}), vertical depth ${c.vert.toFixed(2)} m.
+ROTATION INTO RIG FRAME — θ = heading ${c.hdg.toFixed(0)}°, rig axes f = (sinθ, cosθ), r = (cosθ, −sinθ):
+  [ fore ]   [ sinθ   cosθ ] [ ΔE ]        fore/aft component ${c.fore.toFixed(2)} m
+  [ lat  ] = [ cosθ  −sinθ ] [ ΔN ]        lateral component  ${c.lat.toFixed(2)} m
+ADJUST THE RIG — slew ${c.slew>=0?'+':''}${c.slew.toFixed(1)}° (from ${c.hdg.toFixed(0)}° to ${c.az.toFixed(0)}°), then mast X ${c.mx.toFixed(2)}°, mast Y ${c.my.toFixed(2)}°. At the design azimuth the lateral component falls to zero — that is the check the trainer grades.`;
+  }
+  function loop(t){ if(!playing) return;
+    if(!lastT) lastT=t; const dt=(t-lastT)/1000; lastT=t;
+    if(!theory.hidden){ prog+=dt/2.4; if(prog>=1){ prog=0; if(step<5){ step++; } else { playing=false; $('l5Play').textContent='Play the method'; prog=1; } } draw(); }
+    requestAnimationFrame(loop); }
+  on('l5Play','click',()=>{ playing=!playing; lastT=0;
+    $('l5Play').textContent=playing?'Pause':'Play the method';
+    if(playing){ if(step===5&&prog>=1){ step=0; prog=0; } requestAnimationFrame(loop); } });
+  on('l5Prev','click',()=>{ step=Math.max(0,step-1); prog=1; draw(); });
+  on('l5Next','click',()=>{ step=Math.min(5,step+1); prog=1; draw(); });
+  ['l5_cpE','l5_cpN','l5_pinE','l5_pinN','l5_len','l5_n','l5_az','l5_hdg'].forEach(id=>on(id,'input',()=>{ prog=1; draw(); }));
+  window.l5Refresh=draw; prog=1; draw();
+}
 })();
 
 </script>
