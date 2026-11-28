@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f14">
+<title>WRY · LIRR Mechanical — Schematic System Simulation</title>
+<style>
+:root{--bg:#0b0f14;--panel:rgba(14,19,27,.86);--line:rgba(120,150,190,.18);--ink:#dfe7f1;--dim:#8a99ad;
+--tv:#58C4DD;--chw:#4f8dfd;--hhw:#FC6255;--air:#83C167;--ex:#B08BDC;--gap:#FFB000;--tbd:#9A72AC;--smoke:#c9a27a;--gold:#F0AC5F}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#hdr{position:fixed;left:10px;top:8px;padding:6px 10px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(11,15,20,.82),rgba(11,15,20,.55));max-width:min(560px,calc(100vw - 380px));pointer-events:none;z-index:5}
+#hdr h1{margin:0;font:600 15px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.2px}
+#hdr h1 span{color:var(--tv)}
+#hdr .sub{margin-top:4px;font-size:11px;color:var(--dim);line-height:1.4}
+#hdr .badge{display:inline-block;margin:6px 6px 0 0;padding:2px 8px;border-radius:10px;font-size:10.5px;border:1px solid var(--line);background:rgba(20,28,40,.7)}
+#hdr .badge.s{border-color:rgba(255,176,0,.5);color:#ffd27a}
+/* manim title */
+#mt{position:fixed;left:0;right:360px;top:15%;text-align:center;pointer-events:none;z-index:6;opacity:0;transition:opacity .6s}
+#mt.on{opacity:1}
+#mt .t{font:400 clamp(26px,4.4vw,54px)/1.1 "CMU Serif","Latin Modern Roman",Georgia,"Times New Roman",serif;letter-spacing:.5px;color:#fff;
+text-shadow:0 0 18px rgba(88,196,221,.35)}
+#mt .t i{font-style:normal;display:inline-block;opacity:0;transform:translateY(6px);-webkit-text-stroke:1px currentColor;color:transparent;
+animation:wr .9s forwards}
+@keyframes wr{0%{opacity:0;transform:translateY(6px);color:transparent}45%{opacity:1;transform:none;color:transparent}100%{opacity:1;transform:none;color:var(--c,#fff);-webkit-text-stroke:0 transparent}}
+#mt svg{display:block;margin:10px auto 0;overflow:visible}
+#mt svg line{stroke:var(--c,#58C4DD);stroke-width:2;stroke-dasharray:420;stroke-dashoffset:420;animation:dr 1.4s .5s forwards;filter:drop-shadow(0 0 4px var(--c,#58C4DD))}
+@keyframes dr{to{stroke-dashoffset:0}}
+#mt .s{margin-top:10px;font:italic 400 clamp(13px,1.6vw,18px)/1.4 Georgia,serif;color:#c7d3e3;opacity:0;animation:fi .8s 1s forwards}
+#mt .eq{margin-top:8px;font:400 clamp(13px,1.5vw,17px)/1.4 "CMU Serif",Georgia,serif;color:var(--c,#58C4DD);opacity:0;animation:fi .8s 1.5s forwards}
+@keyframes fi{to{opacity:1}}
+/* panel */
+#panel{position:fixed;right:10px;top:10px;bottom:10px;width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;z-index:10;overflow:hidden}
+#grab{display:none}
+#pscroll{overflow-y:auto;overflow-x:hidden;padding:10px 12px 14px;flex:1;-webkit-overflow-scrolling:touch}
+.sec{border-top:1px solid var(--line);padding:9px 0 6px}
+.sec:first-child{border-top:0;padding-top:2px}
+.sec h3{margin:0 0 6px;font:600 11px/1 -apple-system,Segoe UI,sans-serif;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:6px}
+.sec h3 b{width:9px;height:9px;border-radius:50%;display:inline-block}
+.row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+.row label{flex:0 0 112px;color:#b9c6d6}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--tv);height:22px}
+.row .v{flex:0 0 58px;text-align:right;font-size:11.5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.btn{flex:1;min-width:0;background:rgba(40,55,75,.55);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 6px;font-size:12px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:rgba(88,196,221,.22);border-color:var(--tv);color:#fff}
+.seg button.on.em{background:rgba(252,98,85,.25);border-color:var(--hhw)}
+.seg button.on.rv{background:rgba(176,139,220,.25);border-color:var(--ex)}
+.btn:active,.seg button:active{transform:scale(.97)}
+.ro{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11.5px;margin-top:4px}
+.ro div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted rgba(120,150,190,.14);padding:2px 0}
+.ro span{color:var(--dim)}
+.ro b{font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;white-space:nowrap}
+.warn{color:#ffcf66}.bad{color:#ff7b70}.ok{color:#8fe388}
+.note{font-size:10.5px;color:var(--dim);line-height:1.45;margin:5px 0 0}
+#chartWrap{position:relative;margin-top:4px}
+#chart{width:100%;height:190px;display:block;border-radius:8px;background:rgba(5,8,12,.55);border:1px solid var(--line)}
+.tabs{display:flex;gap:3px;margin-bottom:4px}
+.tabs button{flex:1;background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:4px 2px;font-size:11px;cursor:pointer}
+.tabs button.on{color:#fff;border-color:currentColor}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:12px}
+.chk label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0}
+.chk i{width:10px;height:10px;border-radius:2px;display:inline-block}
+details{font-size:11px;color:#b9c6d6;line-height:1.45}
+details summary{cursor:pointer;color:var(--ink);font-size:12px;margin:2px 0 4px}
+details ul{margin:2px 0 4px 0;padding-left:16px}
+details li{margin:1px 0}
+.gapl{font-size:11.5px;line-height:1.35}
+.gapl div{padding:5px 6px;border-left:2px dashed var(--gap);margin:4px 0;background:rgba(255,176,0,.05);cursor:pointer;border-radius:0 6px 6px 0}
+.gapl div.tbd{border-left-color:var(--tbd);background:rgba(154,114,172,.07)}
+.gapl div:hover{background:rgba(255,176,0,.12)}
+.gapl em{font-style:normal;color:var(--gap);font-weight:600}
+.gapl div.tbd em{color:#c7a3dc}
+/* info card */
+#info{position:fixed;left:12px;bottom:60px;width:min(420px,calc(100vw - 380px));max-height:56vh;overflow:auto;background:var(--panel);border:1px solid var(--line);
+border-radius:12px;padding:11px 13px;font-size:12px;z-index:11;display:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#info.on{display:block}
+#info h4{margin:0 22px 3px 0;font:600 15px/1.25 Georgia,serif}
+#info .x{position:absolute;right:8px;top:6px;background:none;border:0;color:var(--dim);font-size:20px;cursor:pointer;padding:2px 6px}
+#info table{width:100%;border-collapse:collapse;margin-top:6px;font-size:11px}
+#info td{padding:3px 4px;border-bottom:1px solid rgba(120,150,190,.12);vertical-align:top}
+#info td.n{text-align:right;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
+#info .tg{display:inline-block;padding:1px 6px;margin:1px 2px 1px 0;border-radius:6px;font-size:10.5px;background:rgba(88,196,221,.12);border:1px solid rgba(88,196,221,.3)}
+#info .gp{margin-top:6px;padding:6px 8px;border:1px dashed var(--gap);border-radius:8px;color:#ffe2a6;background:rgba(255,176,0,.06)}
+#info .live{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(88,196,221,.07);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+#tourbar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:6px;align-items:center;z-index:9;
+background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:5px 8px;margin-left:-175px}
+#tourbar button{white-space:nowrap;background:none;border:0;color:var(--ink);font-size:13px;cursor:pointer;padding:4px 8px;border-radius:12px}
+#tourbar button:hover{background:rgba(88,196,221,.15)}
+#dots{display:flex;gap:5px}
+#dots i{width:7px;height:7px;border-radius:50%;background:#3a4859;cursor:pointer}
+#dots i.on{background:var(--tv);box-shadow:0 0 6px var(--tv)}
+#hint{position:fixed;left:14px;bottom:14px;font-size:10.5px;color:#6f7f93;z-index:4;pointer-events:none}
+#fps{position:fixed;right:360px;top:12px;font-size:10px;color:#56657a;z-index:4}
+#err{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);max-width:480px;background:#2a1414;border:1px solid #a44;padding:16px;border-radius:10px;display:none;z-index:50}
+@media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+ #hdr{max-width:calc(100vw - 24px);left:12px;top:calc(8px + env(safe-area-inset-top))}
+ #hdr h1{font-size:12.5px}#hdr .sub{display:none}#hdr .badge{font-size:9.5px;margin-top:4px}
+ #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-radius:16px 16px 0 0;border-bottom:0;transition:height .3s;padding-bottom:env(safe-area-inset-bottom)}
+ #panel.min{height:132px}#panel.max{height:82vh}
+ #grab{display:block;height:20px;flex:0 0 20px;cursor:grab;position:relative;touch-action:none}
+ #grab:after{content:"";position:absolute;left:50%;top:7px;width:42px;height:5px;margin-left:-21px;border-radius:3px;background:#4a5a70}
+ #pscroll{padding-top:0}
+ #info{left:8px;right:8px;width:auto;bottom:calc(46vh + 8px);max-height:34vh}
+ body.pmin #info{bottom:140px}
+ #tourbar{bottom:auto;top:calc(70px + env(safe-area-inset-top));margin-left:0;padding:3px 6px}
+ #hdr .badge:nth-of-type(2){display:none}
+ #hdr{padding:5px 8px 6px}
+ #mt{top:20%;right:0}
+ #hint,#fps{display:none}
+ .row label{flex-basis:100px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hdr">
+ <h1>Western Rail Yards · <span>LIRR Mechanical / Track Ventilation</span></h1>
+ <div class="sub">Schematic system model of the 30% design (Rev 1, 27 Mar 2026). Equipment counts come from the v0.1 estimate schedule. The layout is illustrative, not as-built geometry, and the vertical scale is exaggerated ×2.</div>
+ <span class="badge s">SCHEMATIC · NOT TO SCALE</span><span class="badge">Physics params marked ASSUMED</span><span class="badge" id="modeBadge">Mode: Normal</span>
+</div>
+<div id="mt"><div class="t" id="mtT"></div><svg width="420" height="4" id="mtL"><line x1="0" y1="2" x2="420" y2="2"/></svg><div class="s" id="mtS"></div><div class="eq" id="mtE"></div></div>
+<div id="tourbar"><button id="tPrev" title="Previous">⏮</button><button id="tPlay" title="Play/pause tour">⏸ Tour</button><div id="dots"></div><button id="tNext" title="Next">⏭</button><button id="tSkip" title="Exit tour">✕</button></div>
+<div id="hint">Drag to orbit · right-drag/two fingers to pan · scroll/pinch to zoom · click equipment for schedule + cost · Space: tour · 1–4: modes · L: labels · G: gaps</div>
+<div id="fps" class="mono"></div>
+<div id="info"><button class="x" id="infoX">×</button><div id="infoB"></div></div>
+<div id="err"></div>
+<aside id="panel">
+ <div id="grab"></div>
+ <div id="pscroll">
+  <div class="sec">
+   <h3><b style="background:var(--tv)"></b>Track ventilation mode</h3>
+   <div class="seg" id="modeSeg"><button data-m="off">Off</button><button data-m="normal" class="on">Normal</button><button data-m="emerg" class="em">Emergency</button><button data-m="rev" class="rv">Reverse</button></div>
+   <div class="row"><label>Outside air temp</label><input type="range" id="sOAT" min="0" max="100" step="1" value="78"><span class="v mono" id="vOAT"></span></div>
+   <div class="row"><label>TVF speed (VFD)</label><input type="range" id="sTV" min="0" max="100" step="1" value="60"><span class="v mono" id="vTV"></span></div>
+   <div class="row"><label>Fans running</label><div class="seg" id="nSeg" style="flex:1"><button data-n="duty" class="on">4 duty</button><button data-n="all">All 7 (N+1)</button></div></div>
+   <div class="row" id="rIdle"><label>Idling locomotives</label><input type="range" id="sIdle" min="0" max="10" step="1" value="4"><span class="v mono" id="vIdle"></span></div>
+   <div class="row" id="rHRR"><label>Fire HRR</label><input type="range" id="sHRR" min="5" max="60" step="1" value="20"><span class="v mono" id="vHRR"></span></div>
+   <div class="row" id="rZone"><label>Fire location</label><div class="seg" id="zoneSeg" style="flex:1"><button data-z="C" class="on">Central</button><button data-z="NW">NW</button><button data-z="E">E fingers</button></div></div>
+   <div class="ro" id="roTV"></div>
+  </div>
+  <div class="sec">
+   <h3><b style="background:#fff"></b>Operating point</h3>
+   <div class="tabs" id="chartTabs"><button data-c="NW">TV-NW</button><button data-c="LP">TV-NE LP</button><button data-c="HP" class="on">TV-NE HP</button><button data-c="CHW">CHW</button><button data-c="HHW">HHW</button></div>
+   <div id="chartWrap"><canvas id="chart"></canvas></div>
+   <div class="note" id="chartNote"></div>
+  </div>
+  <div class="sec">
+   <h3><b style="background:var(--chw)"></b>Hydronics · ASHP plant (Bldg C1 shown)</h3>
+   <div class="row"><label>CHWP speed</label><input type="range" id="sCHW" min="0" max="100" value="80"><span class="v mono" id="vCHW"></span></div>
+   <div class="row"><label>HHWP speed</label><input type="range" id="sHHW" min="0" max="100" value="80"><span class="v mono" id="vHHW"></span></div>
+   <div class="row"><label>Auto speed (load)</label><div class="seg" style="flex:1" id="autoSeg"><button data-a="1" class="on">Auto</button><button data-a="0">Manual</button></div></div>
+   <div class="row"><label>C1 CHW pipe</label><div class="seg" style="flex:1" id="pipeSeg"><button data-p="6" class="on">6 in (sizing chart)</button><button data-p="3">3 in (M-309)</button></div></div>
+   <div class="ro" id="roHY"></div>
+  </div>
+  <div class="sec">
+   <h3><b style="background:var(--air)"></b>Outside air / exhaust</h3>
+   <div class="row"><label>ERV / DOAS fan speed</label><input type="range" id="sOA" min="0" max="100" value="100"><span class="v mono" id="vOA"></span></div>
+   <div class="row"><label>FM-200 purge</label><button class="btn" id="bPurge">Run PEF purge</button></div>
+   <div class="ro" id="roOA"></div>
+  </div>
+  <div class="sec">
+   <h3>Layers</h3>
+   <div class="chk" id="layers">
+    <label><input type="checkbox" data-l="struct" checked><i style="background:#64748b"></i>Yard / deck</label>
+    <label><input type="checkbox" data-l="tv" checked><i style="background:var(--tv)"></i>Track vent</label>
+    <label><input type="checkbox" data-l="chw" checked><i style="background:var(--chw)"></i>Chilled water</label>
+    <label><input type="checkbox" data-l="hhw" checked><i style="background:var(--hhw)"></i>Heating HW</label>
+    <label><input type="checkbox" data-l="air" checked><i style="background:var(--air)"></i>OA / exhaust</label>
+    <label><input type="checkbox" data-l="gen" checked><i style="background:var(--tbd)"></i>Gen / fuel oil</label>
+    <label><input type="checkbox" data-l="labels" checked><i style="background:#fff"></i>Labels</label>
+    <label><input type="checkbox" data-l="gaps" checked><i style="background:var(--gap)"></i>Gaps (amber)</label>
+    <label><input type="checkbox" id="bloomChk" checked><i style="background:linear-gradient(90deg,#58C4DD,#FC6255)"></i>Glow</label>
+   </div>
+  </div>
+  <div class="sec">
+   <h3><b style="background:var(--gap)"></b>Gaps from the scope review (click to fly)</h3>
+   <div class="gapl" id="gapList"></div>
+  </div>
+  <div class="sec">
+   <details><summary>Legend · what is OBSERVED vs ASSUMED</summary><div id="legend"></div></details>
+  </div>
+ </div>
+</aside>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+'use strict';
+window.__ERRS = [];
+window.addEventListener('error', e => { window.__ERRS.push(String(e.message)); });
+/* ================= DATA (from WRY-LIRR30 v0.1 estimate + gap review) ================= */
+const DATA = {"sched":{"BEF":{"M-003":2,"M-004":2,"M-005":1,"M-007":7},"BT":{"M-003":2,"M-004":2},"CH":{"M-003":1,"M-004":1,"M-005":1,"M-006":2},"CHWP":{"M-003":2,"M-004":2,"M-005":2,"M-006":2},"CRU":{"M-003":3,"M-004":4,"M-005":3,"M-006":9},"EC":{"M-003":5,"M-004":6,"M-007":1},"ERV":{"M-003":5,"M-004":6},"FCU":{"M-003":5,"M-004":7,"M-005":8,"M-007":17},"HHWP":{"M-003":2,"M-004":2,"M-005":2,"M-006":2},"PEF":{"M-003":2,"M-004":2,"M-005":1,"M-007":5},"UH":{"M-003":6,"M-004":6,"M-005":6,"M-006":16},"BC":{"M-005":2,"M-006":2},"DOAS":{"M-005":1,"M-006":1},"EF":{"M-005":3,"M-007":6},"FP":{"M-005":2,"M-006":2},"SF":{"M-005":1,"M-007":2},"AC":{"M-007":7},"ATT-GEN":{"M-007":4},"FOP":{"M-007":2},"FOT":{"M-007":1},"ATT":{"M-051":14},"H":{"M-051":40},"MD":{"M-051":7},"TVF":{"M-051":7}},"lines":{"TVF":[{"id":"TV-01","layer":"BASE","desc":"TVF reversible axial fan 98in, 330,000 CFM, 450 HP, NFPA 130 high-temp (furnish+set)","qty":"7 EA","ev":"OBSERVED count (schedule)","lo":3519740.0,"hi":6988989.0},{"id":"TV-06","layer":"BASE","desc":"Fan train transitions + 12in flex connections (full-size transitions, note 7) - per TVF","qty":"7 SET","ev":"INFERRED (1 set per fan train)","lo":390922.0,"hi":1076224.8},{"id":"TV-07","layer":"BASE","desc":"24x24 access doors / hatches / ladders to TV equipment (note 4) - NOT DRAWN, per fan train","qty":"7 SET","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":78184.4,"hi":234056.2},{"id":"TV-08","layer":"ALLOWANCE","desc":"Rigging/hoisting of 98in fans, dampers, attenuators into L3/L4 plants - per fan train","qty":"7 SET","ev":"INFERRED","lo":280000.0,"hi":630000.0},{"id":"TV-09","layer":"ALLOWANCE","desc":"Supplementary steel/supports for TV equipment (by structural design, note 9) - per fan train","qty":"7 SET","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":423948.0,"hi":1246854.0},{"id":"TV-10","layer":"ALLOWANCE","desc":"NFPA 130 acceptance testing, TAB of TV system","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":150000.0,"hi":400000.0}],"MD":[{"id":"TV-02","layer":"BASE","desc":"MD motorized damper 180x180 in, 316 SS, UL555S Class 1, 1 actuator/50 sf","qty":"7 EA","ev":"OBSERVED count (schedule)","lo":950922.0,"hi":1946854.0},{"id":"TV-04","layer":"BASE","desc":"Manual isolation damper, louver side of each fan train (M-051 note 8) - qty = 1 per TVF","qty":"7 EA","ev":"INFERRED (1 per fan train per note 8)","lo":493948.0,"hi":1187797.8}],"ATT":[{"id":"TV-03","layer":"BASE","desc":"ATT sound attenuator 180x180x120 in, 482F/60 min, removable splitters","qty":"14 EA","ev":"OBSERVED count (schedule)","lo":2284870.0,"hi":4554337.2}],"H":[{"id":"TV-05","layer":"BASE","desc":"Diesel exhaust hood, welded 304 SS 18 ga, 48x96 opening, 14,000 CFM, hangers+bracing","qty":"40 EA","ev":"OBSERVED count (schedule)","lo":691280.0,"hi":1649952.0}],"FD":[{"id":"TBD-01","layer":"SCOPE-TBD","desc":"Finger ducts - construction unknown (sheet metal vs concrete); drawn ~45in wide strips; LF measured","qty":"2974.16 LF","ev":"SELF measured (vector, CHECKED 0)","lo":3355447.31,"hi":10130286.38}],"OPEN":[{"id":"TBD-02","layer":"SCOPE-TBD","desc":"36x64 ceiling openings w/ wire mesh screen on finger ducts","qty":"177 EA","ev":"OBSERVED count (schedule)","lo":235091.4,"hi":641603.76}],"LOUVER":[{"id":"TBD-03","layer":"SCOPE-TBD","desc":"Track vent louvers: NE 1,320 sf + 660 sf min free area (NW area not stated)","qty":"1980 SF FREE","ev":"OBSERVED count (schedule) (NE only)","lo":427729.5,"hi":1070407.8},{"id":"TBD-04","layer":"SCOPE-TBD","desc":"Amtrak Empire Line discharge louver 560 sf free (280,000 CFM) - Amtrak interface","qty":"560 SF FREE","ev":"OBSERVED count (schedule)","lo":120974.0,"hi":302741.6}],"SCADA":[{"id":"TBD-05","layer":"SCOPE-TBD","desc":"Track ventilation SCADA (PLC/RIO, I/O, installation) per M-650..M-653","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":1500000.0,"hi":4000000.0}],"FO":[{"id":"TBD-06","layer":"SCOPE-TBD","desc":"Fuel oil tank 10,000 gal (FOT C1-1) + pumps (FOP) + piping per M-305","qty":"1 LS","ev":"OBSERVED count (schedule) (1 tank, 2 pumps)","lo":242642.0,"hi":555987.0}],"PLENUM":[{"id":"TBD-07","layer":"SCOPE-TBD","desc":"Plenums/shafts (central, NW, NE, finger-duct shafts) - shown hatched as built construction; assumed by GC","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":0.0,"hi":0.0}],"CH":[{"id":"HV-A-01","layer":"BASE","desc":"Air-source heat pump/chiller CH (1 ea, 30 tons total read from schedule)","qty":"30 TON","ev":"OBSERVED count (schedule) (tons read from schedule row)","lo":58264.2,"hi":101355.75},{"id":"HV-B-01","layer":"BASE","desc":"Air-source heat pump/chiller CH (1 ea, 30 tons total read from schedule)","qty":"30 TON","ev":"OBSERVED count (schedule) (tons read from schedule row)","lo":58264.2,"hi":101355.75},{"id":"HV-C2-01","layer":"BASE","desc":"Air-source heat pump/chiller CH (1 ea, 65 tons total read from schedule)","qty":"65 TON","ev":"OBSERVED count (schedule) (tons read from schedule row)","lo":126239.1,"hi":219604.13},{"id":"HV-C1-01","layer":"BASE","desc":"Air-source heat pump/chiller CH (2 ea, 262 tons total read from schedule)","qty":"262 TON","ev":"OBSERVED count (schedule) (tons read from schedule row)","lo":508840.68,"hi":885173.55}],"CRU":[{"id":"HV-A-02","layer":"BASE","desc":"Computer room unit (CHW) (CRU)","qty":"3 EA","ev":"OBSERVED count (schedule)","lo":87792.6,"hi":192253.8},{"id":"HV-B-02","layer":"BASE","desc":"Computer room unit (CHW) (CRU)","qty":"4 EA","ev":"OBSERVED count (schedule)","lo":117056.8,"hi":256338.4},{"id":"HV-C2-02","layer":"BASE","desc":"Computer room unit (CHW) (CRU)","qty":"3 EA","ev":"OBSERVED count (schedule)","lo":87792.6,"hi":192253.8},{"id":"HV-C1-02","layer":"BASE","desc":"Computer room unit (CHW) (CRU)","qty":"9 EA","ev":"OBSERVED count (schedule)","lo":263377.8,"hi":576761.4}],"FCU":[{"id":"HV-A-03","layer":"BASE","desc":"Fan coil unit (ducted) (FCU)","qty":"5 EA","ev":"OBSERVED count (schedule)","lo":31371.2,"hi":72711.5},{"id":"HV-B-03","layer":"BASE","desc":"Fan coil unit (ducted) (FCU)","qty":"7 EA","ev":"OBSERVED count (schedule)","lo":43919.68,"hi":101796.1},{"id":"HV-C2-05","layer":"BASE","desc":"Fan coil unit (ducted) (FCU)","qty":"8 EA","ev":"OBSERVED count (schedule)","lo":50193.92,"hi":116338.4},{"id":"HV-C1-06","layer":"BASE","desc":"Fan coil unit (ducted) (FCU)","qty":"17 EA","ev":"OBSERVED count (schedule)","lo":106662.08,"hi":247219.1}],"ERV":[{"id":"HV-A-04","layer":"BASE","desc":"Energy recovery ventilator (ERV)","qty":"5 EA","ev":"OBSERVED count (schedule)","lo":27923.0,"hi":61873.2},{"id":"HV-B-04","layer":"BASE","desc":"Energy recovery ventilator (ERV)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":33507.6,"hi":74247.84}],"UH":[{"id":"HV-A-05","layer":"BASE","desc":"Electric unit heater (UH)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":14117.04,"hi":34901.52},{"id":"HV-B-05","layer":"BASE","desc":"Electric unit heater (UH)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":14117.04,"hi":34901.52},{"id":"HV-C2-06","layer":"BASE","desc":"Electric unit heater (UH)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":14117.04,"hi":34901.52},{"id":"HV-C1-07","layer":"BASE","desc":"Electric unit heater (UH)","qty":"16 EA","ev":"OBSERVED count (schedule)","lo":37645.44,"hi":93070.72}],"EC":[{"id":"HV-A-06","layer":"BASE","desc":"Duct-mounted electric heating coil (EC)","qty":"5 EA","ev":"OBSERVED count (schedule)","lo":13961.5,"hi":38436.6},{"id":"HV-B-06","layer":"BASE","desc":"Duct-mounted electric heating coil (EC)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":16753.8,"hi":46123.92},{"id":"HV-C1-08","layer":"BASE","desc":"Duct-mounted electric heating coil (EC)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":2792.3,"hi":7687.32}],"BEF":[{"id":"HV-A-07","layer":"BASE","desc":"Backup exhaust fan (BEF)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":7112.8,"hi":20499.52},{"id":"HV-B-07","layer":"BASE","desc":"Backup exhaust fan (BEF)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":7112.8,"hi":20499.52},{"id":"HV-C2-09","layer":"BASE","desc":"Backup exhaust fan (BEF)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":3556.4,"hi":10249.76},{"id":"HV-C1-11","layer":"BASE","desc":"Backup exhaust fan (BEF)","qty":"7 EA","ev":"OBSERVED count (schedule)","lo":24894.8,"hi":71748.32}],"PEF":[{"id":"HV-A-08","layer":"BASE","desc":"FM200 purge exhaust fan (PEF)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":6112.8,"hi":16499.52},{"id":"HV-B-08","layer":"BASE","desc":"FM200 purge exhaust fan (PEF)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":6112.8,"hi":16499.52},{"id":"HV-C2-10","layer":"BASE","desc":"FM200 purge exhaust fan (PEF)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":3056.4,"hi":8249.76},{"id":"HV-C1-12","layer":"BASE","desc":"FM200 purge exhaust fan (PEF)","qty":"5 EA","ev":"OBSERVED count (schedule)","lo":15282.0,"hi":41248.8}],"CHWP":[{"id":"HV-A-09","layer":"BASE","desc":"Chilled water pump (CHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-B-09","layer":"BASE","desc":"Chilled water pump (CHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-C2-11","layer":"BASE","desc":"Chilled water pump (CHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-C1-13","layer":"BASE","desc":"Chilled water pump (CHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36}],"HHWP":[{"id":"HV-A-10","layer":"BASE","desc":"Heating hot water pump (HHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-B-10","layer":"BASE","desc":"Heating hot water pump (HHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-C2-12","layer":"BASE","desc":"Heating hot water pump (HHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36},{"id":"HV-C1-14","layer":"BASE","desc":"Heating hot water pump (HHWP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":22822.72,"hi":74535.36}],"BT":[{"id":"HV-A-11","layer":"BASE","desc":"Buffer tank 400 gal (BT)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":20548.48,"hi":49690.24},{"id":"HV-B-11","layer":"BASE","desc":"Buffer tank 400 gal (BT)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":20548.48,"hi":49690.24}],"DUCT":[{"id":"HV-A-12","layer":"BASE","desc":"HVAC ductwork + accessories PLACEHOLDER: 17 air units x 400-1,000 lb/unit (NOT MEASURED)","qty":"17 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":99035.2,"hi":453651.8},{"id":"HV-A-13","layer":"BASE","desc":"Manual/fire dampers, diffusers, grilles PLACEHOLDER per air unit (M-001 HVAC note 5)","qty":"17 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":38969.1,"hi":123245.92},{"id":"HV-A-16","layer":"ALLOWANCE","desc":"Duct + pipe insulation PLACEHOLDER per air/hydronic item","qty":"27 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":40500.0,"hi":135000.0},{"id":"HV-B-12","layer":"BASE","desc":"HVAC ductwork + accessories PLACEHOLDER: 21 air units x 400-1,000 lb/unit (NOT MEASURED)","qty":"21 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":122337.6,"hi":560393.4},{"id":"HV-B-13","layer":"BASE","desc":"Manual/fire dampers, diffusers, grilles PLACEHOLDER per air unit (M-001 HVAC note 5)","qty":"21 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":48138.3,"hi":152244.96},{"id":"HV-B-16","layer":"ALLOWANCE","desc":"Duct + pipe insulation PLACEHOLDER per air/hydronic item","qty":"32 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":48000.0,"hi":160000.0},{"id":"HV-C2-14","layer":"BASE","desc":"HVAC ductwork + accessories PLACEHOLDER: 20 air units x 400-1,000 lb/unit (NOT MEASURED)","qty":"20 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":116512.0,"hi":533708.0},{"id":"HV-C2-15","layer":"BASE","desc":"Manual/fire dampers, diffusers, grilles PLACEHOLDER per air unit (M-001 HVAC note 5)","qty":"20 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":45846.0,"hi":144995.2},{"id":"HV-C2-18","layer":"ALLOWANCE","desc":"Duct + pipe insulation PLACEHOLDER per air/hydronic item","qty":"33 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":49500.0,"hi":165000.0},{"id":"HV-C1-17","layer":"BASE","desc":"HVAC ductwork + accessories PLACEHOLDER: 56 air units x 400-1,000 lb/unit (NOT MEASURED)","qty":"56 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":326233.6,"hi":1494382.4},{"id":"HV-C1-18","layer":"BASE","desc":"Manual/fire dampers, diffusers, grilles PLACEHOLDER per air unit (M-001 HVAC note 5)","qty":"56 UNIT","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":128368.8,"hi":405986.56},{"id":"HV-C1-21","layer":"ALLOWANCE","desc":"Duct + pipe insulation PLACEHOLDER per air/hydronic item","qty":"83 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":124500.0,"hi":415000.0}],"PIPE":[{"id":"HV-A-14","layer":"BASE","desc":"CHW/HHW piping + valves PLACEHOLDER: 10 hydronic items x 60-150 LF (NOT MEASURED)","qty":"10 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":87170.4,"hi":542538.0},{"id":"HV-A-15","layer":"BASE","desc":"Condensate/refrigerant piping to FCUs PLACEHOLDER (5 FCU x 50-120 LF)","qty":"5 FCU","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":21714.0,"hi":120676.8},{"id":"HV-B-14","layer":"BASE","desc":"CHW/HHW piping + valves PLACEHOLDER: 11 hydronic items x 60-150 LF (NOT MEASURED)","qty":"11 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":95887.44,"hi":596791.8},{"id":"HV-B-15","layer":"BASE","desc":"Condensate/refrigerant piping to FCUs PLACEHOLDER (7 FCU x 50-120 LF)","qty":"7 FCU","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":30399.6,"hi":168947.52},{"id":"HV-C2-16","layer":"BASE","desc":"CHW/HHW piping + valves PLACEHOLDER: 13 hydronic items x 60-150 LF (NOT MEASURED)","qty":"13 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":113321.52,"hi":705299.4},{"id":"HV-C2-17","layer":"BASE","desc":"Condensate/refrigerant piping to FCUs PLACEHOLDER (8 FCU x 50-120 LF)","qty":"8 FCU","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":34742.4,"hi":193082.88},{"id":"HV-C1-19","layer":"BASE","desc":"CHW/HHW piping + valves PLACEHOLDER: 27 hydronic items x 60-150 LF (NOT MEASURED)","qty":"27 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":235360.08,"hi":1464852.6},{"id":"HV-C1-20","layer":"BASE","desc":"Condensate/refrigerant piping to FCUs PLACEHOLDER (17 FCU x 50-120 LF)","qty":"17 FCU","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":73827.6,"hi":410301.12}],"GEN":[{"id":"HV-A-17","layer":"ALLOWANCE","desc":"Supplementary steel/supports (HVAC note 8/9)","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":50564.0,"hi":192183.0},{"id":"HV-A-18","layer":"ALLOWANCE","desc":"HVAC controls/BMS PLACEHOLDER per scheduled item (35)","qty":"35 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":210000.0,"hi":525000.0},{"id":"HV-A-19","layer":"ALLOWANCE","desc":"TAB + start-up/commissioning support per scheduled item (35)","qty":"35 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":28000.0,"hi":70000.0},{"id":"HV-B-17","layer":"ALLOWANCE","desc":"Supplementary steel/supports (HVAC note 8/9)","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":50564.0,"hi":192183.0},{"id":"HV-B-18","layer":"ALLOWANCE","desc":"HVAC controls/BMS PLACEHOLDER per scheduled item (40)","qty":"40 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":240000.0,"hi":600000.0},{"id":"HV-B-19","layer":"ALLOWANCE","desc":"TAB + start-up/commissioning support per scheduled item (40)","qty":"40 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":32000.0,"hi":80000.0},{"id":"HV-C2-19","layer":"ALLOWANCE","desc":"Supplementary steel/supports (HVAC note 8/9)","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":50564.0,"hi":192183.0},{"id":"HV-C2-20","layer":"ALLOWANCE","desc":"HVAC controls/BMS PLACEHOLDER per scheduled item (33)","qty":"33 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":198000.0,"hi":495000.0},{"id":"HV-C2-21","layer":"ALLOWANCE","desc":"TAB + start-up/commissioning support per scheduled item (33)","qty":"33 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":26400.0,"hi":66000.0},{"id":"HV-C1-22","layer":"ALLOWANCE","desc":"Supplementary steel/supports (HVAC note 8/9)","qty":"1 LS","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":50564.0,"hi":192183.0},{"id":"HV-C1-23","layer":"ALLOWANCE","desc":"HVAC controls/BMS PLACEHOLDER per scheduled item (88)","qty":"88 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":528000.0,"hi":1320000.0},{"id":"HV-C1-24","layer":"ALLOWANCE","desc":"TAB + start-up/commissioning support per scheduled item (88)","qty":"88 ITEM","ev":"ASSUMED placeholder qty (NOT MEASURED)","lo":70400.0,"hi":176000.0}],"BC":[{"id":"HV-C2-03","layer":"BASE","desc":"Blower coil CHW/HHW (BC)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":93205.0,"hi":248122.0},{"id":"HV-C1-04","layer":"BASE","desc":"Blower coil CHW/HHW (BC)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":93205.0,"hi":248122.0}],"DOAS":[{"id":"HV-C2-04","layer":"BASE","desc":"DOAS unit (DOAS)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":97923.0,"hi":216873.2},{"id":"HV-C1-05","layer":"BASE","desc":"DOAS unit (DOAS)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":97923.0,"hi":216873.2}],"EF":[{"id":"HV-C2-07","layer":"BASE","desc":"Exhaust fan (EF)","qty":"3 EA","ev":"OBSERVED count (schedule)","lo":11461.5,"hi":72654.9},{"id":"HV-C1-09","layer":"BASE","desc":"Exhaust fan (EF)","qty":"6 EA","ev":"OBSERVED count (schedule)","lo":22923.0,"hi":145309.8}],"SF":[{"id":"HV-C2-08","layer":"BASE","desc":"Supply fan (SF)","qty":"1 EA","ev":"OBSERVED count (schedule)","lo":3820.5,"hi":24218.3},{"id":"HV-C1-10","layer":"BASE","desc":"Supply fan (SF)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":7641.0,"hi":48436.6}],"FP":[{"id":"HV-C2-13","layer":"BASE","desc":"Freeze-protection pump (FP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":14548.48,"hi":39690.24},{"id":"HV-C1-15","layer":"BASE","desc":"Freeze-protection pump (FP)","qty":"2 EA","ev":"OBSERVED count (schedule)","lo":14548.48,"hi":39690.24}],"AC":[{"id":"HV-C1-03","layer":"BASE","desc":"Air conditioner unit CHW (CRAH) (AC)","qty":"7 EA","ev":"OBSERVED count (schedule)","lo":354799.2,"hi":749789.6}],"ATT-GEN":[{"id":"HV-C1-16","layer":"BASE","desc":"Generator sound attenuator (ATT)","qty":"4 EA","ev":"OBSERVED count (schedule)","lo":70564.0,"hi":262497.6}]}};
+const NAMES = {
+ TVF:'Track ventilation fan (reversible axial, NFPA 130)', ATT:'Track-vent sound attenuator', MD:'Motorized damper 180×180 (316 SS, UL555S)',
+ H:'Diesel exhaust hood (14,000 CFM)', FD:'Finger ducts (2,974.16 LF)', OPEN:'Finger-duct ceiling openings 36×64', PLENUM:'Plenums & shafts (NW / central / NE / SE)',
+ LOUVER:'Track-vent louvers', SCADA:'Track-vent SCADA (M-650..M-653)', CH:'Air-source heat pump / chiller (CHW + HHW)', BT:'Buffer tank',
+ CHWP:'Chilled water pump', HHWP:'Heating hot water pump', FP:'Freeze-protection pump (DOAS coils)', FCU:'Fan coil unit (ducted)', CRU:'Computer room unit (CHW)',
+ AC:'Air conditioner CHW (CRAH)', BC:'Blower coil CHW/HHW', DOAS:'Dedicated outdoor air unit', ERV:'Energy recovery ventilator', SF:'Supply fan', EF:'Exhaust fan',
+ BEF:'Backup exhaust fan', PEF:'FM-200 purge exhaust fan', UH:'Electric unit heater', EC:'Duct electric heating coil', 'ATT-GEN':'Generator sound attenuator',
+ FO:'Fuel oil: tank FOT C1-1 + pumps FOP C1-1A/B', PIPE:'CHW/HHW piping, valves, condensate/refrigerant (placeholders)', DUCT:'HVAC ductwork, dampers, grilles, insulation (placeholders)'
+};
+const TVF_TAGS = {
+ NW:[['NW-1','NW plant · NW plenum · 330,000 CFM @ 3.8 in · 303 BHP'],['NW-2','NW plant · NW plenum · 330,000 CFM @ 3.8 in · 303 BHP']],
+ LP:[['NE-1','NE low-pressure plant · central plenum · 330,000 CFM @ 4.1 in · 326 BHP'],['NE-2','same as NE-1'],['NE-3','same as NE-1']],
+ HP:[['NE-4','NE high-pressure plant · finger ducts · 330,000 CFM @ 4.8 in · 354 BHP'],['NE-5','same as NE-4']]
+};
+/* gaps: from /workspace/wry/gap-review.md (ranked list + system trace) */
+const GAPS = [
+ {id:'G-VFD',k:'ABSENT',t:'TVF VFDs/starters + power, MD actuators on emergency power',d:'M-051 schedule: starter = VFD, 460 V, 7 × 450 HP. About 35 MD actuators (INFERRED) on emergency power, plus winding heaters and vibration monitoring. The report has RFI #9 only, with no price.',ev:'M-051 notes 3, 5; gap review #1'},
+ {id:'G-PLEN',k:'TBD $0',t:'Plenums & shafts carried at $0 (TBD-07)',d:'NW 330k, central 660k, NE finger 130k and SE finger 200k CFM shafts (M-350). The same gap covers the embedded channel at MD openings, the sliding balancing plates and the 3-hour fan-plant enclosures.',ev:'M-350; TV notes 8/10/11/12; gap review #2'},
+ {id:'G-VRF',k:'ABSENT',t:'VRF outdoor side for 20 PEFY fan coils (A, B, C2)',d:'The FCUs in A, B and C2 carry PEFY-P..NMHU (VRF/DX indoor) models, but no condensing units or BC controllers are scheduled. Refrigerant piping exists only as a 50–120 LF/FCU placeholder. RFI #10 carries no price.',ev:'M-003/004/005; gap review #3'},
+ {id:'G-ANC',k:'ABSENT',t:'Hydronic ancillaries: air separators, expansion tanks, chem pot feeders, glycol feed + 30% fill, make-up',d:'Drawn on every plant diagram (M-306..M-313) and not priced as named items.',ev:'M-306..M-313; gap review #4'},
+ {id:'G-PIPE',k:'RFI',t:'C1 CHW pipe size: M-309 shows 3 in vs 313 GPM per chiller',d:'Toggle "3 in (M-309)" in the Hydronics panel to see the pump starve on the system curve. The count-based piping placeholder cannot be trusted until this is resolved.',ev:'M-309, CH C1-1A/B; RFI #12'},
+ {id:'G-CAIR',k:'ABSENT',t:'Indoor ASHP condenser-air path (C1/C2) + refrigerant monitoring',d:'Condenser air enters through a louvered wall and discharges through a shared plenum (M-308/309/313). The refrigerant monitoring and alarm system (M-604 notes 4–5) has no line.',ev:'gap review #5'},
+ {id:'G-GEN',k:'ABSENT',t:'Generator flues 3×20 in, exhaust plenums, 216×480 OA intake plenum',d:'No line. Fuel oil is one SCOPE-TBD LS, and the tank size conflicts: 10,000 gal on M-007 vs 8,000 gal on M-305.',ev:'M-704, M-103B, M-305; gap review #6'},
+ {id:'G-LOUV',k:'ABSENT',t:'HVAC louvers (ERV/DOAS/EF/SF OA and EA); NW track-vent louver area not stated',d:'HVAC louvers have no line. Track-vent louvers are SCOPE-TBD and cover NE only (TBD-03).',ev:'M-300..M-304, M-700..M-703; gap review #7'},
+ {id:'G-COND',k:'ABSENT',t:'Condensate for 19 CRU + 7 AC + BC/DOAS',d:'Only the FCUs are covered (HV-x-15/17/20).',ev:'M-310 note 3; gap review #9'},
+ {id:'G-N1',k:'RFI',t:'TVF N+1: note 4 says N+1, but the schedule marks all 7 DUTY',d:'Per-riser flows (NW 330k, central 660k, finger 330k) imply 4 duty + 3 standby. Use "Fans running" to compare.',ev:'M-051 note 4; RFI #13'},
+ {id:'G-SCADA',k:'TBD',t:'Track-vent SCADA is a $1.5M–$4.0M LS with the I/O list not counted',d:'M-652 carries a countable I/O list. Hood thermocouples, the fire-alarm relay and existing ERY SCADA integration are not itemised.',ev:'TBD-05; gap review #10'},
+ {id:'G-RR',k:'ABSENT',t:'LIRR/Amtrak flagging, outages, force account, premium time',d:'Listed as a top risk only. Not shown in 3D.',ev:'gap review #8'}
+];
+const ASSUMED = [
+ 'TVF design points are OBSERVED (M-051): 330,000 CFM each; NW 3.8 in/303 BHP, NE-LP 4.1 in/326 BHP, NE-HP 4.8 in/354 BHP. Fan shutoff pressure = 1.45 × design SP (ASSUMED).',
+ 'TV system curve split: 30% of design SP in each fan train (ATT, TVF, ATT, MD) and 70% in the common plenum/shaft/finger path (ASSUMED). Fan η is derived from the schedule.',
+ 'Duty/standby is 4 + 3 (NW 1+1, NE-LP 2+1, NE-HP 1+1), INFERRED from per-riser flows in the gap review. The schedule lists all 7 as DUTY.',
+ 'Reverse (supply) operation delivers about 90% of forward flow (ASSUMED). TVF speed 885 rpm at 100% (ASSUMED).',
+ 'Idling locomotive sensible heat is 200 kW each, and hood capture efficiency is 70% (ASSUMED).',
+ 'Fire: NFPA 92 axisymmetric plume, convective fraction 0.7, plume height 5 m, local extraction = 50% of the serving system (ASSUMED). The HRR slider is user-set; no design fire is given in the report.',
+ 'C1 CHW: CHWP C1-1A 209 GPM @ 39 ft (OBSERVED). 45/60 °F (OBSERVED). Head split 45% mains / 25% branch / 30% coils+valves (ASSUMED). Pump shutoff = 1.3 × design head (ASSUMED).',
+ 'C1 HHW: HHWP C1-2A 216 GPM @ 40 ft (OBSERVED). 130/110 °F (schedule read, ASSUMED). ASHP heating capacity derates linearly to 70% at 5 °F (ASSUMED).',
+ 'Cooling load = 35% base (CRU/AC data and electrical rooms) rising to 100% at 95 °F OA. Heating load = 0 at 60 °F rising to 100% at 13 °F (ASSUMED).',
+ 'ERV airflow from schedule: A 2,400 + B 1,800 CFM. DOAS C2 2,000 + C1 3,500 CFM (OBSERVED). Wheel/core sensible effectiveness 0.70, room 72 °F, EC tops supply up to 60 °F (ASSUMED).',
+ 'All layout, lengths, elevations and pipe/duct routing are ILLUSTRATIVE. Finger-duct counts (8 NE runs, 18 SE runs, 78 + 99 openings) and hood count (40) follow the take-off.'
+];
+/* ================= PHYSICS ================= */
+const S = { mode:'normal', oat:78, tvSpeed:.6, nAll:false, idle:4, hrr:20, zone:'C', chwS:.8, hhwS:.8, auto:true, pipe:6, oaS:1, purge:0, chart:'HP', t:0 };
+const TVSYS = {
+ NW:{name:'NW plant (NW plenum)', fans:['NW-1','NW-2'], duty:1, Pd:3.8, BHPd:303},
+ LP:{name:'NE low-pressure plant (central plenum)', fans:['NE-1','NE-2','NE-3'], duty:2, Pd:4.1, BHPd:326},
+ HP:{name:'NE high-pressure plant (finger ducts)', fans:['NE-4','NE-5'], duty:1, Pd:4.8, BHPd:354}
+};
+const QD = 330000, RPMD = 885;
+for (const k in TVSYS) { const s = TVSYS[k]; s.P0 = 1.45*s.Pd; s.a = (s.P0 - s.Pd)/(QD*QD); s.Kt = .3*s.Pd/(QD*QD); s.Kc = .7*s.Pd/Math.pow(s.duty*QD,2); s.eta = QD*s.Pd/(6356*s.BHPd); s.out = {}; }
+function tvSolve(sys, n, sp, rev) {
+ if (n <= 0 || sp <= 0.001) return {q:0, Q:0, dp:0, kw:0, bhp:0, n, s:sp};
+ const P0 = sys.P0 * (rev ? 0.81 : 1);
+ const q = sp*Math.sqrt(P0/(sys.a + sys.Kt + sys.Kc*n*n));
+ const dp = (sys.Kt + sys.Kc*n*n)*q*q;
+ const bhp = q*dp/(6356*sys.eta);
+ return {q, Q:n*q, dp, bhp, kw:n*bhp*.746/.95, n, s:sp};
+}
+const HY = {
+ CHW:{Qd:209, Hd:39, H0:39*1.3, d6:6.065, d3:3.068, Ts:45, dTd:15, tons:131},
+ HHW:{Qd:216, Hd:40, H0:40*1.3, Ts:130, dTd:20}
+};
+(function(){ const c = HY.CHW; const u = c.Hd/(c.Qd*c.Qd); c.b = (c.H0-c.Hd)/(c.Qd*c.Qd); c.Km = .45*u; c.Kb6 = .25*u; c.Kc = .30*u; c.Kb3 = c.Kb6*Math.pow(c.d6/c.d3,5);
+ const h = HY.HHW; const v = h.Hd/(h.Qd*h.Qd); h.b = (h.H0-h.Hd)/(h.Qd*h.Qd); h.K = v; })();
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const lerp = (a,b,t) => a + (b-a)*t;
+const R = {};  // results
+function physics() {
+ const oat = S.oat, mode = S.mode;
+ // ---- track ventilation
+ const rev = mode === 'rev';
+ const on = mode !== 'off';
+ const sp = mode === 'emerg' ? 1 : (on ? S.tvSpeed : 0);
+ let Qtot = 0, kwTot = 0;
+ for (const k in TVSYS) {
+  const sys = TVSYS[k]; const n = !on ? 0 : (S.nAll ? sys.fans.length : sys.duty);
+  sys.out = tvSolve(sys, n, sp, rev); Qtot += sys.out.Q; kwTot += sys.out.kw;
+ }
+ R.tvQ = Qtot; R.tvKW = kwTot; R.tvSp = sp; R.rev = rev;
+ const nIdle = mode === 'off' ? S.idle : S.idle;
+ const heatKW = nIdle*200, cap = .7;
+ const hoodQ = TVSYS.NW.out.Q + TVSYS.LP.out.Q;
+ R.yardDT = Qtot > 1000 ? (1-cap)*heatKW*3412/(1.08*Qtot) : (nIdle ? 99 : 0);
+ R.hoodDT = hoodQ > 1000 ? cap*heatKW*3412/(1.08*hoodQ) : 0;
+ R.reqCFM = (1-cap)*heatKW*3412/(1.08*10);
+ R.openV = TVSYS.HP.out.Q/(177*16);   // fpm at 36x64 openings
+ R.hoodEach = 14000*(TVSYS.NW.out.Q + TVSYS.LP.out.Q)/(QD*3);
+ // ---- fire / plume (NFPA 92 axisymmetric)
+ const Qc = .7*S.hrr*1000, z = 5;
+ const m = .071*Math.cbrt(Qc)*Math.pow(z,5/3) + .0018*Qc; // kg/s
+ const Ta = (oat-32)*5/9 + 273.15; const Ts = Ta + Qc/(m*1.0);
+ const rho = 353/Ts; const V = m/rho*2118.88; // CFM
+ R.plumeM = m; R.plumeCFM = V; R.smokeT = (Ts-273.15)*9/5+32;
+ const zs = S.zone === 'C' ? 'LP' : (S.zone === 'NW' ? 'NW' : 'HP');
+ R.fireSys = zs; R.localQ = .5*TVSYS[zs].out.Q*(rev ? 0 : 1);
+ R.smokeRatio = R.localQ/V; R.escape = mode === 'emerg' ? clamp(1 - R.smokeRatio, 0, .95) : 0;
+ // ---- hydronics (Bldg C1)
+ const fc = clamp(.35 + .65*(oat-55)/40, .35, 1);
+ const fh = clamp((60-oat)/(60-13), 0, 1);
+ const c = HY.CHW, Kb = S.pipe === 3 ? c.Kb3 : c.Kb6, Kc = c.Km + Kb + c.Kc;
+ c.K = Kc;
+ const loadT = c.tons*fc; const gReq = 24*loadT/c.dTd;
+ const qmax1 = Math.sqrt(c.H0/(c.b + Kc));
+ if (S.auto) S.chwS = clamp(gReq/qmax1, .25, 1);
+ const q = S.chwS*qmax1; const H = Kc*q*q;
+ const served = Math.min(loadT, q*22/24);
+ const dT = q > .5 ? 24*served/q : 0;
+ const d = S.pipe === 3 ? c.d3 : c.d6;
+ R.chw = {load:loadT, gReq, q, H, served, dT, Ts:c.Ts, Tr:c.Ts + dT, v:.4085*q/(d*d), kw:q*H/(3960*.70)/.92*.746, met: loadT > 0 ? served/loadT : 1, s:S.chwS};
+ const h = HY.HHW; const capH = h.Qd*500*h.dTd/1000*clamp(.7 + .3*(oat-5)/42, .7, 1); // MBH per loop
+ const loadH = h.Qd*500*h.dTd/1000*fh; const hReq = loadH*1000/(500*h.dTd);
+ const hq1 = Math.sqrt(h.H0/(h.b + h.K));
+ if (S.auto) S.hhwS = loadH > 1 ? clamp(hReq/hq1, .25, 1) : 0;
+ const hq = S.hhwS*hq1; const hH = h.K*hq*hq;
+ const servedH = Math.min(loadH, capH, hq*500*30/1000);
+ const hdT = hq > .5 ? servedH*1000/(500*hq) : 0;
+ R.hhw = {load:loadH, cap:capH, q:hq, H:hH, served:servedH, dT:hdT, Ts:h.Ts, Tr:h.Ts - hdT, kw:hq*hH/(3960*.70)/.92*.746, met: loadH > 1 ? servedH/loadH : 1, s:S.hhwS};
+ const kwpt = clamp(.75 + .45*(oat-55)/40, .65, 1.3); const cop = clamp(1.8 + (oat-5)*.04, 1.8, 3.8);
+ R.ashp = {kwC: served*2*kwpt, kwH: servedH*2/3.412/cop, cop, kwpt, mode: (served > 5 && servedH > 20) ? 'Simultaneous' : servedH > 20 ? 'Heating' : 'Cooling'};
+ R.fp = oat < 35;
+ // ---- OA
+ const erv = 4200*S.oaS, doas = 5500*S.oaS;
+ const Tw = oat + .7*(72-oat);
+ R.oa = {erv, doas, Tw, rec: 1.08*erv*.7*Math.abs(72-oat)/1000, ec: 1.08*erv*Math.max(0, 60-Tw)/3412, fankW: 11*.15*Math.pow(S.oaS,3) + 2*2.2*Math.pow(S.oaS,3)};
+}
+/* ================= RENDERER / SCENE ================= */
+const IS_MOBILE = matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1024px)').matches;
+const QP = new URLSearchParams(location.search);
+const SHOT = QP.get('shot');
+const COL = { tv:0x58C4DD, chw:0x4f8dfd, hhw:0xFC6255, air:0x83C167, ex:0xB08BDC, gap:0xFFB000, tbd:0xB48ad0, struct:0x5b6b80, smoke:0xd9a066, white:0xffffff, gold:0xF0AC5F };
+let renderer, scene, camera, controls, composer, bloom;
+const canvas = document.getElementById('c');
+try {
+ renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__PDB });
+} catch (e) { document.getElementById('err').style.display = 'block'; document.getElementById('err').textContent = 'WebGL is not available: ' + e.message; throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.75 : 2));
+renderer.setClearColor(0x0b0f14, 1);
+scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0b0f14, 0.0026);
+camera = new THREE.PerspectiveCamera(42, 1, 0.5, 900);
+camera.position.set(-95, 80, 105);
+controls = new THREE.OrbitControls(camera, canvas);
+controls.target.set(0, 3, 12); controls.enableDamping = true; controls.dampingFactor = .08;
+controls.maxPolarAngle = Math.PI*.495; controls.minDistance = 8; controls.maxDistance = 320;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+scene.add(new THREE.HemisphereLight(0x9fb6d6, 0x0a0c10, .55));
+const dl = new THREE.DirectionalLight(0xffffff, .65); dl.position.set(-60, 120, 40); scene.add(dl);
+try {
+ composer = new THREE.EffectComposer(renderer);
+ composer.addPass(new THREE.RenderPass(scene, camera));
+ bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), .85, .55, .18);
+ composer.addPass(bloom);
+} catch (e) { composer = null; }
+let bloomOn = !IS_MOBILE && QP.get('bloom') !== '0';
+document.getElementById('bloomChk').checked = bloomOn;
+
+const L = {}; ['struct','tv','chw','hhw','air','gen','labels','gaps','fx'].forEach(k => { L[k] = new THREE.Group(); L[k].name = k; scene.add(L[k]); });
+const REVEAL = { struct:[], tv:[], chw:[], hhw:[], air:[], gen:[], gaps:[] };
+const RP = { struct:1, tv:1, chw:1, hhw:1, air:1, gen:1, gaps:1 };   // reveal progress
+const PICK = [];
+const FANS = [];
+const LABELS = [];
+const GHOSTS = [];
+const GAPPOS = {};
+let CUR_LAYER = 'struct';
+
+/* ---------- helpers ---------- */
+const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
+const matCache = {};
+function edgeMat(color, op = .95) { const k = 'e'+color+op; return matCache[k] || (matCache[k] = new THREE.LineBasicMaterial({ color, transparent:true, opacity:op })); }
+function fillMat(color, op = .18) { const k = 'f'+color+op; return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color:0x111a25, emissive:color, emissiveIntensity:.12, metalness:.35, roughness:.6, transparent:true, opacity:op, depthWrite: op > .5 })); }
+function solidMat(color, emi = .08) { const k = 's'+color+emi; return matCache[k] || (matCache[k] = new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:emi, metalness:.3, roughness:.55 })); }
+function dashMat(color) { return new THREE.LineDashedMaterial({ color, dashSize:.55, gapSize:.35, transparent:true, opacity:.95 }); }
+function boxAt(w,h,d,x,y,z,color,layer,opts={}) {
+ const g = new THREE.BoxGeometry(w,h,d);
+ const m = new THREE.Mesh(g, opts.solid ? solidMat(opts.solid, opts.emi ?? .06) : fillMat(color, opts.op ?? .55));
+ m.position.set(x,y,z);
+ const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat(color, opts.eop ?? .95)); m.add(e);
+ (opts.parent || L[layer]).add(m);
+ if (opts.pick) { m.userData.pick = opts.pick; PICK.push(m); }
+ if (opts.reveal !== false && REVEAL[layer]) REVEAL[layer].push({ type:'pop', obj:m, d: opts.delay ?? Math.random()*.5, s0: m.scale.clone() });
+ return m;
+}
+function ghostBox(w,h,d,x,y,z,gapId,color = COL.gap, layer = 'gaps') {
+ const g = new THREE.BoxGeometry(w,h,d);
+ const fill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.07, depthWrite:false }));
+ fill.position.set(x,y,z);
+ const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), dashMat(color)); e.computeLineDistances(); fill.add(e);
+ L[layer].add(fill);
+ fill.userData.pick = { gap: gapId }; PICK.push(fill);
+ GHOSTS.push({ obj: fill, edge: e, gap: gapId, big: w*d > 60 || w*h > 60 });
+ if (!GAPPOS[gapId]) GAPPOS[gapId] = V3(x,y,z);
+ REVEAL[layer] && REVEAL[layer].push({ type:'pop', obj:fill, d:Math.random()*.5, s0: fill.scale.clone() });
+ return fill;
+}
+function dashLine(pts, color, layer, gapId) {
+ const g = new THREE.BufferGeometry().setFromPoints(pts);
+ const l = new THREE.Line(g, dashMat(color)); l.computeLineDistances(); L[layer].add(l);
+ if (gapId) GHOSTS.push({ obj:l, edge:l, gap:gapId });
+ return l;
+}
+/* path with filleted corners, arc-length sampled */
+class FPath {
+ constructor(pts, opts = {}) {
+  this.pts = pts; const r = opts.fillet ?? .6;
+  const cp = new THREE.CurvePath();
+  let prev = pts[0].clone();
+  for (let i = 1; i < pts.length; i++) {
+   const a = pts[i-1], b = pts[i], c = pts[i+1];
+   if (!c) { cp.add(new THREE.LineCurve3(prev, b.clone())); break; }
+   const ab = b.clone().sub(a), bc = c.clone().sub(b);
+   const rr = Math.min(r, ab.length()*.45, bc.length()*.45);
+   const p1 = b.clone().sub(ab.normalize().multiplyScalar(rr)), p2 = b.clone().add(bc.normalize().multiplyScalar(rr));
+   if (p1.distanceTo(prev) > 1e-4) cp.add(new THREE.LineCurve3(prev, p1));
+   cp.add(new THREE.QuadraticBezierCurve3(p1, b.clone(), p2)); prev = p2;
+  }
+  this.curve = cp;
+  // sample with per-segment speed factors
+  const n = Math.max(8, Math.ceil(cp.getLength()/.3));
+  this.n = n; this.len = cp.getLength();
+  const sp = cp.getSpacedPoints(n);
+  this.arr = new Float32Array((n+1)*3);
+  sp.forEach((p,i) => { this.arr[i*3] = p.x; this.arr[i*3+1] = p.y; this.arr[i*3+2] = p.z; });
+  this.spd = new Float32Array(n+1).fill(1);
+  if (opts.speeds) {   // speeds per original vertex segment: map by nearest original segment
+   const segLen = []; let tot = 0; for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i-1]); segLen.push(l); tot += l; }
+   let acc = 0; const bounds = segLen.map(l => (acc += l)/tot);
+   for (let i = 0; i <= n; i++) { const u = i/n; let k = 0; while (k < bounds.length-1 && u > bounds[k]) k++; this.spd[i] = opts.speeds[k] ?? 1; }
+  }
+  this.meta = opts.meta || {};
+ }
+ at(u, out) { u = u < 0 ? 0 : u > 1 ? 1 : u; const f = u*this.n, i = Math.min(this.n-1, f|0), t = f - i, a = this.arr, j = i*3;
+  out[0] = a[j] + (a[j+3]-a[j])*t; out[1] = a[j+1] + (a[j+4]-a[j+1])*t; out[2] = a[j+2] + (a[j+5]-a[j+2])*t; return out; }
+ speedAt(u) { return this.spd[Math.min(this.n, Math.max(0, Math.round(u*this.n)))]; }
+}
+function tubeOn(path, r, color, layer, opts = {}) {
+ const segs = Math.min(400, Math.max(16, Math.ceil(path.len*2)));
+ const g = new THREE.TubeGeometry(path.curve, segs, r, opts.radial || 10, false);
+ const mat = opts.mat || new THREE.MeshStandardMaterial({ color:0x0e1620, emissive:color, emissiveIntensity:.22, metalness:.4, roughness:.45, transparent:true, opacity:opts.op ?? .5, depthWrite:false });
+ const m = new THREE.Mesh(g, mat); (opts.parent || L[layer]).add(m);
+ const lg = new THREE.BufferGeometry().setFromPoints(path.curve.getSpacedPoints(Math.max(16, Math.ceil(path.len*2))));
+ const lmat = opts.lmat || new THREE.LineBasicMaterial({ color, transparent:true, opacity:.9 });
+ const line = new THREE.Line(lg, lmat); (opts.parent || L[layer]).add(line);
+ if (REVEAL[layer]) { REVEAL[layer].push({ type:'draw', obj:m, count:g.index.count, d:opts.delay ?? 0 }); REVEAL[layer].push({ type:'draw', obj:line, count:lg.attributes.position.count, d:opts.delay ?? 0 }); }
+ if (opts.pick) { m.userData.pick = opts.pick; PICK.push(m); }
+ return { mesh:m, line, mat, lmat };
+}
+/* text sprite */
+function label(text, x,y,z, color = '#dfe7f1', size = 1.6, opts = {}) {
+ const c = document.createElement('canvas'); const ctx = c.getContext('2d');
+ const fs = 56; ctx.font = `${opts.bold ? 600 : 500} ${fs}px ${opts.serif ? 'Georgia,serif' : '-apple-system,Segoe UI,Arial,sans-serif'}`;
+ const lines = String(text).split('\n'); const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 36;
+ c.width = w; c.height = Math.ceil(fs*1.25*lines.length + 22);
+ ctx.font = `${opts.bold ? 600 : 500} ${fs}px ${opts.serif ? 'Georgia,serif' : '-apple-system,Segoe UI,Arial,sans-serif'}`;
+ ctx.fillStyle = 'rgba(8,12,18,.66)'; const rr = 18; ctx.beginPath(); ctx.moveTo(rr,0); ctx.arcTo(w,0,w,c.height,rr); ctx.arcTo(w,c.height,0,c.height,rr); ctx.arcTo(0,c.height,0,0,rr); ctx.arcTo(0,0,w,0,rr); ctx.fill();
+ ctx.strokeStyle = color; ctx.globalAlpha = .55; ctx.lineWidth = 3; if (opts.dash) ctx.setLineDash([14,9]); ctx.stroke(); ctx.globalAlpha = 1; ctx.setLineDash([]);
+ ctx.fillStyle = color; ctx.textBaseline = 'top'; lines.forEach((l,i) => ctx.fillText(l, 18, 11 + i*fs*1.25));
+ const tex = new THREE.CanvasTexture(c); tex.minFilter = THREE.LinearFilter; tex.anisotropy = 4;
+ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, transparent:true, depthTest:false, depthWrite:false }));
+ const h = size*lines.length; sp.scale.set(h*c.width/c.height, h, 1); sp.position.set(x,y,z); sp.renderOrder = 20;
+ sp.userData.layer = opts.layer || CUR_LAYER; sp.userData.base = sp.scale.clone();
+ L.labels.add(sp); LABELS.push(sp);
+ if (opts.pick) { sp.userData.pick = opts.pick; PICK.push(sp); }
+ return sp;
+}
+/* fan glyph: axis 'x' or 'y' */
+function fanGlyph(r, x,y,z, axis, color, layer, pick, speedFn, opts = {}) {
+ const g = new THREE.Group(); g.position.set(x,y,z);
+ const len = opts.len ?? r*1.4;
+ const hous = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 32, 1, true), new THREE.MeshStandardMaterial({ color:0x101820, emissive:color, emissiveIntensity:.18, metalness:.5, roughness:.4, transparent:true, opacity:.55, side:THREE.DoubleSide, depthWrite:false }));
+ g.add(hous);
+ const ringG = new THREE.TorusGeometry(r, r*.04, 6, 40);
+ const r1 = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color })); r1.rotation.x = Math.PI/2; r1.position.y = len/2; g.add(r1);
+ const r2 = r1.clone(); r2.position.y = -len/2; g.add(r2);
+ const rotor = new THREE.Group();
+ const bm = new THREE.MeshStandardMaterial({ color:0xc9d6e6, emissive:color, emissiveIntensity:.35, metalness:.6, roughness:.3, side:THREE.DoubleSide });
+ const nb = opts.blades ?? 7;
+ for (let i = 0; i < nb; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(r*.86, r*.04, r*.26), bm); b.position.x = r*.47; b.rotation.x = .45; const p = new THREE.Group(); p.add(b); p.rotation.y = i/nb*Math.PI*2; rotor.add(p); }
+ rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(r*.2, r*.2, r*.36, 16), solidMat(0x2a3648, .1)));
+ g.add(rotor);
+ if (axis === 'x') g.rotation.z = Math.PI/2; else if (axis === 'z') g.rotation.x = Math.PI/2;
+ L[layer].add(g);
+ hous.userData.pick = pick; PICK.push(hous);
+ FANS.push({ rotor, speedFn });
+ if (REVEAL[layer]) REVEAL[layer].push({ type:'pop', obj:g, d:opts.delay ?? Math.random()*.4, s0:g.scale.clone() });
+ return g;
+}
+function pumpGlyph(x,y,z, color, layer, pick, speedFn, opts = {}) {
+ const g = new THREE.Group(); g.position.set(x,y,z);
+ const vol = new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.55,28), fillMat(color, .75)); vol.rotation.x = Math.PI/2; g.add(vol);
+ vol.add(new THREE.LineSegments(new THREE.EdgesGeometry(vol.geometry, 30), edgeMat(color)));
+ const mot = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1.1,20), solidMat(0x2b3a4d, .05)); mot.position.y = 1.0; g.add(mot);
+ const imp = new THREE.Group(); imp.rotation.x = Math.PI/2; g.add(imp);
+ const im = new THREE.MeshBasicMaterial({ color });
+ for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.62,.06,.08), im); b.position.x = .3; const p = new THREE.Group(); p.rotation.y = i/5*Math.PI*2; p.add(b); p.position.y = .3; imp.add(p); }
+ L[layer].add(g);
+ vol.userData.pick = pick; PICK.push(vol); mot.userData.pick = pick; PICK.push(mot);
+ FANS.push({ rotor: imp, speedFn });
+ if (REVEAL[layer]) REVEAL[layer].push({ type:'pop', obj:g, d:opts.delay ?? .3, s0:g.scale.clone() });
+ return g;
+}
+/* ================= BUILD: STRUCTURE ================= */
+const TRACKS = [-27,-22,-17,-12,-7,-2,3,8,13];
+const DECK = { x0:-50, x1:50, z0:-31, z1:16, y:5.8 };
+(function buildStruct(){ CUR_LAYER = 'struct';
+ const grid = new THREE.GridHelper(260, 52, 0x1c2836, 0x131c27); grid.position.set(0, -.01, 15); L.struct.add(grid);
+ // deck (semi-transparent) + edge + grid lines
+ const dg = new THREE.BoxGeometry(DECK.x1-DECK.x0, .4, DECK.z1-DECK.z0);
+ const deck = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color:0x1a2533, emissive:0x0b1520, metalness:.2, roughness:.8, transparent:true, opacity:.16, depthWrite:false }));
+ deck.position.set((DECK.x0+DECK.x1)/2, DECK.y-.2, (DECK.z0+DECK.z1)/2); L.struct.add(deck);
+ deck.add(new THREE.LineSegments(new THREE.EdgesGeometry(dg), edgeMat(0x6d7f96, .55)));
+ const lp = [];
+ for (let x = DECK.x0; x <= DECK.x1; x += 10) lp.push(V3(x, DECK.y+.01, DECK.z0), V3(x, DECK.y+.01, DECK.z1));
+ for (let z = DECK.z0; z <= DECK.z1; z += 7.83) lp.push(V3(DECK.x0, DECK.y+.01, z), V3(DECK.x1, DECK.y+.01, z));
+ L.struct.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), edgeMat(0x34465c, .35)));
+ REVEAL.struct.push({ type:'pop', obj:deck, d:.2, s0:deck.scale.clone() });
+ // columns
+ const cg = new THREE.BoxGeometry(.5, DECK.y-.4, .5), cm = solidMat(0x2a3646, .02);
+ for (let x = -45; x <= 45; x += 15) for (const z of [-29.5, -14.5, .5, 15.5]) { const c = new THREE.Mesh(cg, cm); c.position.set(x, (DECK.y-.4)/2, z); L.struct.add(c); }
+ // rails
+ const rp = [];
+ for (const z of TRACKS) for (const o of [-.36,.36]) rp.push(V3(-58, .08, z+o), V3(58, .08, z+o));
+ L.struct.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rp), edgeMat(0x8a96a6, .7)));
+ const bp = new THREE.Mesh(new THREE.PlaneGeometry(116, 1.6), new THREE.MeshBasicMaterial({ color:0x18202a }));
+ for (const z of TRACKS) { const b = bp.clone(); b.rotation.x = -Math.PI/2; b.position.set(0, .02, z); L.struct.add(b); }
+ label('TRACK LEVEL · LIRR yard (9 tracks shown, illustrative)', -20, .6, 18.8, '#9fb0c4', 1.1);
+ label('DECK / PLATFORM over yard', -30, 7.0, -33, '#9fb0c4', 1.1);
+})();
+/* trains */
+const TRAINS = [ {z:-22,x0:-44,x1:-23}, {z:-12,x0:-10,x1:10}, {z:-2,x0:-44,x1:-30}, {z:8,x0:-3,x1:10}, {z:13,x0:-37,x1:-23}, {z:-17,x0:18,x1:40}, {z:-7,x0:20,x1:44} ];
+const LOCOS = [];
+(function buildTrains(){ CUR_LAYER = 'struct';
+ const carM = new THREE.MeshStandardMaterial({ color:0x3a4658, emissive:0x0d1622, metalness:.5, roughness:.45 });
+ const locoM = new THREE.MeshStandardMaterial({ color:0x50402c, emissive:0x1a1006, metalness:.4, roughness:.5 });
+ const winM = new THREE.MeshBasicMaterial({ color:0xffe3a8, transparent:true, opacity:.55 });
+ TRAINS.forEach((t, ti) => {
+  const len = t.x1 - t.x0; const nc = Math.max(2, Math.round(len/6.2)); const cl = (len + 1.4)/nc - .3;
+  for (let i = 0; i < nc; i++) {
+   const isL = ti < 5 && (i === 0 || i === nc-1);
+   const cx = t.x0 - .7 + cl/2 + i*(cl+.3);
+   const g = new THREE.BoxGeometry(cl, isL ? 2.9 : 2.7, 1.25);
+   const m = new THREE.Mesh(g, isL ? locoM : carM); m.position.set(cx, (isL ? 2.9 : 2.7)/2 + .25, t.z); L.struct.add(m);
+   m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat(isL ? 0xc99a5b : 0x7e90a8, .5)));
+   const w = new THREE.Mesh(new THREE.PlaneGeometry(cl*.86, .32), winM); w.position.set(0, .45, .63); m.add(w);
+   const w2 = w.clone(); w2.rotation.y = Math.PI; w2.position.z = -.63; m.add(w2);
+   if (isL) { const sx = i === 0 ? t.x0 : t.x1; const st = new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.4,10), new THREE.MeshBasicMaterial({ color:0x553311 })); st.position.set(sx - cx, 1.6, 0); m.add(st); LOCOS.push({ x:sx, z:t.z, stack:st, m }); }
+  }
+ });
+ label('Diesel trains idling under hoods', -34, 3.4, -24.6, '#c99a5b', 1.0);
+})();
+
+/* ================= BUILD: TRACK VENTILATION ================= */
+const TV = { inlets:{NW:[],C:[],E:[]}, trains:{}, paths:[], hoodPaths:[], openings:[] };
+const Y_DUCT = 5.15, Y_PL = 7.4;
+// fan trains: key -> {sys, z, x0, dir}
+const TRAIN_DEF = [
+ {tag:'NW-1', sys:'NW', z:-5, x0:-55, dir:-1, standby:false}, {tag:'NW-2', sys:'NW', z:1, x0:-55, dir:-1, standby:true},
+ {tag:'NE-1', sys:'LP', z:-4, x0:55, dir:1, standby:false}, {tag:'NE-2', sys:'LP', z:3, x0:55, dir:1, standby:false}, {tag:'NE-3', sys:'LP', z:10, x0:55, dir:1, standby:true},
+ {tag:'NE-4', sys:'HP', z:-24, x0:55, dir:1, standby:false}, {tag:'NE-5', sys:'HP', z:-17, x0:55, dir:1, standby:true}
+];
+function fanRunning(tdef) { if (S.mode === 'off') return false; return S.nAll || !tdef.standby; }
+function fanFrac(tdef) { if (!fanRunning(tdef)) return 0; const o = TVSYS[tdef.sys].out; return o.q/QD; }
+const tvAirMat = { tube:null };
+(function buildTV(){ CUR_LAYER = 'tv';
+ const c = COL.tv;
+ // plenums
+ const plNW = boxAt(28, .8, 44, -34, 5.0, -7, c, 'tv', { op:.13, eop:.55, pick:{key:'PLENUM'}, delay:.0 });
+ const plC  = boxAt(26, .8, 44, -1, 5.0, -7, c, 'tv', { op:.13, eop:.55, pick:{key:'PLENUM'}, delay:.05 });
+ label('NW PLENUM → NW-1/NW-2 · 330k CFM', -34, 8.4, -30.5, '#58C4DD', 1.15, { pick:{key:'PLENUM'} });
+ label('CENTRAL PLENUM → NE-1..3 · 660k CFM', -1, 8.4, -30.5, '#58C4DD', 1.15, { pick:{key:'PLENUM'} });
+ // hoods (40) instanced
+ const hg = new THREE.CylinderGeometry(.38, .95, .7, 4, 1, true); hg.rotateY(Math.PI/4);
+ const hm = new THREE.MeshStandardMaterial({ color:0x55636f, emissive:c, emissiveIntensity:.1, metalness:.5, roughness:.5, side:THREE.DoubleSide });
+ const hoods = new THREE.InstancedMesh(hg, hm, 40); let hi = 0; const mtx = new THREE.Matrix4();
+ const hoodX = { NW:[-44,-37,-30,-23], C:[-10,-3,4,10] };
+ const hoodZ = [-22,-12,-2,8,13];
+ for (const zone of ['NW','C']) for (const hx of hoodX[zone]) for (const hz of hoodZ) {
+  mtx.compose(V3(hx, 4.25, hz), new THREE.Quaternion(), V3(1, 1, 1.6)); hoods.setMatrixAt(hi++, mtx);
+  TV.inlets[zone].push(V3(hx, 4.0, hz));
+ }
+ L.tv.add(hoods); hoods.userData.pick = { key:'H' }; PICK.push(hoods);
+ REVEAL.tv.push({ type:'pop', obj:hoods, d:.15, s0:hoods.scale.clone() });
+ label('40 diesel exhaust hoods · 14,000 CFM ea', 3, 3.3, 17.2, '#58C4DD', 1.0, { pick:{key:'H'} });
+ // fingers
+ const fm = fillMat(c, .22);
+ const NEF = [], SEF = [];
+ for (let i = 0; i < 8; i++) NEF.push({ x: 19 + i*1.8, z0:-29, z1:-15, hz:-29.6, n: i < 6 ? 10 : 9, grp:'NE' });
+ for (let i = 0; i < 18; i++) SEF.push({ x: 16 + i*1.85, z0:-9, z1:1, hz:-9.6, n: i % 2 ? 5 : 6, grp:'SE' });
+ const fingers = NEF.concat(SEF);
+ const og = new THREE.PlaneGeometry(.36, .64); og.rotateX(Math.PI/2);
+ const om = new THREE.MeshBasicMaterial({ color:0x9ff0ff, transparent:true, opacity:.85, side:THREE.DoubleSide });
+ const opens = new THREE.InstancedMesh(og, om, 177); let oi = 0;
+ fingers.forEach((f, k) => {
+  const len = f.z1 - f.z0; const g = new THREE.BoxGeometry(.42, .5, len);
+  const m = new THREE.Mesh(g, fm); m.position.set(f.x, Y_DUCT, (f.z0+f.z1)/2); L.tv.add(m);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat(c, .8)));
+  m.userData.pick = { key:'FD', grp:f.grp }; PICK.push(m);
+  REVEAL.tv.push({ type:'pop', obj:m, d:.1 + k*.012, s0:m.scale.clone() });
+  for (let j = 0; j < f.n; j++) {
+   const z = f.z0 + .6 + (len-1.2)*(j + .5)/f.n;
+   mtx.compose(V3(f.x, Y_DUCT - .27, z), new THREE.Quaternion(), V3(1,1,1)); opens.setMatrixAt(oi++, mtx);
+   TV.openings.push({ x:f.x, z, f, grp:f.grp });
+   TV.inlets.E.push(V3(f.x, Y_DUCT - .3, z));
+  }
+ });
+ L.tv.add(opens); opens.userData.pick = { key:'OPEN' }; PICK.push(opens);
+ REVEAL.tv.push({ type:'pop', obj:opens, d:.3, s0:opens.scale.clone() });
+ label('NE FINGER DUCTS · 8 runs · 1,125 LF · 78 openings × 1,670 CFM', 25, 8.0, -36.0, '#58C4DD', 1.05, { pick:{key:'FD'} });
+ label('SE FINGER DUCTS · 18 runs · 1,849 LF · 99 openings × 2,020 CFM', 31, 8.0, 3.8, '#58C4DD', 1.05, { pick:{key:'FD'} });
+ // headers / collector / shafts / trunk (tubes)
+ const hdrNE = new FPath([V3(18.4, Y_DUCT, -29.6), V3(50, Y_DUCT, -29.6), V3(50, Y_DUCT, -9.6)], { fillet:.8 });
+ const hdrSE = new FPath([V3(15.4, Y_DUCT, -9.6), V3(50, Y_DUCT, -9.6)]);
+ const shHP = new FPath([V3(50, Y_DUCT, -20), V3(50, Y_PL, -20), V3(52.2, Y_PL, -20)]);
+ const shC = new FPath([V3(11.8, 5.0, 6), V3(12.8, 5.0, 6), V3(12.8, Y_PL, 6), V3(52.2, Y_PL, 6)], { fillet:1 });
+ const shNW = new FPath([V3(-48.2, 5.0, -2), V3(-49.6, 5.0, -2), V3(-49.6, Y_PL, -2), V3(-52.2, Y_PL, -2)], { fillet:1 });
+ tubeOn(hdrNE, .34, c, 'tv', { delay:.25, pick:{key:'FD'} }); tubeOn(hdrSE, .34, c, 'tv', { delay:.25, pick:{key:'FD'} });
+ tubeOn(shHP, .6, c, 'tv', { delay:.35, pick:{key:'PLENUM'} }); tubeOn(shC, .75, c, 'tv', { delay:.35, pick:{key:'PLENUM'} }); tubeOn(shNW, .7, c, 'tv', { delay:.35, pick:{key:'PLENUM'} });
+ label('NE/SE finger shaft', 47, 9.6, -21, '#58C4DD', .95, { pick:{key:'PLENUM'} });
+ label('Central shaft + trunk', 30, 9.7, 7.5, '#58C4DD', .95, { pick:{key:'PLENUM'} });
+ label('NW shaft', -49, 9.6, -3.5, '#58C4DD', .95, { pick:{key:'PLENUM'} });
+ // fan plant plenums (inlet manifolds)
+ boxAt(2.4, 3, 16, 53.4, Y_PL, -20.5, c, 'tv', { op:.12, eop:.5, pick:{key:'PLENUM'}, delay:.4 });
+ boxAt(2.4, 3, 20, 53.4, Y_PL, 3, c, 'tv', { op:.12, eop:.5, pick:{key:'PLENUM'}, delay:.4 });
+ boxAt(2.4, 3, 12, -53.4, Y_PL, -2, c, 'tv', { op:.12, eop:.5, pick:{key:'PLENUM'}, delay:.4 });
+ // fan plant enclosures
+ const encl = (x0,x1,z0,z1) => { const g = new THREE.BoxGeometry(x1-x0, 4.6, z1-z0); const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat(0x4d6076, .55)); e.position.set((x0+x1)/2, DECK.y + 2.3, (z0+z1)/2); L.tv.add(e); };
+ encl(51.6, 75.6, -28.5, 14.5); encl(-75.6, -51.6, -9.5, 5.5);
+ // trains
+ for (const t of TRAIN_DEF) {
+  const d = t.dir, X = o => t.x0 + d*o, z = t.z, y = Y_PL;
+  const meta = { key:'TVF', tag:t.tag, sys:t.sys };
+  boxAt(3, 2.8, 2.2, X(3.5), y, z, c, 'tv', { op:.35, pick:{ key:'ATT', tag:t.tag }, delay:.45 });
+  const fan = fanGlyph(1.25, X(7.5), y, z, 'x', c, 'tv', meta, () => (fanRunning(t) ? (R.rev ? -1 : 1)*TVSYS[t.sys].out.s : 0)*RPMD/60*2*Math.PI*.09, { len:2.6, delay:.5 });
+  boxAt(3, 2.8, 2.2, X(11.5), y, z, c, 'tv', { op:.35, pick:{ key:'ATT', tag:t.tag }, delay:.55 });
+  // motorized damper: frame + blades that open/close
+  const md = boxAt(.7, 2.9, 2.3, X(14), y, z, c, 'tv', { op:.2, pick:{ key:'MD', tag:t.tag }, delay:.6 });
+  const blades = []; for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.06, .5, 2.1), solidMat(0x9fb3c8, .1)); b.position.y = -1.1 + i*.55; md.add(b); blades.push(b); }
+  t.blades = blades; t.fan = fan;
+  // discharge to louver
+  const dis = new FPath([V3(X(14.4), y, z), V3(X(18.6), y, z)]);
+  tubeOn(dis, .95, c, 'tv', { delay:.6, op:.3 });
+  const tl = label(t.tag + (t.standby ? ' (standby*)' : ''), X(7.5), y + 2.6, z, t.standby ? '#ffd27a' : '#bfefff', .95, { pick:meta });
+  TV.trains[t.tag] = t;
+  // gap: VFD (absent)
+  ghostBox(1.2, 1.6, 1.2, X(7.5), y + 1.2, z + 2.0, 'G-VFD');
+ }
+ // louvers
+ const louver = (x, z0, z1, gapNW) => {
+  const g = new THREE.Group(); const lw = z1 - z0;
+  const fr = new THREE.Mesh(new THREE.PlaneGeometry(lw, 4), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:.06, side:THREE.DoubleSide, depthWrite:false }));
+  fr.rotation.y = Math.PI/2; g.add(fr); fr.userData.pick = { key:'LOUVER' }; PICK.push(fr);
+  const lp = []; for (let i = 0; i <= 12; i++) { const yy = -2 + i*4/12; lp.push(V3(0, yy, -lw/2), V3(.5, yy - .25, -lw/2), V3(0, yy, lw/2), V3(.5, yy - .25, lw/2), V3(.25, yy-.12, -lw/2), V3(.25, yy-.12, lw/2)); }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), edgeMat(c, .6)));
+  g.position.set(x, Y_PL, (z0+z1)/2); L.tv.add(g);
+  REVEAL.tv.push({ type:'pop', obj:g, d:.7, s0:g.scale.clone() });
+ };
+ louver(74.2, -27.5, 13.5); louver(-74.2, -8.5, 4.5);
+ label('NE LOUVERS · 1,320 + 660 sf free (TBD-03)', 76, 11.6, -7, '#c7a3dc', 1.05, { pick:{key:'LOUVER'} });
+ label('NW LOUVER · area not stated', -76, 11.6, -2, '#ffd27a', 1.05, { pick:{gap:'G-LOUV'}, dash:true });
+ label('NE FAN PLANT · LP NE-1..3 (central) · HP NE-4/5 (fingers)', 64, 13.4, -8, '#ffffff', 1.25, { bold:true, pick:{key:'TVF', sys:'LP'} });
+ label('NW FAN PLANT · NW-1/2', -64, 13.4, -2, '#ffffff', 1.25, { bold:true, pick:{key:'TVF', sys:'NW'} });
+ label('train: ATT → TVF 98 in · 450 HP → ATT → MD 180×180', 64, 11.4, 16.2, '#9fdcec', .95);
+ // SCADA (TBD)
+ boxAt(1.2, 2.2, .8, 58, DECK.y + 1.1, 16, COL.tbd, 'tv', { op:.4, pick:{ key:'SCADA' } });
+ label('SCADA PLC (TBD-05)', 58, 8.9, 17.5, '#c7a3dc', .85, { pick:{key:'SCADA'} });
+ // ---- gaps on TV: plenums/shafts at $0
+ ghostBox(28.6, 1.2, 44.6, -34, 5.0, -7, 'G-PLEN'); ghostBox(26.6, 1.2, 44.6, -1, 5.0, -7, 'G-PLEN');
+ ghostBox(1.8, 3.2, 1.8, 50, 6.3, -20, 'G-PLEN'); ghostBox(1.9, 3.2, 1.9, 12.8, 6.3, 6, 'G-PLEN'); ghostBox(1.9, 3.2, 1.9, -49.6, 6.3, -2, 'G-PLEN');
+ ghostBox(.9, 4.4, 14, -74.6, Y_PL, -2, 'G-LOUV');
+ ghostBox(1.6, 2.6, 1.2, 58, DECK.y + 1.3, 16, 'G-SCADA', COL.tbd);
+ label('PLENUMS + SHAFTS $0 (TBD-07)', -17, 10.6, -7, '#ffb000', 1.15, { pick:{gap:'G-PLEN'}, dash:true, layer:'gaps' });
+ label('VFDs ×7 not priced', 68, 11.6, -30.5, '#ffb000', 1.0, { pick:{gap:'G-VFD'}, dash:true, layer:'gaps' });
+ label('* standby per N+1 (note 4) vs all DUTY on schedule', 64, 6.3, 18.5, '#ffd27a', .85, { pick:{gap:'G-N1'}, layer:'gaps' });
+ // ---- particle paths
+ const trainPts = (t) => { const d = t.dir, X = o => t.x0 + d*o; return [V3(X(-1.2), Y_PL, t.z), V3(X(1.8), Y_PL, t.z), V3(X(18.6), Y_PL, t.z), V3(X(21.5), Y_PL + 1.4, t.z), V3(X(27), Y_PL + 5.5 + Math.random()*2, t.z + (Math.random()-.5)*5)]; };
+ const trainSp = [1.6, 1.8, 1.8, 1.2, .8];
+ const trainsOf = sys => TRAIN_DEF.filter(t => t.sys === sys);
+ // finger openings -> HP trains
+ for (const o of TV.openings) for (const t of trainsOf('HP')) {
+  const hz = o.f.hz;
+  const pts = [V3(o.x + (Math.random()-.5)*.8, 2.4 + Math.random()*.6, o.z + (Math.random()-.5)*.6), V3(o.x, Y_DUCT - .3, o.z), V3(o.x, Y_DUCT, o.z), V3(o.x, Y_DUCT, hz), V3(50, Y_DUCT, hz), V3(50, Y_DUCT, -20), V3(50, Y_PL, -20), V3(52.8, Y_PL, -20), V3(53.6, Y_PL, t.z), ...trainPts(t)];
+  const sp = [.45, .5, .9, 1.4, 1.5, 1.6, 1.6, 1.6, 1.6, ...trainSp];
+  TV.paths.push(new FPath(pts, { fillet:.35, speeds:sp, meta:{ train:t, sys:'HP', zone:'E' } }));
+ }
+ // hoods/grilles -> NW / LP trains
+ const plenPath = (zone, p, t, isHood) => {
+  const sx = zone === 'NW' ? -48.4 : 12.0, shaftX = zone === 'NW' ? -49.6 : 12.8, shaftZ = zone === 'NW' ? -2 : 6;
+  const tx = zone === 'NW' ? -52.8 : 52.8, tx2 = zone === 'NW' ? -53.6 : 53.6;
+  const pts = [V3(p.x + (Math.random()-.5)*(isHood ? .5 : 2), isHood ? 3.15 : 2.2 + Math.random(), p.z + (Math.random()-.5)*(isHood ? .4 : 2)), V3(p.x, 4.35, p.z), V3(p.x, 5.0, p.z), V3(sx, 5.0, p.z), V3(sx, 5.0, shaftZ), V3(shaftX, 5.0, shaftZ), V3(shaftX, Y_PL, shaftZ)];
+  if (zone !== 'NW') pts.push(V3(52.8, Y_PL, shaftZ)); else pts.push(V3(tx, Y_PL, shaftZ));
+  pts.push(V3(tx2, Y_PL, t.z), ...trainPts(t));
+  const sp = [isHood ? .6 : .35, .7, 1.0, 1.1, 1.2, 1.4, 1.6, 1.7, 1.6, ...trainSp];
+  return new FPath(pts, { fillet:.45, speeds:sp, meta:{ train:t, sys: zone === 'NW' ? 'NW' : 'LP', zone, hood:isHood, hoodPos:p } });
+ };
+ for (const zone of ['NW','C']) {
+  const sys = zone === 'NW' ? 'NW' : 'LP';
+  for (const p of TV.inlets[zone]) for (const t of trainsOf(sys)) TV.hoodPaths.push(plenPath(zone, p, t, true));
+  const x0 = zone === 'NW' ? -47 : -13.5, x1 = zone === 'NW' ? -21 : 11.5;
+  for (let i = 0; i < 24; i++) { const p = V3(lerp(x0, x1, Math.random()), 4.6, TRACKS[(Math.random()*TRACKS.length)|0] + (Math.random()-.5)*3); for (const t of trainsOf(sys)) TV.hoodPaths.push(plenPath(zone, p, t, false)); }
+ }
+})();
+/* ================= BUILD: HYDRONICS + AIR ================= */
+const HV = { chwPaths:[], hhwPaths:[], rejPts:[], airPaths:{ erv:[], ervx:[], doas:[], ef:[], pef:[] }, pipeMats:{} };
+const CHS = [ {tag:'CH A-1', x:-41, t:30, w:2.6}, {tag:'CH B-1', x:-36, t:30, w:2.6}, {tag:'CH C2-1', x:-30, t:65, w:3.6}, {tag:'CH C1-1A', x:-22.5, t:131, w:5.2}, {tag:'CH C1-1B', x:-14.5, t:131, w:5.2} ];
+const TERM = [ {key:'FCU', x:6, n:17, lab:'FCU ×17 (C1, hydronic 42BHE)'}, {key:'CRU', x:13, n:19, lab:'CRU ×19'}, {key:'AC', x:20, n:7, lab:'AC (CRAH) ×7'}, {key:'BC', x:27, n:4, lab:'BC ×4', hhw:true}, {key:'DOAS', x:34, n:2, lab:'DOAS coils ×2', hhw:true} ];
+const Z = { ch:30, cs:34, cr:34.7, hs:40, hr:40.7, term:45.6, air:57.5, wall:61.5 };
+(function buildHydro(){ CUR_LAYER = 'chw';
+ const cc = COL.chw, hc = COL.hhw;
+ // ASHP modules
+ CHS.forEach((c, i) => {
+  const h = 2.2, d = 2.8;
+  boxAt(c.w, h, d, c.x, h/2, Z.ch, 0x9fb6d6, 'chw', { op:.5, pick:{ key:'CH', tag:c.tag }, delay:i*.06 });
+  const nf = Math.max(1, Math.round(c.w/1.4));
+  for (let k = 0; k < nf; k++) {
+   const fx = c.x - c.w/2 + c.w*(k + .5)/nf;
+   fanGlyph(.55, fx, h + .2, Z.ch, 'y', 0x9fb6d6, 'chw', { key:'CH', tag:c.tag }, () => (R.ashp ? clamp((R.ashp.kwC + R.ashp.kwH)/120, .15, 1) : 0)*7, { len:.35, blades:5, delay:.1 + i*.06 });
+   HV.rejPts.push(V3(fx, h + .4, Z.ch));
+  }
+ });
+ label('ASHP CH ×5 · 387 t total · makes CHW + HHW (no boilers)', -28, 5.2, Z.ch - 2.6, '#cfe0f5', 1.15, { bold:true, pick:{key:'CH'} });
+ // mains
+ const mkMat = (col) => new THREE.MeshStandardMaterial({ color:0x0e1620, emissive:col, emissiveIntensity:.35, metalness:.4, roughness:.45, transparent:true, opacity:.55, depthWrite:false });
+ HV.pipeMats.chwS = { m: mkMat(cc), l: new THREE.LineBasicMaterial({ color:cc, transparent:true, opacity:.95 }) };
+ HV.pipeMats.chwR = { m: mkMat(cc), l: new THREE.LineBasicMaterial({ color:cc, transparent:true, opacity:.95 }) };
+ HV.pipeMats.hhwS = { m: mkMat(hc), l: new THREE.LineBasicMaterial({ color:hc, transparent:true, opacity:.95 }) };
+ HV.pipeMats.hhwR = { m: mkMat(hc), l: new THREE.LineBasicMaterial({ color:hc, transparent:true, opacity:.95 }) };
+ const pipe = (pts, key, layer, r = .2, delay = 0) => tubeOn(new FPath(pts, { fillet:.5 }), r, cc, layer, { mat: HV.pipeMats[key].m, lmat: HV.pipeMats[key].l, delay, pick:{ key:'PIPE' } });
+ const yS = .9, yR = 1.9, hyS = 2.8, hyR = 3.6, xEnd = 36.5;
+ pipe([V3(-43, yS, Z.cs), V3(xEnd - 1.2, yS, Z.cs)], 'chwS', 'chw', .26, .2);
+ pipe([V3(-43, yR, Z.cr), V3(xEnd - .3, yR, Z.cr)], 'chwR', 'chw', .26, .3);
+ pipe([V3(-43, hyS, Z.hs), V3(xEnd + .6, hyS, Z.hs)], 'hhwS', 'hhw', .22, .2);
+ pipe([V3(-43, hyR, Z.hr), V3(xEnd + 1.4, hyR, Z.hr)], 'hhwR', 'hhw', .22, .3);
+ CHS.forEach(c => {
+  pipe([V3(c.x - .6, .9, Z.ch + 1.4), V3(c.x - .6, yS, Z.cs)], 'chwS', 'chw', .14, .1);
+  pipe([V3(c.x + .2, yR, Z.cr), V3(c.x + .2, 1.6, Z.ch + 1.4)], 'chwR', 'chw', .14, .1);
+  pipe([V3(c.x + 1.0, 1.4, Z.ch + 1.4), V3(c.x + 1.0, hyS, Z.ch + 3), V3(c.x + 1.0, hyS, Z.hs)], 'hhwS', 'hhw', .12, .1);
+  pipe([V3(c.x + 1.6, hyR, Z.hr), V3(c.x + 1.6, 1.9, Z.ch + 1.4)], 'hhwR', 'hhw', .12, .1);
+ });
+ // BT + pumps on mains
+ const bt = (x, z, col, layer) => { const g = new THREE.CylinderGeometry(.8, .8, 3.0, 24); const m = new THREE.Mesh(g, fillMat(col, .5)); m.position.set(x, 1.9, z); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat(col))); L[layer].add(m); m.userData.pick = { key:'BT' }; PICK.push(m); REVEAL[layer].push({ type:'pop', obj:m, d:.4, s0:m.scale.clone() }); };
+ bt(-5, Z.cs - .1, cc, 'chw'); bt(-5, Z.hs - .2, hc, 'hhw');
+ pumpGlyph(1, yS, Z.cs, cc, 'chw', { key:'CHWP', tag:'CHWP C1-1A (duty)' }, () => R.chw ? R.chw.s*14 : 0);
+ pumpGlyph(1, yS, Z.cs - 2.0, 0x5f7088, 'chw', { key:'CHWP', tag:'CHWP C1-1B (standby)' }, () => 0);
+ pumpGlyph(1, hyS, Z.hs, hc, 'hhw', { key:'HHWP', tag:'HHWP C1-2A (duty)' }, () => R.hhw ? R.hhw.s*14 : 0);
+ pumpGlyph(1, hyS, Z.hs + 2.3, 0x88605f, 'hhw', { key:'HHWP', tag:'HHWP C1-2B (standby)' }, () => 0);
+ label('BT', -5, 4.4, Z.cs - .1, '#9ec2ff', .9, { pick:{key:'BT'} });
+ label('CHWP ×10 (duty/standby)', 1.5, 3.6, Z.cs - 2.3, '#9ec2ff', .95, { pick:{key:'CHWP'} });
+ CUR_LAYER='hhw'; label('HHWP ×10 (duty/standby)', 1.5, 6.0, Z.hs + 1.4, '#ffb3ab', .95, { pick:{key:'HHWP'} });
+ CUR_LAYER='chw'; label('CHW 45 °F supply', 14, .1, Z.cs - 1.2, '#9ec2ff', .8);
+ CUR_LAYER='hhw'; label('HHW 130 °F supply', 14, 4.6, Z.hs - 1.0, '#ffb3ab', .8); CUR_LAYER='chw';
+ // terminals
+ TERM.forEach((t, i) => {
+  boxAt(3.0, 1.9, 2.2, t.x + .9, 1.3, Z.term, t.hhw ? 0xd7a0ff : cc, 'chw', { op:.55, pick:{ key:t.key }, delay:.5 + i*.06 });
+  pipe([V3(t.x, yS, Z.cs), V3(t.x, yS, Z.term - 1.1)], 'chwS', 'chw', .12, .45);
+  pipe([V3(t.x + .9, yR, Z.term - 1.1), V3(t.x + .9, yR, Z.cr)], 'chwR', 'chw', .12, .45);
+  label(t.lab, t.x + .9, 3.4, Z.term + .2, '#cfe0f5', .85, { pick:{key:t.key} });
+  if (t.hhw) {
+   pipe([V3(t.x + 1.8, hyS, Z.hs), V3(t.x + 1.8, hyS, Z.term - 1.1)], 'hhwS', 'hhw', .1, .45);
+   pipe([V3(t.x + 2.4, hyR, Z.term - 1.1), V3(t.x + 2.4, hyR, Z.hr)], 'hhwR', 'hhw', .1, .45);
+  }
+ });
+ // FP freeze-protection pumps (on DOAS coil branch)
+ pumpGlyph(37.6, 1.0, Z.term - 3.2, 0x9fb6d6, 'chw', { key:'FP' }, () => R.fp ? 10 : 0);
+ label('FP ×4 (DOAS coil freeze)', 39.5, 2.6, Z.term - 4.2, '#cfe0f5', .8, { pick:{key:'FP'} });
+ // served spaces
+ const sp = boxAt(36, 4.2, 5.6, 21, 2.1, 50.5, 0x6d7f96, 'air', { op:.06, eop:.35, delay:.0 });
+ label('Served spaces · comms/IDF/SCADA rooms, offices, lockers (schematic)', 21, 5.2, 50.5, '#9fb0c4', .9);
+ // VRF FCUs (PEFY) + missing outdoor side
+ boxAt(3.2, 1.9, 2.2, 43.5, 1.3, Z.term, COL.gap, 'chw', { op:.35, pick:{ key:'FCU', vrf:true }, delay:.6 });
+ label('FCU ×20 PEFY (VRF/DX) · A, B, C2', 43.5, 3.4, Z.term + .2, '#ffd27a', .85, { pick:{key:'FCU', vrf:true} });
+ ghostBox(4.2, 2.4, 2.8, 43.5, 1.2, Z.ch, 'G-VRF');
+ dashLine([V3(43.2, 1.4, Z.term - 1.1), V3(43.2, 1.4, Z.ch + 1.4)], COL.gap, 'gaps', 'G-VRF');
+ dashLine([V3(43.8, 1.0, Z.term - 1.1), V3(43.8, 1.0, Z.ch + 1.4)], COL.gap, 'gaps', 'G-VRF');
+ label('VRF outdoor units / BC ctrl — NOT SCHEDULED', 43.5, 4.0, Z.ch - .6, '#ffb000', .95, { pick:{gap:'G-VRF'}, dash:true, layer:'gaps' });
+ // hydronic ancillaries (absent)
+ ghostBox(1.1, 1.8, 1.1, -9.2, 1.5, Z.cs + 2.4, 'G-ANC'); ghostBox(1.1, 1.8, 1.1, -7.6, 1.5, Z.cs + 2.4, 'G-ANC'); ghostBox(1.1, 1.8, 1.1, -6.0, 1.5, Z.cs + 2.4, 'G-ANC'); ghostBox(1.1, 1.8, 1.1, -4.4, 1.5, Z.cs + 2.4, 'G-ANC');
+ label('Air sep · exp tank · pot feeder · glycol feed — drawn, not priced', -6.5, 6.4, Z.cs + 2.4, '#ffb000', .85, { pick:{gap:'G-ANC'}, dash:true, layer:'gaps' });
+ // condenser-air path C1/C2 (absent)
+ ghostBox(21, 4, 4.2, -18.5, 2.0, Z.ch, 'G-CAIR');
+ label('C1/C2 indoor ASHP condenser-air louver + plenum · refrigerant monitoring — no line', -18.5, 7.6, Z.ch - 2.6, '#ffb000', .85, { pick:{gap:'G-CAIR'}, dash:true, layer:'gaps' });
+ // C1 3in pipe RFI marker
+ label('M-309: 3 in vs 313 GPM/chiller (RFI 12)', -18, 2.2, Z.cs - 3.4, '#ffd27a', .8, { pick:{gap:'G-PIPE'}, layer:'gaps' });
+ ghostBox(9, .7, .9, -18.5, yS, Z.cs, 'G-PIPE');
+ // condensate (absent) under CRU/AC/BC/DOAS
+ dashLine([V3(12.4, .12, Z.term + 1.4), V3(36.6, .12, Z.term + 1.4)], COL.gap, 'gaps', 'G-COND');
+ ghostBox(25, .3, .4, 24.5, .15, Z.term + 1.4, 'G-COND');
+ label('condensate CRU/AC/BC/DOAS — not priced', 24.5, -.2, Z.term + 2.6, '#ffb000', .75, { pick:{gap:'G-COND'}, layer:'gaps' });
+ // electric UH/EC
+ boxAt(2.4, 1.6, 1.6, -22, 1.0, 50, 0xffe066, 'air', { op:.4, pick:{ key:'UH' } });
+ label('UH ×34 · EC ×12 (electric, no HHW)', -22, 2.9, 50, '#ffe98a', .85, { pick:{key:'UH'} });
+ // ---- particle loop paths
+ const tonsTot = CHS.reduce((a, c) => a + c.t, 0);
+ CHS.forEach(c => TERM.forEach(t => {
+  const w = c.t/tonsTot;
+  const pts = [V3(c.x - .6, 1.1, Z.ch + 1.2), V3(c.x - .6, yS, Z.cs), V3(-5, yS, Z.cs), V3(1, yS, Z.cs), V3(t.x, yS, Z.cs), V3(t.x, yS, Z.term - 1.1), V3(t.x + .45, 1.3, Z.term), V3(t.x + .9, yR, Z.term - 1.1), V3(t.x + .9, yR, Z.cr), V3(c.x + .2, yR, Z.cr), V3(c.x + .2, 1.6, Z.ch + 1.2)];
+  const p = new FPath(pts, { fillet:.4, meta:{ w } });
+  // u where terminal is
+  const lens = []; let tot = 0; for (let i = 1; i < pts.length; i++) { tot += pts[i].distanceTo(pts[i-1]); lens.push(tot); }
+  p.meta.uT = lens[5]/tot; HV.chwPaths.push(p);
+  if (t.hhw) {
+   const hp = [V3(c.x + 1.0, 1.4, Z.ch + 1.4), V3(c.x + 1.0, hyS, Z.ch + 3), V3(c.x + 1.0, hyS, Z.hs), V3(-5, hyS, Z.hs), V3(1, hyS, Z.hs), V3(t.x + 1.8, hyS, Z.hs), V3(t.x + 1.8, hyS, Z.term - 1.1), V3(t.x + 2.1, 2.0, Z.term), V3(t.x + 2.4, hyR, Z.term - 1.1), V3(t.x + 2.4, hyR, Z.hr), V3(c.x + 1.6, hyR, Z.hr), V3(c.x + 1.6, 1.9, Z.ch + 1.4)];
+   const q = new FPath(hp, { fillet:.4, meta:{ w } });
+   let tt = 0; const l2 = []; for (let i = 1; i < hp.length; i++) { tt += hp[i].distanceTo(hp[i-1]); l2.push(tt); }
+   q.meta.uT = l2[6]/tt; HV.hhwPaths.push(q);
+  }
+ }));
+})();
+(function buildAir(){ CUR_LAYER = 'air';
+ const ac = COL.air, ec = COL.ex;
+ const units = [ {key:'ERV', x:6, lab:'ERV ×11 · 4,200 CFM', wheel:true, col:ac}, {key:'DOAS', x:13, lab:'DOAS ×2 · 5,500 CFM', col:ac}, {key:'SF', x:19.5, lab:'SF ×3', col:ac},
+  {key:'EF', x:25, lab:'EF ×9', col:ec}, {key:'BEF', x:30.5, lab:'BEF ×11', col:ec}, {key:'PEF', x:36, lab:'PEF ×10 (FM-200 purge)', col:ec} ];
+ units.forEach((u, i) => {
+  boxAt(u.wheel ? 3.6 : 2.6, 2.2, 2.4, u.x, 1.3, Z.air, u.col, 'air', { op:.5, pick:{ key:u.key }, delay:i*.08 });
+  if (u.wheel) {
+   const wg = new THREE.Group(); wg.position.set(u.x, 1.3, Z.air + 1.25);
+   const disk = new THREE.Mesh(new THREE.CircleGeometry(.95, 40), new THREE.MeshBasicMaterial({ color:ac, transparent:true, opacity:.18, side:THREE.DoubleSide }));
+   wg.add(disk); const sp = []; for (let k = 0; k < 12; k++) { const a = k/12*Math.PI*2; sp.push(V3(0,0,.01), V3(Math.cos(a)*.95, Math.sin(a)*.95, .01)); }
+   wg.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sp), edgeMat(ac)));
+   const rim = new THREE.Mesh(new THREE.TorusGeometry(.95, .04, 6, 40), new THREE.MeshBasicMaterial({ color:ac })); wg.add(rim);
+   L.air.add(wg); FANS.push({ rotor: { rotation: wg.rotation, isZ:true }, speedFn: () => S.oaS*1.2 });
+   REVEAL.air.push({ type:'pop', obj:wg, d:.2, s0:wg.scale.clone() });
+  } else {
+   fanGlyph(.7, u.x, 2.6, Z.air, 'y', u.col, 'air', { key:u.key }, () => (u.key === 'PEF' ? (S.purge > 0 ? 10 : 0) : u.key === 'BEF' ? 0 : S.oaS*9), { len:.4, blades:6, delay:.2 + i*.08 });
+  }
+  label(u.lab, u.x, 4.4, Z.air - .4, u.col === ac ? '#b9ec9e' : '#d5c0f2', .85, { pick:{key:u.key} });
+ });
+ // OA louver wall (absent in estimate)
+ const wl = []; for (let i = 0; i <= 8; i++) { const y = .3 + i*.45; wl.push(V3(2, y, Z.wall), V3(40, y, Z.wall)); }
+ L.air.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(wl), edgeMat(0x6b7b8f, .4)));
+ ghostBox(38.4, 4.2, .5, 21, 2.1, Z.wall, 'G-LOUV');
+ label('HVAC OA / EA louvers — no estimate line', 21, 5.4, Z.wall + .6, '#ffb000', .9, { pick:{gap:'G-LOUV'}, dash:true, layer:'gaps' });
+ // ducts (tubes) and particle paths
+ const duct = (pts, col, r = .32) => tubeOn(new FPath(pts, { fillet:.6 }), r, col, 'air', { delay:.3, op:.35, pick:{ key:'DUCT' } });
+ const P = HV.airPaths;
+ const oaIn = (x) => V3(x, 1.6, Z.wall + 4);
+ // ERV supply: OA -> wheel -> space; ERV exhaust: space -> wheel -> out
+ const ervS = [oaIn(5.2), V3(5.2, 1.6, Z.wall), V3(5.2, 1.6, Z.air + 1.2), V3(5.2, 1.6, Z.air - 1.2), V3(5.2, 1.6, 53.2), V3(5.2, 1.2, 50.5)];
+ const ervE = [V3(7.2, 2.6, 50.5), V3(7.2, 2.6, 53.2), V3(7.2, 2.6, Z.air - 1.2), V3(7.2, 2.6, Z.air + 1.2), V3(7.2, 2.6, Z.wall), V3(7.6, 3.6, Z.wall + 4)];
+ duct(ervS.slice(1, 5), ac); duct(ervE.slice(1, 5), ec);
+ P.erv.push(new FPath(ervS, { fillet:.5 })); P.ervx.push(new FPath(ervE, { fillet:.5 }));
+ const doS = [oaIn(13), V3(13, 1.6, Z.wall), V3(13, 1.6, Z.air - 1.2), V3(13, 1.6, 53.2), V3(13, 1.2, 50.5)];
+ duct(doS.slice(1, 4), ac); P.doas.push(new FPath(doS, { fillet:.5 }));
+ const sfS = [oaIn(19.5), V3(19.5, 1.6, Z.wall), V3(19.5, 1.6, Z.air - 1.2), V3(19.5, 1.6, 53.2), V3(19.5, 1.2, 50.5)];
+ duct(sfS.slice(1, 4), ac); P.doas.push(new FPath(sfS, { fillet:.5 }));
+ for (const x of [25, 30.5]) { const e = [V3(x, 2.2, 50.5), V3(x, 2.2, 53.2), V3(x, 2.2, Z.air - 1.2), V3(x, 2.6, Z.air), V3(x, 7.5, Z.air + 1), V3(x + .5, 10, Z.air + 4)]; duct(e.slice(1, 4), ec, .28); P.ef.push(new FPath(e, { fillet:.5 })); }
+ const pe = [V3(36, 2.2, 50.5), V3(36, 2.2, 53.2), V3(36, 2.2, Z.air - 1.2), V3(36, 2.6, Z.air), V3(36, 7.5, Z.air + 1), V3(36.5, 10, Z.air + 4)]; duct(pe.slice(1, 4), ec, .28); P.pef.push(new FPath(pe, { fillet:.5 }));
+})();
+(function buildGen(){ CUR_LAYER = 'gen';
+ const g = COL.tbd;
+ for (let i = 0; i < 3; i++) {
+  const x = -46 + i*6;
+  const gm = boxAt(4, 2.4, 2.6, x, 1.2, 57, 0x6b7b8f, 'gen', { op:.25, eop:.45 });
+  boxAt(2.2, 1.6, 1.6, x, 3.4, 57, g, 'gen', { op:.4, pick:{ key:'ATT-GEN', tag:'ATT ' + (i+1) } });
+  ghostBox(.6, 7, .6, x + 1.3, 4.5, 58.6, 'G-GEN');
+ }
+ boxAt(16, 1.8, 1.6, -40, 1.0, 61.6, g, 'gen', { op:.35, pick:{ key:'ATT-GEN', tag:'ATT 4 (OA plenum)' } });
+ ghostBox(16.6, 3.0, 2.4, -40, 1.6, 61.6, 'G-GEN');
+ const t = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 7, 28), fillMat(g, .45)); t.rotation.z = Math.PI/2; t.position.set(-42, 1.4, 47.5); L.gen.add(t);
+ t.add(new THREE.LineSegments(new THREE.EdgesGeometry(t.geometry, 25), edgeMat(g))); t.userData.pick = { key:'FO' }; PICK.push(t); REVEAL.gen.push({ type:'pop', obj:t, d:.2, s0:t.scale.clone() });
+ pumpGlyph(-36.5, .8, 47.5, g, 'gen', { key:'FO' }, () => 0);
+ label('Generator room (gens by others) · ATT ×4', -40, 7.0, 57, '#d5c0f2', .95, { pick:{key:'ATT-GEN'} });
+ label('Fuel oil FOT C1-1 + FOP (SCOPE-TBD)', -40, 4.0, 46.0, '#c7a3dc', .9, { pick:{key:'FO'} });
+ label('3 × 20 in flues, exhaust + OA plenums — no line · tank 10,000 vs 8,000 gal', -40, 10.2, 59.5, '#ffb000', .85, { pick:{gap:'G-GEN'}, dash:true, layer:'gaps' });
+})();
+/* ================= PARTICLES ================= */
+const PMAT_VS = `attribute vec3 color; attribute float alpha; uniform float uSize; uniform float uScale; varying vec3 vC; varying float vA;
+void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = clamp(uSize*uScale/-mv.z, 1.0, 72.0); gl_Position = projectionMatrix*mv; }`;
+const PMAT_FS = `varying vec3 vC; varying float vA; void main(){ vec2 d = gl_PointCoord-0.5; float r = length(d); if(r>0.5) discard; float a = smoothstep(0.5,0.0,r); a = a*a*(0.55+0.45*smoothstep(0.25,0.0,r)); gl_FragColor = vec4(vC*(1.0+0.6*smoothstep(0.18,0.0,r)), a*vA); }`;
+const PSYS = [];
+let QUALITY = IS_MOBILE ? .55 : 1;
+class PSys {
+ constructor(max, size, layer, blend = THREE.AdditiveBlending) {
+  this.max = max; this.pos = new Float32Array(max*3); this.col = new Float32Array(max*3); this.al = new Float32Array(max);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('alpha', new THREE.BufferAttribute(this.al, 1).setUsage(THREE.DynamicDrawUsage));
+  this.mat = new THREE.ShaderMaterial({ uniforms:{ uSize:{ value:size }, uScale:{ value:500 } }, vertexShader:PMAT_VS, fragmentShader:PMAT_FS, transparent:true, depthWrite:false, blending:blend });
+  this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; this.g = g; this.layer = layer;
+  L[layer].add(this.pts); PSYS.push(this);
+ }
+ flush(n) { this.g.setDrawRange(0, n); this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true; this.g.attributes.alpha.needsUpdate = true; }
+}
+const TMP = [0,0,0], CTMP = [0,0,0];
+class Stream {
+ constructor(o) {
+  Object.assign(this, o); this.n = Math.round(o.n*QUALITY); this.ps = new PSys(this.n, o.size || .5, o.layer, o.blend);
+  this.pi = new Int32Array(this.n); this.u = new Float32Array(this.n); this.off = new Float32Array(this.n*3); this.active = []; this.cw = [];
+  for (let i = 0; i < this.n; i++) { this.pi[i] = (Math.random()*this.paths.length)|0; this.u[i] = Math.random(); const j = o.jitter ?? .18; this.off[i*3] = (Math.random()-.5)*j*2; this.off[i*3+1] = (Math.random()-.5)*j*2; this.off[i*3+2] = (Math.random()-.5)*j*2; }
+ }
+ pick() { const a = this.active; if (!a.length) return -1; if (!this.weighted) return a[(Math.random()*a.length)|0]; const r = Math.random()*this.cw[this.cw.length-1]; let k = 0; while (this.cw[k] < r) k++; return a[k]; }
+ update(dt) {
+  const rp = RP[this.layer] ?? 1;
+  this.active.length = 0; this.cw.length = 0; let acc = 0;
+  for (let i = 0; i < this.paths.length; i++) if (this.filter(this.paths[i])) { this.active.push(i); acc += this.paths[i].meta.w || 1; this.cw.push(acc); }
+  const ps = this.ps; const none = !this.active.length;
+  for (let i = 0; i < this.n; i++) {
+   if (none) { ps.al[i] = 0; continue; }
+   let p = this.paths[this.pi[i]];
+   if (!this.filter(p)) { this.pi[i] = this.pick(); p = this.paths[this.pi[i]]; }
+   const v = this.speed(p);
+   let u = this.u[i] + v*p.speedAt(this.u[i])*dt/p.len;
+   if (u > 1) { u -= 1; this.pi[i] = this.pick(); p = this.paths[this.pi[i]]; }
+   else if (u < 0) { u += 1; this.pi[i] = this.pick(); p = this.paths[this.pi[i]]; }
+   this.u[i] = u; p.at(u, TMP);
+   const j = i*3; ps.pos[j] = TMP[0] + this.off[j]; ps.pos[j+1] = TMP[1] + this.off[j+1]; ps.pos[j+2] = TMP[2] + this.off[j+2];
+   this.color(p, u, CTMP, i); ps.col[j] = CTMP[0]; ps.col[j+1] = CTMP[1]; ps.col[j+2] = CTMP[2];
+   const edge = Math.min(1, u*12, (1-u)*10);
+   ps.al[i] = this.alpha(p, u)*edge*rp;
+  }
+  ps.flush(this.n);
+ }
+}
+const TSTOPS = [[25,[.18,.32,1]],[45,[.25,.55,1]],[60,[.3,.85,1]],[72,[.85,.92,.88]],[90,[1,.72,.32]],[112,[1,.47,.25]],[135,[1,.25,.28]]];
+function tempColor(T, out) { let i = 0; while (i < TSTOPS.length-2 && T > TSTOPS[i+1][0]) i++; const a = TSTOPS[i], b = TSTOPS[i+1]; const t = clamp((T-a[0])/(b[0]-a[0]), 0, 1); out[0] = lerp(a[1][0], b[1][0], t); out[1] = lerp(a[1][1], b[1][1], t); out[2] = lerp(a[1][2], b[1][2], t); return out; }
+const setC = (o, r, g, b) => { o[0] = r; o[1] = g; o[2] = b; };
+// link hood paths to idling locos
+TV.hoodPaths.forEach(p => { if (!p.meta.hood) return; const hp = p.meta.hoodPos; p.meta.loco = LOCOS.findIndex(l => Math.abs(l.x - hp.x) < 1.2 && Math.abs(l.z - hp.z) < .8); });
+const isIdle = li => li >= 0 && li < S.idle;
+const tvColor = (p, u, o) => {
+ if (R.rev) return setC(o, .72, .58, .95);
+ if (S.mode === 'emerg' && p.meta.sys === R.fireSys) { const k = u < .5 ? 1 : 1 - (u-.5); return setC(o, lerp(.6, 1, k*.6), lerp(.52, .6, k), lerp(.48, .3, k)); }
+ if (p.meta.hood && isIdle(p.meta.loco)) return setC(o, .95, .7, .45);
+ return setC(o, .35, .82, .95);
+};
+const tvSpeed = p => (R.rev ? -1 : 1)*10*fanFrac(p.meta.train);
+const tvAlpha = p => clamp(fanFrac(p.meta.train)*3, 0, 1);
+const STREAMS = [
+ new Stream({ paths:TV.paths, n:1500, size:.55, layer:'tv', filter:p => fanRunning(p.meta.train), speed:tvSpeed, color:tvColor, alpha:tvAlpha, jitter:.16 }),
+ new Stream({ paths:TV.hoodPaths, n:1900, size:.6, layer:'tv', filter:p => fanRunning(p.meta.train), speed:tvSpeed, color:tvColor, alpha:tvAlpha, jitter:.22 }),
+ new Stream({ paths:HV.chwPaths, n:760, size:.42, layer:'chw', weighted:true, jitter:.07, filter:() => R.chw.q > .5, speed:() => 7*R.chw.q/HY.CHW.Qd + .3,
+  color:(p, u, o) => tempColor(u < p.meta.uT ? R.chw.Ts : R.chw.Tr, o), alpha:() => 1 }),
+ new Stream({ paths:HV.hhwPaths, n:460, size:.42, layer:'hhw', weighted:true, jitter:.07, filter:() => R.hhw.q > .5, speed:() => 7*R.hhw.q/HY.HHW.Qd + .3,
+  color:(p, u, o) => tempColor(u < p.meta.uT ? R.hhw.Ts : R.hhw.Tr, o), alpha:() => 1 }),
+ new Stream({ paths:HV.airPaths.erv, n:150, size:.55, layer:'air', jitter:.25, filter:() => S.oaS > .02, speed:() => 6*S.oaS, color:(p, u, o) => tempColor(u < .42 ? S.oat : Math.max(R.oa.Tw, S.oat < 60 ? 60 : -99), o), alpha:() => .9 }),
+ new Stream({ paths:HV.airPaths.ervx, n:120, size:.55, layer:'air', jitter:.25, filter:() => S.oaS > .02, speed:() => 6*S.oaS, color:(p, u, o) => u < .6 ? setC(o, .75, .6, .95) : tempColor(72 - .7*(72 - S.oat), o), alpha:() => .8 }),
+ new Stream({ paths:HV.airPaths.doas, n:200, size:.55, layer:'air', jitter:.25, filter:() => S.oaS > .02, speed:() => 6*S.oaS, color:(p, u, o) => tempColor(u < .45 ? S.oat : (S.oat > 65 ? 55 : 65), o), alpha:() => .9 }),
+ new Stream({ paths:HV.airPaths.ef, n:150, size:.55, layer:'air', jitter:.25, filter:() => S.oaS > .02, speed:() => 6*S.oaS, color:(p, u, o) => setC(o, .72, .55, .95), alpha:() => .85 }),
+ new Stream({ paths:HV.airPaths.pef, n:110, size:.6, layer:'air', jitter:.3, filter:() => S.purge > 0, speed:() => 9, color:(p, u, o) => setC(o, .95, .5, .95), alpha:() => 1 })
+];
+/* free particles: fire smoke + ASHP heat rejection */
+const FIRE = { C:V3(0, 2.9, -12), NW:V3(-37, 2.9, -2), E:V3(30, 2.9, -17) };
+const smoke = new PSys(Math.round(2200*QUALITY), 3.2, 'fx', THREE.NormalBlending);
+const SM = { n:smoke.max, p:new Float32Array(smoke.max*3), v:new Float32Array(smoke.max*3), age:new Float32Array(smoke.max), life:new Float32Array(smoke.max), tgt:new Int32Array(smoke.max), esc:new Uint8Array(smoke.max), absorbed:0, spawned:0 };
+function smokeSpawn(i, F) { const a = Math.random()*Math.PI*2, r = Math.random()*.9; SM.p[i*3] = F.x + Math.cos(a)*r*1.6; SM.p[i*3+1] = F.y + Math.random()*.3; SM.p[i*3+2] = F.z + Math.sin(a)*r*.6;
+ SM.v[i*3] = 0; SM.v[i*3+1] = 2.5; SM.v[i*3+2] = 0; SM.age[i] = 0; SM.life[i] = 9 + Math.random()*9; SM.esc[i] = Math.random() < R.escape ? 1 : 0;
+ const ins = TV.inlets[S.zone]; let best = -1, bw = 0; for (let k = 0; k < 6; k++) { const c = (Math.random()*ins.length)|0; const d = ins[c].distanceTo(F); const w = 1/(1 + d*d*.02); if (w > bw) { bw = w; best = c; } } SM.tgt[i] = best; }
+for (let i = 0; i < SM.n; i++) { SM.age[i] = 1e9; SM.life[i] = 0; }
+let smokeLevel = 0;  // 0..1 fade in/out
+function updateSmoke(dt) {
+ const on = S.mode === 'emerg'; smokeLevel = clamp(smokeLevel + (on ? dt*.6 : -dt*.8), 0, 1);
+ if (smokeLevel <= 0) { smoke.flush(0); fireLight.intensity = 0; fireSprite.visible = false; return; }
+ const F = FIRE[S.zone]; const ins = TV.inlets[S.zone]; const sink = R.localQ > 0 && !R.rev; const sinkK = clamp(R.localQ/250000, 0, 4);
+ const rate = (100 + S.hrr*12)*QUALITY; let toSpawn = on ? rate*dt : 0;
+ const ceil = 4.55;
+ for (let i = 0; i < SM.n; i++) {
+  const j = i*3; SM.age[i] += dt;
+  if (SM.age[i] > SM.life[i]) { if (toSpawn >= 1 || Math.random() < toSpawn) { smokeSpawn(i, F); toSpawn--; } else { smoke.al[i] = 0; continue; } }
+  const x = SM.p[j], y = SM.p[j+1], z = SM.p[j+2]; let vx = SM.v[j], vy = SM.v[j+1], vz = SM.v[j+2];
+  const dx = x - F.x, dz = z - F.z, dr = Math.hypot(dx, dz) + .01;
+  if (y < ceil - .25) { vy += (3.6 - vy)*dt*2.5; vx += (dx/dr)*.4*dt + (Math.random()-.5)*2*dt; vz += (dz/dr)*.4*dt + (Math.random()-.5)*2*dt; }
+  else { vy = -.08 - (SM.esc[i] ? .04*SM.age[i] : 0); const spread = 3.2/(1 + dr*.15); vx += ((dx/dr)*spread - vx)*dt*1.6; vz += ((dz/dr)*spread - vz)*dt*1.6; }
+  if (sink && !SM.esc[i] && SM.tgt[i] >= 0) { const T = ins[SM.tgt[i]]; const tx = T.x - x, ty = T.y - y, tz = T.z - z; const d = Math.hypot(tx, ty, tz) + .1;
+   const s = sinkK*(1.1 + 6/(1 + d*.4)); const hk = y > ceil - 1.0 ? 1 : .12; vx += (tx/d)*s*dt*2*hk; vy += (ty/d)*s*dt*2*hk; vz += (tz/d)*s*dt*2*hk;
+   if (d < .55) { SM.age[i] = 1e9; SM.absorbed++; smoke.al[i] = 0; continue; } }
+  if (R.rev) { vx += (dx/dr)*2.5*dt; vz += (dz/dr)*2.5*dt; }
+  const sp = Math.hypot(vx, vy, vz), mx = 7; if (sp > mx) { vx *= mx/sp; vy *= mx/sp; vz *= mx/sp; }
+  SM.v[j] = vx*.995; SM.v[j+1] = vy; SM.v[j+2] = vz*.995;
+  SM.p[j] = x + vx*dt; SM.p[j+1] = Math.min(ceil, Math.max(.4, y + vy*dt)); SM.p[j+2] = z + vz*dt;
+  smoke.pos[j] = SM.p[j]; smoke.pos[j+1] = SM.p[j+1]; smoke.pos[j+2] = SM.p[j+2];
+  const a = SM.age[i], k = clamp(1 - a/.7, 0, 1);
+  smoke.col[j] = lerp(.4, 1, k); smoke.col[j+1] = lerp(.37, .5, k); smoke.col[j+2] = lerp(.35, .16, k);
+  if (SM.esc[i]) { smoke.col[j] *= .8; smoke.col[j+1] *= .8; smoke.col[j+2] *= .85; }
+  smoke.al[i] = smokeLevel*clamp(a*3, 0, 1)*clamp((SM.life[i] - a)/2, 0, 1)*(k > 0 ? .55 : .3);
+ }
+ smoke.flush(SM.n);
+ fireSprite.visible = true; fireSprite.position.copy(F).add(V3(0, .4, 0)); const fl = .8 + .2*Math.sin(S.t*23) + .15*Math.sin(S.t*37);
+ fireSprite.scale.setScalar((2.2 + S.hrr*.05)*fl*smokeLevel); fireLight.position.copy(F).add(V3(0, 1, 0)); fireLight.intensity = 2.2*fl*smokeLevel;
+}
+const fireLight = new THREE.PointLight(0xff7a2a, 0, 26, 1.6); L.fx.add(fireLight);
+const fireSprite = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64,64,0,64,64,64); gr.addColorStop(0,'rgba(255,240,200,1)'); gr.addColorStop(.25,'rgba(255,150,40,.9)'); gr.addColorStop(.6,'rgba(255,60,10,.35)'); gr.addColorStop(1,'rgba(255,40,0,0)'); x.fillStyle = gr; x.fillRect(0,0,128,128);
+ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(c), blending:THREE.AdditiveBlending, depthWrite:false, transparent:true })); s.visible = false; L.fx.add(s); return s; })();
+// ASHP heat-rejection plumes
+const rej = new PSys(Math.round(420*QUALITY), .7, 'chw');
+const RJ = { p:new Float32Array(rej.max*3), age:new Float32Array(rej.max), src:new Int32Array(rej.max) };
+for (let i = 0; i < rej.max; i++) { RJ.age[i] = Math.random()*3; RJ.src[i] = (Math.random()*HV.rejPts.length)|0; }
+function updateRej(dt) {
+ const load = R.ashp ? clamp((R.ashp.kwC + R.ashp.kwH)/150, 0, 1) : 0; const heating = R.ashp && R.ashp.mode === 'Heating';
+ const n = Math.round(rej.max*load); const cc = heating ? [.35,.6,1] : [1,.6,.3];
+ for (let i = 0; i < rej.max; i++) {
+  RJ.age[i] += dt; if (RJ.age[i] > 3) { RJ.age[i] = 0; RJ.src[i] = (Math.random()*HV.rejPts.length)|0; }
+  const s = HV.rejPts[RJ.src[i]], a = RJ.age[i], j = i*3;
+  rej.pos[j] = s.x + Math.sin(i*1.7 + a)*.25*a; rej.pos[j+1] = s.y + a*2.4; rej.pos[j+2] = s.z + Math.cos(i*2.3 + a)*.25*a + a*.4;
+  rej.col[j] = cc[0]; rej.col[j+1] = cc[1]; rej.col[j+2] = cc[2];
+  rej.al[i] = i < n ? clamp(1 - a/3, 0, 1)*.55*(RP.chw ?? 1) : 0;
+ }
+ rej.flush(rej.max);
+}
+/* ================= UI ================= */
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 0) => (x == null || !isFinite(x)) ? '—' : x.toLocaleString('en-US', { maximumFractionDigits:d, minimumFractionDigits:d });
+const money = x => '$' + (x >= 1e6 ? (x/1e6).toFixed(2) + 'M' : x >= 1e3 ? (x/1e3).toFixed(0) + 'k' : x.toFixed(0));
+function setMode(m) { S.mode = m; document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+ if (m === 'emerg') { S.nAll = true; setN(); if (!['NW','LP','HP'].includes(S.chart)) setChart(S.zone === 'C' ? 'LP' : S.zone === 'NW' ? 'NW' : 'HP'); }
+ $('modeBadge').textContent = 'Mode: ' + { off:'Off', normal:'Normal (diesel heat)', emerg:'EMERGENCY · NFPA 130 smoke exhaust', rev:'Reverse (supply)' }[m];
+ $('modeBadge').style.borderColor = m === 'emerg' ? '#FC6255' : m === 'rev' ? '#B08BDC' : '';
+ $('rHRR').style.display = $('rZone').style.display = m === 'emerg' ? '' : 'none'; $('rIdle').style.display = m === 'emerg' ? 'none' : '';
+ $('sTV').disabled = m === 'emerg'; }
+function setN() { document.querySelectorAll('#nSeg button').forEach(b => b.classList.toggle('on', (b.dataset.n === 'all') === S.nAll)); }
+function setChart(c) { S.chart = c; document.querySelectorAll('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); }
+function setZone(z, nofly) { S.zone = z; if (S.mode === 'emerg' && !nofly && typeof FIRE !== 'undefined') { const F = FIRE[z]; flyTo(F.clone().add(V3(-34, 21, -46)), F.clone().add(V3(2, .1, 4)), 2); } document.querySelectorAll('#zoneSeg button').forEach(b => b.classList.toggle('on', b.dataset.z === z)); if (S.mode === 'emerg') setChart(z === 'C' ? 'LP' : z === 'NW' ? 'NW' : 'HP'); }
+function setAuto(a) { S.auto = a; document.querySelectorAll('#autoSeg button').forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === a)); }
+function setPipe(p) { S.pipe = p; document.querySelectorAll('#pipeSeg button').forEach(b => b.classList.toggle('on', +b.dataset.p === p)); }
+$('modeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { userTouched(); setMode(b.dataset.m); } };
+$('nSeg').onclick = e => { const b = e.target.closest('button'); if (b) { S.nAll = b.dataset.n === 'all'; setN(); } };
+$('zoneSeg').onclick = e => { const b = e.target.closest('button'); if (b) setZone(b.dataset.z); };
+$('chartTabs').onclick = e => { const b = e.target.closest('button'); if (b) setChart(b.dataset.c); };
+$('autoSeg').onclick = e => { const b = e.target.closest('button'); if (b) setAuto(b.dataset.a === '1'); };
+$('pipeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { setPipe(+b.dataset.p); setChart('CHW'); } };
+const bindR = (id, fn) => $(id).addEventListener('input', e => fn(+e.target.value));
+bindR('sOAT', v => S.oat = v); bindR('sTV', v => S.tvSpeed = v/100); bindR('sIdle', v => S.idle = v); bindR('sHRR', v => S.hrr = v);
+bindR('sCHW', v => { S.chwS = v/100; setAuto(false); setChart('CHW'); }); bindR('sHHW', v => { S.hhwS = v/100; setAuto(false); setChart('HHW'); }); bindR('sOA', v => S.oaS = v/100);
+$('bPurge').onclick = () => { S.purge = 20; };
+$('bloomChk').onchange = e => { bloomOn = e.target.checked; bloomForced = true; };
+let bloomForced = false;
+const LAYER_ON = { struct:true, tv:true, chw:true, hhw:true, air:true, gen:true, labels:true, gaps:true };
+$('layers').addEventListener('change', e => { const l = e.target.dataset.l; if (!l) return; LAYER_ON[l] = e.target.checked; applyLayers(); });
+function applyLayers() {
+ for (const k of ['struct','tv','chw','hhw','air','gen','gaps']) L[k].visible = LAYER_ON[k];
+ L.fx.visible = LAYER_ON.tv;
+}
+function syncSliders() {
+ $('sOAT').value = S.oat; $('sTV').value = Math.round(S.tvSpeed*100); $('sIdle').value = S.idle; $('sHRR').value = S.hrr; $('sOA').value = Math.round(S.oaS*100);
+ if (S.auto) { $('sCHW').value = Math.round(S.chwS*100); $('sHHW').value = Math.round(S.hhwS*100); }
+ $('vOAT').textContent = S.oat + ' °F'; $('vTV').textContent = Math.round((S.mode === 'emerg' ? 1 : S.tvSpeed)*100) + ' %'; $('vIdle').textContent = S.idle;
+ $('vHRR').textContent = S.hrr + ' MW'; $('vCHW').textContent = Math.round(S.chwS*100) + ' %'; $('vHHW').textContent = Math.round(S.hhwS*100) + ' %'; $('vOA').textContent = Math.round(S.oaS*100) + ' %';
+}
+// gaps list
+$('gapList').innerHTML = GAPS.map(g => `<div data-g="${g.id}" class="${/TBD/.test(g.k) && !/\$0/.test(g.k) ? 'tbd' : ''}"><em>${g.k}</em> · ${g.t}</div>`).join('');
+$('gapList').onclick = e => { const d = e.target.closest('[data-g]'); if (!d) return; const id = d.dataset.g; showGap(id); const p = GAPPOS[id]; if (p) flyTo(p.clone().add(V3(-14, 16, -20)), p, 2.2); };
+$('legend').innerHTML = `<ul>${ASSUMED.map(a => `<li>${a}</li>`).join('')}</ul>
+<p><b style="color:#ffb000">Amber dashed</b> = a link the gap review found ABSENT (no estimate line) or carried at $0. <b style="color:#c7a3dc">Violet</b> = SCOPE-TBD. Solid = priced BASE line (most rates and connective quantities are placeholders).</p>
+<p>Colour = temperature: blue 45 °F → cyan → white 72 °F → orange → red 130 °F. In emergency mode, smoke is orange-grey. Particles move at a rate proportional to the solved flow.</p>
+<p>Sources: WRY-LIRR30 v0.1 estimate (100 lines), equipment take-off (264 tags), finger-duct runs, gap-review.md. This is a schematic for discussion only, not a design or code-compliance tool.</p>`;
+/* readouts */
+function readouts() {
+ const o = TVSYS, ro = [];
+ const add = (k, v, cls = '') => ro.push(`<div><span>${k}</span><b class="${cls}">${v}</b></div>`);
+ add('Total airflow', fmt(R.tvQ/1000) + 'k CFM'); add('Fan power', fmt(R.tvKW) + ' kW');
+ for (const k of ['NW','LP','HP']) add(k === 'LP' ? 'NE-LP' : k === 'HP' ? 'NE-HP' : 'NW', `${fmt(o[k].out.Q/1000)}k · ${fmt(o[k].out.dp, 2)}"`);
+ add('Fans on', `${(o.NW.out.n||0) + (o.LP.out.n||0) + (o.HP.out.n||0)} / 7`);
+ if (S.mode === 'emerg') {
+  add('Plume (NFPA 92)', fmt(R.plumeCFM/1000) + 'k CFM'); add('Local extraction', fmt(R.localQ/1000) + 'k CFM');
+  add('Extract / plume', fmt(R.smokeRatio, 2) + '×', R.smokeRatio >= 1 ? 'ok' : 'bad'); add('Smoke layer T', fmt(R.smokeT) + ' °F', 'warn');
+ } else {
+  add('Opening velocity', fmt(R.openV) + ' fpm'); add('Hood flow ea', fmt(R.hoodEach) + ' CFM');
+  add('Yard air ΔT', R.tvQ > 0 ? '+' + fmt(R.yardDT, 1) + ' °F' : (S.idle ? 'no vent' : '—'), R.yardDT > 10 || (!R.tvQ && S.idle) ? 'bad' : 'ok'); add('Hood exhaust ΔT', '+' + fmt(R.hoodDT, 1) + ' °F');
+ }
+ $('roTV').innerHTML = ro.join('');
+ const c = R.chw, h = R.hhw, a = R.ashp, hy = [];
+ const ad = (k, v, cls = '') => hy.push(`<div><span>${k}</span><b class="${cls}">${v}</b></div>`);
+ ad('C1 cooling load', fmt(c.load) + ' t'); ad('CHW flow / req', `${fmt(c.q)} / ${fmt(c.gReq)} gpm`, c.q < c.gReq*.95 ? 'bad' : '');
+ ad('CHWP head', fmt(c.H, 1) + ' ft'); ad('CHW S/R', `${fmt(c.Ts)}/${fmt(c.Tr, 1)} °F`); ad('CHW ΔT', fmt(c.dT, 1) + ' °F', c.dT > 16 ? 'warn' : '');
+ ad('Pipe velocity', fmt(c.v, 1) + ' ft/s', c.v > 8 ? 'bad' : ''); ad('Cooling met', fmt(c.met*100) + ' %', c.met < .98 ? 'bad' : 'ok'); ad('CHWP power', fmt(c.kw, 1) + ' kW');
+ ad('C1 heating load', fmt(h.load) + ' MBH'); ad('ASHP heat cap', fmt(h.cap) + ' MBH', h.cap < h.load ? 'bad' : '');
+ ad('HHW flow', fmt(h.q) + ' gpm'); ad('HHW S/R', `${fmt(h.Ts)}/${fmt(h.Tr, 1)} °F`); ad('Heating met', fmt(h.met*100) + ' %', h.met < .98 ? 'bad' : 'ok'); ad('HHWP power', fmt(h.kw, 1) + ' kW');
+ ad('ASHP mode', a.mode); ad('ASHP input', fmt(a.kwC + a.kwH) + ' kW'); ad('kW/ton · COPh', `${fmt(a.kwpt, 2)} · ${fmt(a.cop, 1)}`); ad('FP pumps', R.fp ? 'RUN (<35 °F)' : 'off');
+ $('roHY').innerHTML = hy.join('');
+ const oa = R.oa, ra = [];
+ const ao = (k, v, cls = '') => ra.push(`<div><span>${k}</span><b class="${cls}">${v}</b></div>`);
+ ao('ERV OA', fmt(oa.erv) + ' CFM'); ao('DOAS OA', fmt(oa.doas) + ' CFM'); ao('Leaving wheel', fmt(oa.Tw, 1) + ' °F'); ao('Recovered', fmt(oa.rec, 1) + ' MBH');
+ ao('EC reheat', fmt(oa.ec, 1) + ' kW'); ao('OA fans', fmt(oa.fankW, 1) + ' kW'); ao('PEF purge', S.purge > 0 ? 'RUN ' + Math.ceil(S.purge) + 's' : 'off', S.purge > 0 ? 'warn' : '');
+ $('roOA').innerHTML = ra.join('');
+}
+/* chart */
+const chart = $('chart'), cx = chart.getContext('2d');
+function drawChart() {
+ const dpr = Math.min(2, window.devicePixelRatio || 1); const W = chart.clientWidth, H = chart.clientHeight; if (!W) return;
+ if (chart.width !== Math.round(W*dpr)) { chart.width = Math.round(W*dpr); chart.height = Math.round(H*dpr); }
+ cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+ const m = { l:38, r:10, t:12, b:26 }; const pw = W - m.l - m.r, ph = H - m.t - m.b;
+ let xmax, ymax, curves = [], op, dp, xl, yl, note = '';
+ const tvKey = ['NW','LP','HP'].includes(S.chart) ? S.chart : null;
+ if (tvKey) {
+  const s = TVSYS[tvKey], o = s.out, n = Math.max(1, o.n || (S.nAll ? s.fans.length : s.duty)), sp = o.s || S.tvSpeed;
+  const P0 = s.P0*(R.rev ? .81 : 1);
+  xmax = s.fans.length*QD*1.15; ymax = s.P0*1.15; xl = 'airflow, k CFM'; yl = 'ΔP, in. w.g.';
+  const fanC = (spd, nn) => { const pts = []; const qm = nn*spd*Math.sqrt(P0/s.a); for (let i = 0; i <= 60; i++) { const Q = qm*i/60; pts.push([Q, spd*spd*P0 - s.a*(Q/nn)*(Q/nn)]); } return pts; };
+  const sysC = nn => { const pts = []; for (let i = 0; i <= 60; i++) { const Q = xmax*i/60; pts.push([Q, (s.Kt/(nn*nn) + s.Kc)*Q*Q]); } return pts; };
+  curves.push({ pts:fanC(1, n), c:'rgba(88,196,221,.35)', dash:[5,4], lab:`${n} fan${n>1?'s':''} @ 100%` });
+  if (sp > .01 && S.mode !== 'off') curves.push({ pts:fanC(sp, n), c:'#58C4DD', w:2.2, lab:`@ ${Math.round(sp*100)}%` });
+  curves.push({ pts:sysC(n), c:'#F0AC5F', w:1.8, lab:'system' });
+  dp = [s.duty*QD, s.Pd]; if (o.Q > 0) op = [o.Q, o.dp];
+  note = `<b>${s.name}</b>: ${s.fans.join(', ')}. Design ${s.duty} × 330,000 CFM @ ${s.Pd} in (M-051). Affinity: Q∝N, ΔP∝N², P∝N³. Now ${fmt(o.kw)} kW${R.rev ? ' · reversed' : ''}.`;
+ } else {
+  const isC = S.chart === 'CHW', h = isC ? HY.CHW : HY.HHW, r = isC ? R.chw : R.hhw, K = isC ? HY.CHW.K : HY.HHW.K;
+  xmax = h.Qd*1.6; ymax = h.H0*1.2; xl = 'flow, gpm'; yl = 'head, ft';
+  const pc = spd => { const pts = []; const qm = spd*Math.sqrt(h.H0/h.b); for (let i = 0; i <= 60; i++) { const Q = Math.min(qm, xmax)*i/60; pts.push([Q, spd*spd*h.H0 - h.b*Q*Q]); } return pts; };
+  const sc = KK => { const pts = []; for (let i = 0; i <= 80; i++) { const Q = xmax*i/80; const y = KK*Q*Q; if (y > ymax*1.05) break; pts.push([Q, y]); } return pts; };
+  curves.push({ pts:pc(1), c:isC ? 'rgba(79,141,253,.4)' : 'rgba(252,98,85,.4)', dash:[5,4], lab:'pump @ 100%' });
+  if (r.s > .01) curves.push({ pts:pc(r.s), c:isC ? '#4f8dfd' : '#FC6255', w:2.2, lab:`@ ${Math.round(r.s*100)}%` });
+  curves.push({ pts:sc(K), c:'#F0AC5F', w:1.8, lab: isC ? (S.pipe === 3 ? 'system (3 in)' : 'system (6 in)') : 'system' });
+  if (isC) { const alt = S.pipe === 3 ? HY.CHW.Km + HY.CHW.Kb6 + HY.CHW.Kc : HY.CHW.Km + HY.CHW.Kb3 + HY.CHW.Kc; curves.push({ pts:sc(alt), c:'rgba(255,176,0,.55)', dash:[3,3], lab: S.pipe === 3 ? '6 in' : '3 in (M-309)' }); }
+  dp = [h.Qd, h.Hd]; if (r.q > .5) op = [r.q, r.H];
+  note = isC ? `<b>C1 CHW</b> · CHWP C1-1A ${h.Qd} gpm @ ${h.Hd} ft (schedule). Need ${fmt(r.gReq)} gpm for ${fmt(r.load)} t at ΔT 15 °F. ${S.pipe === 3 ? '<span class="bad">With 3 in, the system curve is so steep the pump starves.</span>' : 'Toggle 3 in (M-309) to test RFI 12.'}`
+   : `<b>C1 HHW</b> · HHWP C1-2A ${h.Qd} gpm @ ${h.Hd} ft (schedule). The ASHP is the only heat source (no boilers). Capacity falls as OA drops.`;
+ }
+ const X = v => m.l + v/xmax*pw, Y = v => m.t + ph - v/ymax*ph;
+ cx.strokeStyle = 'rgba(140,165,195,.12)'; cx.lineWidth = 1; cx.font = '10px ui-monospace,Menlo,monospace'; cx.fillStyle = '#7d8ca0';
+ for (let i = 0; i <= 4; i++) { const yv = ymax*i/4, xv = xmax*i/4; cx.beginPath(); cx.moveTo(m.l, Y(yv)); cx.lineTo(W - m.r, Y(yv)); cx.stroke(); cx.beginPath(); cx.moveTo(X(xv), m.t); cx.lineTo(X(xv), m.t + ph); cx.stroke();
+  cx.textAlign = 'right'; cx.fillText(yv.toFixed(yv < 10 ? 1 : 0), m.l - 4, Y(yv) + 3); cx.textAlign = 'center'; cx.fillText(tvKey ? Math.round(xv/1000) : Math.round(xv), X(xv), H - m.b + 12); }
+ cx.font = 'italic 11px Georgia,serif'; cx.fillStyle = '#9fb0c4'; cx.textAlign = 'right'; cx.fillText(xl, W - m.r, H - 3); cx.save(); cx.translate(11, m.t + ph/2); cx.rotate(-Math.PI/2); cx.textAlign = 'center'; cx.fillText(yl, 0, 0); cx.restore();
+ cx.save(); cx.beginPath(); cx.rect(m.l, m.t - 2, pw, ph + 2); cx.clip();
+ for (const c of curves) { cx.beginPath(); c.pts.forEach((p, i) => i ? cx.lineTo(X(p[0]), Y(p[1])) : cx.moveTo(X(p[0]), Y(p[1]))); cx.strokeStyle = c.c; cx.lineWidth = c.w || 1.3; cx.setLineDash(c.dash || []); cx.shadowColor = c.c; cx.shadowBlur = c.w ? 6 : 0; cx.stroke(); cx.shadowBlur = 0; }
+ cx.setLineDash([]); cx.restore();
+ // labels
+ cx.font = '10.5px Georgia,serif'; cx.textAlign = 'left';
+ curves.forEach((c, i) => { const p = c.pts[Math.floor(c.pts.length*(c.lab === 'system' || /system|in/.test(c.lab) ? .72 : .3))] || c.pts[0]; if (!p) return; cx.fillStyle = c.c; const yy = clamp(Y(p[1]) - 4, m.t + 9, m.t + ph - 3); cx.fillText(c.lab, clamp(X(p[0]) + 3, m.l + 2, W - m.r - 70), yy); });
+ if (dp) { cx.strokeStyle = '#cfd8e3'; cx.lineWidth = 1; cx.beginPath(); cx.arc(X(dp[0]), Y(dp[1]), 4, 0, Math.PI*2); cx.stroke(); cx.fillStyle = '#9fb0c4'; cx.fillText('design', X(dp[0]) + 6, Y(dp[1]) + 12); }
+ if (op) { const pulse = 5 + Math.sin(S.t*4)*1.2; cx.fillStyle = '#ffffff'; cx.shadowColor = '#fff'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(X(op[0]), Y(op[1]), pulse, 0, Math.PI*2); cx.fill(); cx.shadowBlur = 0;
+  cx.setLineDash([2,3]); cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.moveTo(X(op[0]), Y(op[1])); cx.lineTo(X(op[0]), m.t + ph); cx.moveTo(X(op[0]), Y(op[1])); cx.lineTo(m.l, Y(op[1])); cx.stroke(); cx.setLineDash([]);
+  cx.fillStyle = '#fff'; cx.font = '11px ui-monospace,Menlo,monospace'; const txt = tvKey ? `${fmt(op[0]/1000)}k CFM · ${op[1].toFixed(2)}"` : `${fmt(op[0])} gpm · ${op[1].toFixed(1)} ft`; cx.textAlign = X(op[0]) > W*.6 ? 'right' : 'left'; cx.fillText(txt, X(op[0]) + (X(op[0]) > W*.6 ? -9 : 9), Y(op[1]) - 8); }
+ $('chartNote').innerHTML = note;
+}
+/* info card */
+const GAPMAP = { TVF:['G-VFD','G-N1'], MD:['G-VFD'], PLENUM:['G-PLEN'], LOUVER:['G-LOUV'], CH:['G-CAIR','G-ANC'], BT:['G-ANC'], CHWP:['G-PIPE'], PIPE:['G-PIPE','G-ANC','G-COND'], CRU:['G-COND'], AC:['G-COND'], BC:['G-COND'], DOAS:['G-COND','G-LOUV'], ERV:['G-LOUV'], SF:['G-LOUV'], EF:['G-LOUV'], 'ATT-GEN':['G-GEN'], FO:['G-GEN'], SCADA:['G-SCADA'], H:['G-SCADA'], FD:['G-PLEN'] };
+function showInfo(pk) {
+ if (pk.gap) return showGap(pk.gap);
+ let key = pk.key; const keys = key === 'UH' ? ['UH','EC'] : key === 'FO' ? ['FO'] : [key];
+ const sch = {}; let tot = 0;
+ for (const k of (key === 'FO' ? ['FOT','FOP'] : keys)) for (const [sh, q] of Object.entries(DATA.sched[k] || {})) { sch[k + ' ' + sh] = q; tot += q; }
+ const lines = keys.flatMap(k => DATA.lines[k] || []);
+ const lo = lines.reduce((a, l) => a + l.lo, 0), hi = lines.reduce((a, l) => a + l.hi, 0);
+ let h = `<h4>${pk.tag ? pk.tag + ' · ' : ''}${NAMES[key] || key}</h4>`;
+ if (pk.vrf) h += `<div class="gp">These 20 FCUs carry PEFY (VRF/DX) model numbers but connect to nothing scheduled: no outdoor units or BC controllers.</div>`;
+ if (tot) h += `<div style="margin:4px 0"><b>${tot}</b> scheduled: ${Object.entries(sch).map(([k, q]) => `<span class="tg">${k}: ${q}</span>`).join('')}</div>`;
+ if (key === 'TVF' || key === 'MD' || key === 'ATT') h += `<div>${Object.values(TVF_TAGS).flat().map(t => `<span class="tg" title="${t[1]}">${t[0]}</span>`).join('')}</div><div class="note">${key === 'TVF' ? 'NW-1/2 3.8 in · 303 BHP; NE-1..3 4.1 in · 326 BHP; NE-4/5 4.8 in · 354 BHP; all 330,000 CFM, 98 in, 450 HP, VFD, 460 V (M-051).' : key === 'MD' ? 'Greenheck HTD-630 180×180 in. Actuators are on EMERGENCY power (M-051).' : 'Ruskin RSP-LP10 180×180×120 in, 0.26 in. One trainshed-side and one louver-side per fan (M-051).'}</div>`;
+ const live = liveFor(pk); if (live) h += `<div class="live">${live}</div>`;
+ if (lines.length) h += `<table>${lines.map(l => `<tr><td class="mono" style="white-space:nowrap">${l.id}</td><td>${l.desc}<br><span style="color:#7d8ca0">${l.qty} · ${l.layer} · ${l.ev}</span></td><td class="n">${money(l.lo)}–${money(l.hi)}</td></tr>`).join('')}<tr><td></td><td><b>Total (${lines.length} line${lines.length > 1 ? 's' : ''})</b></td><td class="n"><b>${money(lo)}–${money(hi)}</b></td></tr></table>`;
+ else h += `<div class="note">No estimate line for this item.</div>`;
+ (GAPMAP[key] || []).forEach(g => { const G = GAPS.find(x => x.id === g); if (G) h += `<div class="gp"><b>${G.k}</b> · ${G.t}</div>`; });
+ $('infoB').innerHTML = h; $('info').classList.add('on'); INFO = pk;
+}
+let INFO = null;
+function showGap(id) { const G = GAPS.find(g => g.id === id); if (!G) return; $('infoB').innerHTML = `<h4 style="color:#ffcf66">${G.t}</h4><div class="gp"><b>${G.k}</b> · ${G.d}</div><div class="note">Evidence: ${G.ev}. Source: /workspace/wry/gap-review.md.</div>`; $('info').classList.add('on'); INFO = { gap:id }; }
+function liveFor(pk) {
+ const k = pk.key;
+ if (k === 'TVF' || k === 'MD' || k === 'ATT') { const t = pk.tag && TV.trains[pk.tag]; const sys = t ? t.sys : pk.sys; if (!sys) return ''; const o = TVSYS[sys].out; const run = t ? fanRunning(t) : o.n > 0;
+  return `${t ? t.tag + (t.standby ? ' (standby*)' : '') + ': ' : ''}${run ? 'RUNNING' : 'OFF'} · ${fmt(o.s*RPMD)} rpm<br>per fan ${fmt(o.q)} CFM · ${o.dp.toFixed(2)} in · ${fmt(o.bhp)} BHP<br>${TVSYS[sys].name}: ${fmt(o.Q)} CFM, ${fmt(o.kw)} kW`; }
+ if (k === 'H') return `each hood ${fmt(R.hoodEach)} CFM (design 14,000) · ${S.idle} locomotives idling · hood ΔT +${fmt(R.hoodDT, 1)} °F`;
+ if (k === 'OPEN') return `${fmt(R.openV)} fpm face velocity (16 sf each) · finger system ${fmt(TVSYS.HP.out.Q)} CFM`;
+ if (k === 'CHWP' || k === 'CH' || k === 'BT' || k === 'PIPE') return `CHW ${fmt(R.chw.q)} gpm @ ${fmt(R.chw.H, 1)} ft · ${fmt(R.chw.Ts)}/${fmt(R.chw.Tr, 1)} °F · ${fmt(R.chw.v, 1)} ft/s<br>HHW ${fmt(R.hhw.q)} gpm · ${fmt(R.hhw.Ts)}/${fmt(R.hhw.Tr, 1)} °F · ASHP ${R.ashp.mode}`;
+ if (k === 'HHWP') return `HHW ${fmt(R.hhw.q)} gpm @ ${fmt(R.hhw.H, 1)} ft · load ${fmt(R.hhw.load)} MBH · met ${fmt(R.hhw.met*100)} %`;
+ if (k === 'ERV') return `${fmt(R.oa.erv)} CFM · OA ${S.oat} °F → ${fmt(R.oa.Tw, 1)} °F after wheel · EC ${fmt(R.oa.ec, 1)} kW`;
+ return '';
+}
+$('infoX').onclick = () => { $('info').classList.remove('on'); INFO = null; };
+/* picking */
+const ray = new THREE.Raycaster(); const mouse = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; down = null;
+ const r = canvas.getBoundingClientRect(); mouse.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1); ray.setFromCamera(mouse, camera);
+ const vis = PICK.filter(o => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; });
+ const hit = ray.intersectObjects(vis, false).find(h => h.object.userData.pick);
+ if (hit) showInfo(hit.object.userData.pick); });
+/* ================= CAMERA / TOUR ================= */
+const CAM = {
+ overview:{ p:[-40, 128, 156], t:[-4, 0, 15] }, tv:{ p:[108, 60, 66], t:[40, 3, -8] }, emerg:{ p:[-34, 24, -58], t:[2, 3, -8] },
+ chw:{ p:[-2, 58, 104], t:[-2, 0, 41] }, hhw:{ p:[-40, 20, 70], t:[0, 2, 40] }, air:{ p:[34, 26, 88], t:[14, 2, 52] }, gaps:{ p:[-60, 105, 125], t:[6, 2, 16] }
+};
+let tween = null;
+function flyTo(p, t, dur = 3) { tween = { p0:camera.position.clone(), t0:controls.target.clone(), p1:p.clone(), t1:t.clone(), k:0, dur }; }
+const CAM_P = { overview:{ p:[-150, 196, 17], t:[0, 0, 17] }, gaps:{ p:[-150, 196, 17], t:[0, 0, 17] } };
+function flyPreset(name, dur = 3) { const asp = innerWidth/innerHeight; const c = (asp < 1 && CAM_P[name]) || CAM[name]; let p = V3(...c.p); const t = V3(...c.t);
+ if (asp < 1 && !CAM_P[name]) p = t.clone().add(p.clone().sub(t).multiplyScalar(1 + (1 - asp)*.5));
+ flyTo(p, t, dur); }
+const TOUR = [
+ { cam:'overview', reveal:['struct'], t:'Western Rail Yards', s:'LIRR mechanical and track ventilation · a schematic system model of the 30% set', e:'264 scheduled tags · 7 TVF × 330,000 CFM · 177 openings · 387 t ASHP', c:'#ffffff', set:() => { setMode('normal'); S.oat = 78; } },
+ { cam:'tv', reveal:['tv'], t:'Track Ventilation', s:'Openings, hoods and plenums feed shafts, then ATT → TVF → ATT → MD → louver', e:'Q ∝ N  ·  ΔP ∝ N²  ·  P ∝ N³', c:'#58C4DD', chart:'HP', set:() => { setMode('normal'); S.nAll = false; setN(); S.tvSpeed = .7; S.idle = 6; } },
+ { cam:'chw', reveal:['chw'], t:'Chilled Water', s:'ASHP → buffer tank → CHWP → CRU / AC / FCU / BC / DOAS coils', e:'gpm = 24 · tons / ΔT', c:'#4f8dfd', chart:'CHW', set:() => { S.oat = 90; setAuto(true); } },
+ { cam:'hhw', reveal:['hhw'], t:'Heating Hot Water', s:'No boilers: the same air-source heat pumps make the hot water', e:'Q = 500 · gpm · ΔT', c:'#FC6255', chart:'HHW', set:() => { S.oat = 22; setAuto(true); } },
+ { cam:'air', reveal:['air','gen'], t:'Outside Air / Exhaust', s:'ERV wheels, DOAS, supply / exhaust / FM-200 purge fans', e:'T_sa = T_oa + ε (T_ra − T_oa)', c:'#83C167', set:() => { S.oat = 30; S.purge = 12; } },
+ { cam:'emerg', reveal:[], t:'Emergency Smoke Mode', s:'NFPA 130: all fans to 100%, and smoke is drawn to the nearest openings', e:'ṁ = 0.071 Q_c^{1/3} z^{5/3} + 0.0018 Q_c   (NFPA 92)', c:'#FC6255', chart:'LP', set:() => { S.oat = 60; setZone('C', true); setMode('emerg'); }, dur:13 },
+ { cam:'gaps', reveal:['gaps'], t:'What Is Missing', s:'Amber = drawn or required, but with no estimate line (or $0)', e:'VFDs · plenums $0 · VRF outdoor side · plant ancillaries · louvers · flues', c:'#FFB000', set:() => { setMode('normal'); S.oat = 70; } }
+];
+let tourOn = !SHOT && QP.get('tour') !== '0', tourStep = -1, tourT = 0, tourPlaying = true;
+$('dots').innerHTML = TOUR.map((_, i) => `<i data-i="${i}"></i>`).join('');
+$('dots').onclick = e => { const d = e.target.closest('i'); if (d) { startTour(); goStep(+d.dataset.i); } };
+const revealAnim = {};
+function goStep(i) {
+ tourStep = (i + TOUR.length) % TOUR.length; tourT = 0; const st = TOUR[tourStep];
+ st.set && st.set(); if (st.chart) setChart(st.chart);
+ st.reveal.forEach(l => { if (RP[l] < 1) revealAnim[l] = true; });
+ flyPreset(st.cam, 3.2); controls.autoRotate = false;
+ showTitle(st); document.querySelectorAll('#dots i').forEach((d, k) => d.classList.toggle('on', k === tourStep));
+}
+function showTitle(st) {
+ const mt = $('mt'); mt.style.setProperty('--c', st.c);
+ $('mtT').innerHTML = [...st.t].map((ch, i) => `<i style="animation-delay:${(i*.045).toFixed(3)}s">${ch === ' ' ? '&nbsp;' : ch}</i>`).join('');
+ $('mtS').textContent = st.s; $('mtE').textContent = st.e;
+ const l = $('mtL'); const c = l.cloneNode(true); l.parentNode.replaceChild(c, l); c.id = 'mtL';
+ for (const id of ['mtS','mtE']) { const el = $(id); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+ mt.classList.add('on'); clearTimeout(showTitle.h); showTitle.h = setTimeout(() => mt.classList.remove('on'), 5200);
+}
+function startTour() { tourOn = true; tourPlaying = true; $('tPlay').textContent = '⏸ Tour'; $('tourbar').style.opacity = 1; }
+function stopTour() { tourOn = false; tourPlaying = false; $('mt').classList.remove('on'); $('tPlay').textContent = '▶ Tour'; controls.autoRotate = false; for (const k in RP) { RP[k] = 1; } applyReveal(true); document.querySelectorAll('#dots i').forEach(d => d.classList.remove('on')); }
+$('tPlay').onclick = () => { if (!tourOn) { startTour(); goStep(tourStep < 0 ? 0 : tourStep); return; } tourPlaying = !tourPlaying; $('tPlay').textContent = tourPlaying ? '⏸ Tour' : '▶ Tour'; };
+$('tNext').onclick = () => { startTour(); goStep(tourStep + 1); };
+$('tPrev').onclick = () => { startTour(); goStep(tourStep - 1); };
+$('tSkip').onclick = () => stopTour();
+function userTouched() { if (tourOn && tourPlaying) { tourPlaying = false; $('tPlay').textContent = '▶ Tour'; } }
+controls.addEventListener('start', () => { tween = null; controls.autoRotate = false; userTouched(); });
+/* reveal */
+const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(x - 1, 3) + c1*Math.pow(x - 1, 2); };
+function applyReveal(all) {
+ for (const l in REVEAL) { const p = RP[l]; if (!all && p >= 1 && REVEAL[l].done) continue;
+  for (const it of REVEAL[l]) { const k = clamp((p - it.d*.6)/.4, 0, 1);
+   if (it.type === 'pop') { const s = k >= 1 ? 1 : Math.max(.0001, easeOutBack(k)); it.obj.scale.copy(it.s0).multiplyScalar(s); it.obj.visible = k > 0; }
+   else { const c = k >= 1 ? Infinity : Math.floor(it.count*k/3)*3; it.obj.geometry.setDrawRange(0, c); it.obj.visible = k > 0; } }
+  REVEAL[l].done = p >= 1; }
+}
+/* ================= LOOP ================= */
+let last = performance.now(), frame = 0, ftAcc = 0, ftN = 0, lowQ = false;
+function resize() {
+ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w < h ? 55 : 42;
+ const pm = $('panel'); if (!IS_MOBILE && w > 760) camera.setViewOffset(w + 350, h, 350, 0, w, h); else if (IS_MOBILE) { const ph = pm.offsetHeight || 132; camera.setViewOffset(w, h + ph, 0, 0, w, h); } else camera.clearViewOffset();
+ camera.updateProjectionMatrix();
+ if (composer) { composer.setSize(w, h); composer.setPixelRatio && composer.setPixelRatio(renderer.getPixelRatio()); }
+ const sc = h*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360)); PSYS.forEach(p => p.mat.uniforms.uScale.value = sc);
+}
+addEventListener('resize', resize);
+function tick(now) {
+ requestAnimationFrame(tick);
+ let dt = Math.min(.05, (now - last)/1000); last = now; S.t += dt; frame++;
+ // perf adapt
+ ftAcc += dt; ftN++; if (ftN === 90) { const ft = ftAcc/ftN; if (ft > .045 && bloomOn && !bloomForced) { bloomOn = false; $('bloomChk').checked = false; } else if (ft > .06 && !lowQ) { lowQ = true; STREAMS.forEach(s => s.n = Math.round(s.n*.6)); } ftAcc = 0; ftN = 0; $('fps').textContent = Math.round(1/ft) + ' fps'; }
+ if (S.purge > 0) S.purge = Math.max(0, S.purge - dt);
+ physics();
+ // tour
+ if (tourOn) {
+  if (tourStep < 0) goStep(0);
+  for (const l in revealAnim) { RP[l] = Math.min(1, RP[l] + dt/3.2); if (RP[l] >= 1) delete revealAnim[l]; }
+  if (tourPlaying) { tourT += dt; const st = TOUR[tourStep]; if (tourT > (st.dur || 10.5)) { if (tourStep === TOUR.length - 1) { stopTour(); flyPreset('overview', 3); } else goStep(tourStep + 1); } }
+  if (!tween && tourPlaying) { controls.autoRotate = true; controls.autoRotateSpeed = .35; }
+ }
+ applyReveal(false);
+ if (tween) { tween.k = Math.min(1, tween.k + dt/tween.dur); const e = tween.k < .5 ? 4*tween.k**3 : 1 - Math.pow(-2*tween.k + 2, 3)/2;
+  camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (tween.k >= 1) tween = null; }
+ controls.update();
+ // fans / pumps / dampers
+ for (const f of FANS) { const w = f.speedFn() || 0; if (f.rotor.isZ) f.rotor.rotation.z += w*dt; else f.rotor.rotation.y += w*dt; }
+ for (const t of TRAIN_DEF) { const open = fanRunning(t) ? 1 : 0; t.mdOpen = lerp(t.mdOpen ?? open, open, dt*2); if (t.blades) t.blades.forEach(b => b.rotation.y = t.mdOpen*1.35); }
+ // locomotive stacks
+ LOCOS.forEach((l, i) => { const idle = i < S.idle; l.stack.material.color.setHex(idle ? 0xff8a3a : 0x3a2a1a); });
+ // pipe temperature colours
+ const cc = [0,0,0]; const pm = HV.pipeMats;
+ const setPM = (k, T) => { tempColor(T, cc); pm[k].m.emissive.setRGB(cc[0], cc[1], cc[2]); pm[k].l.color.setRGB(cc[0], cc[1], cc[2]); };
+ setPM('chwS', R.chw.Ts); setPM('chwR', R.chw.q > .5 ? R.chw.Tr : 60); setPM('hhwS', R.hhw.q > .5 ? R.hhw.Ts : 95); setPM('hhwR', R.hhw.q > .5 ? R.hhw.Tr : 95);
+ // particles
+ for (const s of STREAMS) if (L[s.layer].visible) s.update(dt);
+ if (L.tv.visible) updateSmoke(dt); if (L.chw.visible) updateRej(dt);
+ // ghosts pulse
+ const pul = .55 + .45*Math.sin(S.t*3.2); const gstep = tourOn && tourStep === TOUR.length - 1;
+ for (const g of GHOSTS) { g.edge.material.opacity = .45 + .55*pul; if (g.obj.material && g.obj.material.opacity !== undefined && g.obj.isMesh) g.obj.material.opacity = (gstep ? .1 + .12*pul : .05 + .04*pul)*(g.big ? .3 : 1); }
+ // labels
+ const fovK = Math.tan(camera.fov*Math.PI/360)/Math.tan(21*Math.PI/180)*(innerWidth < innerHeight ? .72 : 1);
+ for (const s of LABELS) { const ly = s.userData.layer; const d = camera.position.distanceTo(s.position); const minor = s.userData.base.y < .9;
+  s.visible = LAYER_ON.labels && (LAYER_ON[ly] !== false) && (RP[ly] ?? 1) > .65 && !(minor && d > 115) && !(s.userData.base.y < 1.05 && d > 170);
+  const camD = camera.position.distanceTo(controls.target); if (s.visible && camD < 120 && s.position.distanceTo(controls.target) > Math.max(34, camD*.6)) s.visible = false;
+  const k = clamp(d/60, .75, 3.2)*fovK; s.scale.copy(s.userData.base).multiplyScalar(k); }
+ if (frame % 6 === 0) { readouts(); syncSliders(); if (INFO && !INFO.gap && frame % 30 === 0) showInfo(INFO); }
+ if (frame % 2 === 0) drawChart();
+ if (composer && bloomOn) composer.render(); else renderer.render(scene, camera);
+ if (frame === 40) window.__READY = true;
+}
+/* keys */
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return;
+ if (e.code === 'Space') { e.preventDefault(); $('tPlay').click(); }
+ else if (e.key === '1') setMode('off'); else if (e.key === '2') setMode('normal'); else if (e.key === '3') setMode('emerg'); else if (e.key === '4') setMode('rev');
+ else if (e.key === 'ArrowRight') $('tNext').click(); else if (e.key === 'ArrowLeft') $('tPrev').click();
+ else if (e.key.toLowerCase() === 'l') { const c = document.querySelector('[data-l=labels]'); c.checked = !c.checked; LAYER_ON.labels = c.checked; }
+ else if (e.key.toLowerCase() === 'g') { const c = document.querySelector('[data-l=gaps]'); c.checked = !c.checked; LAYER_ON.gaps = c.checked; applyLayers(); }
+ else if (e.key === 'Escape') { $('info').classList.remove('on'); INFO = null; } });
+/* mobile sheet */
+(function(){ const p = $('panel'), g = $('grab'); let y0 = null, st = 'mid';
+ const set = s => { st = s; p.classList.toggle('min', s === 'min'); p.classList.toggle('max', s === 'max'); document.body.classList.toggle('pmin', s === 'min'); setTimeout(resize, 320); };
+ g.addEventListener('pointerdown', e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+ g.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null;
+  if (Math.abs(dy) < 8) set(st === 'min' ? 'mid' : st === 'mid' ? 'max' : 'min'); else if (dy > 0) set(st === 'max' ? 'mid' : 'min'); else set(st === 'min' ? 'mid' : 'max'); });
+ if (IS_MOBILE) set(QP.get('sheet') || 'min');
+})();
+/* ================= START ================= */
+applyLayers(); setMode('normal'); setChart('HP'); resize();
+if (tourOn) { for (const k of ['tv','chw','hhw','air','gen','gaps']) RP[k] = 0; RP.struct = 1; applyReveal(true); camera.position.set(-150, 120, 170);
+ const st0 = QP.get('step'); if (st0 != null) { const n = clamp(+st0, 0, TOUR.length - 1); for (let i = 0; i <= n; i++) TOUR[i].reveal.forEach(l => RP[l] = 1); applyReveal(true); goStep(n); tween.k = 1; camera.position.copy(tween.p1); controls.target.copy(tween.t1); tween = null; } }
+else { $('tPlay').textContent = '▶ Tour'; }
+if (SHOT) {
+ const sh = SHOT;
+ if (sh === 'trackvent') { setMode('normal'); S.tvSpeed = .75; S.idle = 6; setChart('HP'); }
+ if (sh === 'emergency') { S.oat = 60; setZone('C', true); setMode('emerg'); setChart('LP'); }
+ if (sh === 'chw') { S.oat = 92; setChart('CHW'); if (QP.get('pipe') === '3') setPipe(3); }
+ if (sh === 'hhw') { S.oat = 20; setChart('HHW'); }
+ if (sh === 'air') { S.oat = 25; S.purge = 99; }
+ if (QP.get('oat')) S.oat = +QP.get('oat');
+ if (QP.get('mode')) setMode(QP.get('mode')); if (QP.get('hrr')) S.hrr = +QP.get('hrr'); if (QP.get('zone')) setZone(QP.get('zone'), true); if (QP.get('duty')) { S.nAll = false; setN(); }
+ const pr = { overview:'overview', mobile:'overview', trackvent:'tv', emergency:'emerg', chw:'chw', hhw:'hhw', air:'air', gaps:'gaps' }[sh] || 'overview';
+ flyPreset(pr, .01); tween.k = 1; camera.position.copy(tween.p1); controls.target.copy(tween.t1); tween = null;
+ if (QP.get('cam')) { const v = QP.get('cam').split(',').map(Number); camera.position.set(v[0], v[1], v[2]); controls.target.set(v[3], v[4], v[5]); }
+ if (QP.get('info')) setTimeout(() => showInfo({ key:QP.get('info'), tag:QP.get('tag') || undefined }), 50);
+ // warm particles so streams are populated
+ for (let i = 0; i < 160; i++) { physics(); for (const s of STREAMS) s.update(1/30); updateSmoke(1/30); updateRej(1/30); }
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
