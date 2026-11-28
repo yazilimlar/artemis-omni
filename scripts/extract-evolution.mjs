@@ -26,6 +26,18 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const BOT_SUBJECT = "chore: regenerate evolution data";
+/**
+ * Commit subjects that name withdrawn, non-public work are replaced with a
+ * neutral title before any event is built, so they never reach the public
+ * archive. The PR number suffix is kept so event ids stay stable.
+ */
+export const WITHHELD_SUBJECT = /\b(?:WRY|LIRR|Hudson)\b|western\s+rail|rail\s*yards?/i;
+export const WITHHELD_TITLE = "Labs change (title withheld)";
+const withhold = (subject) => {
+  if (!WITHHELD_SUBJECT.test(subject)) return subject;
+  const pr = subject.match(/\s*\(#\d+\)\s*$/)?.[0] ?? "";
+  return `${WITHHELD_TITLE}${pr}`;
+};
 const FIELD_SEP = "\x1f";
 const COMMIT_MARK = "\x1e";
 
@@ -67,7 +79,7 @@ function readCommits(root) {
         const [status, ...path] = line.split("\t");
         return { status, path: path.join("\t") };
       });
-    commits.push({ sha, date: iso(date), subject, files });
+    commits.push({ sha, date: iso(date), subject: withhold(subject), files });
   }
   return commits;
 }
