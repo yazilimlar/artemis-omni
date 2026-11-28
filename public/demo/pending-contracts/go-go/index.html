@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Restricted</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{min-height:100vh;background:#101418;color:#eef1f4;font-family:Georgia,'Times New Roman',serif;
+       display:flex;align-items:center;justify-content:center;padding:28px 16px}
+  .card{width:min(480px,100%);text-align:center}
+  h1{font-size:16px;letter-spacing:.42em;text-transform:uppercase;color:#c8d2dc;margin:0 0 8px;font-weight:600}
+  .sub{color:#93a3b1;font-size:14.5px;margin:0 0 26px}
+  form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  input{font-size:19px;letter-spacing:.3em;text-align:center;width:190px;padding:12px 10px;border-radius:10px;
+        border:1px solid #46586a;background:#1a222b;color:#fff;outline:none}
+  input:focus{border-color:#c8d2dc}
+  button{font-size:16px;padding:12px 26px;border-radius:10px;border:0;background:#54687c;color:#fff;cursor:pointer;letter-spacing:.06em}
+  button:disabled{opacity:.55;cursor:wait}
+  .err{color:#ff9d9d;min-height:22px;margin-top:14px;font-size:15px}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+  .shake{animation:shake .5s}
+</style></head>
+<body>
+<main class="card" id="card">
+  <h1>Restricted</h1>
+  <p class="sub">Enter the password to continue.</p>
+  <form id="f">
+    <input id="pw" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" aria-label="Password">
+    <button id="go" type="submit">Enter</button>
+  </form>
+  <p class="err" id="err"></p>
+</main>
+<script type="application/json" id="payload">{"v":1,"iter":310000,"salt":"6mRhDiUZy60RElbfjs+nBg==","iv":"d7pMeQQbEVr8m3VV","ct":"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"}</script>
+<script>
+(function(){
+  var SKEY='rpw_b';
+  var f=document.getElementById('f'), pw=document.getElementById('pw'),
+      err=document.getElementById('err'), go=document.getElementById('go'), card=document.getElementById('card');
+  function b64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+  async function unlock(pass){
+    var P=JSON.parse(document.getElementById('payload').textContent);
+    var base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+    var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(P.salt),iterations:P.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.iv)},key,b64(P.ct));
+    return new TextDecoder().decode(pt);
+  }
+  async function attempt(pass,quiet){
+    go.disabled=true; err.textContent=quiet?'':'Unlocking\u2026';
+    try{
+      var html=await unlock(pass);
+      try{sessionStorage.setItem(SKEY,pass);}catch(e){}
+      document.open(); document.write(html); document.close();
+    }catch(e){
+      go.disabled=false;
+      if(!quiet){ err.textContent='Incorrect password \u2014 try again.'; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.select(); }
+    }
+  }
+  f.addEventListener('submit',function(ev){ev.preventDefault(); attempt(pw.value.trim(),false);});
+  var saved=null; try{saved=sessionStorage.getItem(SKEY);}catch(e){}
+  if(saved) attempt(saved,true);
+  pw.focus();
+})();
+</script>
+</body></html>
