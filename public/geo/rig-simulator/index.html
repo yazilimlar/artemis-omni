@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Drill Rig Alignment Trainer · v5.3 Cockpit</title>
+<title>Drill Rig Alignment Trainer · v5.4 Cockpit</title>
 <style>
 /* v5 cockpit: the page never scrolls. One grid, sized to the viewport. Only drawers scroll, internally. No sticky positioning. */
 :root{
@@ -490,7 +490,7 @@ const TABS=[['brief','Brief'],['theory','Theory'],['terms','Terms'],['calc','Cal
 function initialState(){
   const levels=C.LEVELS.slice();
   return Object.assign({levels,li:0,best:LS.get('rigtrainer.best',{})||{},view:'2d',anim:{ang:.6,playing:true},
-    drawer:null,tab:'brief',result:null,toast:null,repeat:null,now:0,zoom:1,sound:false,samples:[],tRun:0,
+    drawer:null,tab:'brief',result:null,toast:null,repeat:null,now:0,zoom:1,sound:false,samples:[],tRun:0,tilt:.32,pan:[0,0],
     calc:C.fieldCalc('n',{n:'6',deg:'9.46',len:'14',ft:'45.93'}),
     siteIn:{dip:'3.5',dipAz:'40',hdg:'90',n:'8',az:'75',len:'14',elev:'102.40'}},C.enterLevel(levels[0]));
 }
@@ -546,7 +546,9 @@ function reduce(S,a){
     case 'EXPORT_PLOT':fx.push(['exportPlot']);break;
     case 'ANIM_TOGGLE':up({anim:{ang:S.anim.ang,playing:!S.anim.playing}});break;
     case 'ANIM_ROT':up({anim:{ang:S.anim.ang+a.d,playing:S.anim.playing}});break;
-    case 'ANIM_RESET':up({anim:{ang:.6,playing:S.anim.playing}});break;
+    case 'ANIM_RESET':up({anim:{ang:.6,playing:S.anim.playing},tilt:.32,zoom:1,pan:[0,0]});break;
+    case 'ANIM_TILT':up({tilt:C.clamp((S.tilt==null?.32:S.tilt)+a.d,.06,.95)});break;
+    case 'PAN':{const p0=S.pan||[0,0];up({pan:[C.clamp(p0[0]+a.dx,-700,700),C.clamp(p0[1]+a.dy,-700,700)]});break}
   }
   return[N,fx];
 }
@@ -716,16 +718,20 @@ bd.addEventListener('contextmenu',e=>e.preventDefault());
 bd.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();dispatch({type:'DRILL_START'})}});
 bd.addEventListener('keyup',()=>dispatch({type:'DRILL_STOP'}));
 /* canvas: drag to rotate 3D, tap to pause/play */
-const cv=$('cv');let drag=null;
+const cv=$('cv');let drag=null,orbPaused=false;
 cv.addEventListener('wheel',e=>{if(S.view==='2d')return;e.preventDefault();dispatch({type:'ZOOM',d:e.deltaY<0?.1:-.1})},{passive:false});
 const pinch={pts:new Map(),dist:0};
-cv.addEventListener('pointerdown',e=>{pinch.pts.set(e.pointerId,[e.clientX,e.clientY]);if(pinch.pts.size===2){const[a,b]=[...pinch.pts.values()];pinch.dist=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null}});
+cv.addEventListener('pointerdown',e=>{pinch.pts.set(e.pointerId,[e.clientX,e.clientY]);if(pinch.pts.size===2){const[a,b]=[...pinch.pts.values()];pinch.dist=Math.hypot(a[0]-b[0],a[1]-b[1]);pinch.mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];drag=null}});
 cv.addEventListener('pointermove',e=>{if(!pinch.pts.has(e.pointerId))return;pinch.pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pinch.pts.size===2&&pinch.dist>0){const[a,b]=[...pinch.pts.values()];const nd=Math.hypot(a[0]-b[0],a[1]-b[1]);const dz=(nd-pinch.dist)/160;if(Math.abs(dz)>.01){dispatch({type:'ZOOM',d:+dz.toFixed(2)});pinch.dist=nd}}});
-['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{pinch.pts.delete(e.pointerId);if(pinch.pts.size<2)pinch.dist=0}));
-cv.addEventListener('pointerdown',e=>{if(S.view==='2d')return;drag={x:e.clientX,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.moved+=Math.abs(dx);if(dx)dispatch({type:'ANIM_ROT',d:dx*.01})});
-cv.addEventListener('pointerup',()=>{if(drag&&drag.moved<4)dispatch({type:'ANIM_TOGGLE'});drag=null});
+  if(pinch.pts.size===2){const[a,b]=[...pinch.pts.values()];const nm=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(pinch.mid){const pdx=nm[0]-pinch.mid[0],pdy=nm[1]-pinch.mid[1];if(Math.abs(pdx)>=1||Math.abs(pdy)>=1)dispatch({type:'PAN',dx:Math.round(pdx),dy:Math.round(pdy)})}
+    pinch.mid=nm;
+    if(pinch.dist>0){const nd=Math.hypot(a[0]-b[0],a[1]-b[1]);const dz=(nd-pinch.dist)/160;if(Math.abs(dz)>.01){dispatch({type:'ZOOM',d:+dz.toFixed(2)});pinch.dist=nd}}}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{pinch.pts.delete(e.pointerId);if(pinch.pts.size<2){pinch.dist=0;pinch.mid=null}}));
+cv.addEventListener('pointerdown',e=>{if(S.view==='2d')return;drag={x:e.clientX,y:e.clientY,moved:0};orbPaused=false;if(S.anim.playing){dispatch({type:'ANIM_TOGGLE'});orbPaused=true}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);if(e.shiftKey){if(dx||dy)dispatch({type:'PAN',dx,dy});return}if(dx)dispatch({type:'ANIM_ROT',d:dx*.01});if(dy)dispatch({type:'ANIM_TILT',d:dy*.004})});
+let lastTap=0;
+cv.addEventListener('pointerup',()=>{if(drag&&drag.moved<4){const nw=performance.now();if(nw-lastTap<320){dispatch({type:'ANIM_RESET'});lastTap=0}else{lastTap=nw;if(!orbPaused)dispatch({type:'ANIM_TOGGLE'})}}drag=null;orbPaused=false});
 
 /* ================= CANVAS ================= */
 const ctx=cv.getContext('2d');let W=0,H=0;
@@ -831,7 +837,7 @@ function labeler(ctx){const placed=[];return(t,p,col,al)=>{ctx.font='600 11px "B
   placed.push([x0,y-10,x0+w,y]);ctx.fillText(t,al==='right'?x0+w:x0,y)}}
 function paint3d(ctx,W,H,S){
   const C=CORE,L=S.levels[S.li],s=S.s,c=C.calc(L,s),rad=C.rad,deg=C.deg,ang=S.anim.ang;
-  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0e151d');bg.addColorStop(.55,'#0a0f14');bg.addColorStop(1,'#060809');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   const Lm=L.drill?L.drill.target:12,dip=L.site?L.site.dip:0,dipAz=L.site?L.site.dipAz:0;
   const tt=C.tTheta(L),phD=L.target.n?L.target.az:0;
   const dirv=(th,ph)=>[Math.sin(rad(th))*Math.sin(rad(ph)),Math.sin(rad(th))*Math.cos(rad(ph)),-Math.cos(rad(th))];
@@ -839,12 +845,14 @@ function paint3d(ctx,W,H,S){
   const tipD=Dd.map(v=>v*Lm),tipA=Da.map(v=>v*Lm),dT=tipA.map((v,i)=>v-tipD[i]),mT=Math.hypot(...dT);
   const thN=deg(Math.acos(Math.max(-1,Math.min(1,-(Da[0]*Ng[0]+Da[1]*Ng[1]+Da[2]*Ng[2])))));
   const strata=L.drill?L.drill.strata:C.STRATA_A;
-  const info=`LIVE 3D · ${S.anim.playing?'rotating':'paused'} · drag to turn, pinch or +/− to zoom (${Math.round((S.zoom||1)*100)}%)\nTRUE axis θ ${c.theta.toFixed(2)}° → toe ${c.theta<.3?'—':C.az3(c.toeAz)}${L.target.n?` · DESIGN θ ${tt.toFixed(2)}° → ${C.az3(phD)}`:' · DESIGN plumb'}\n${L.site?`Pad ${dip.toFixed(1)}° → ${C.az3(dipAz)} · angle to ground normal θₙ ${thN.toFixed(2)}° · `:''}|Δ_tip| at ${Lm.toFixed(2)} m = ${(mT*1000).toFixed(0)} mm${S.phase==='drill'?` · drilled ${S.depth.toFixed(2)} m`:''}`;
+  const info=`LIVE 3D · ${S.anim.playing?'rotating':'paused'} · drag to orbit, two-finger drag to pan, pinch or +/− to zoom (${Math.round((S.zoom||1)*100)}%), double-tap resets view\nTRUE axis θ ${c.theta.toFixed(2)}° → toe ${c.theta<.3?'—':C.az3(c.toeAz)}${L.target.n?` · DESIGN θ ${tt.toFixed(2)}° → ${C.az3(phD)}`:' · DESIGN plumb'}\n${L.site?`Pad ${dip.toFixed(1)}° → ${C.az3(dipAz)} · angle to ground normal θₙ ${thN.toFixed(2)}° · `:''}|Δ_tip| at ${Lm.toFixed(2)} m = ${(mT*1000).toFixed(0)} mm${S.phase==='drill'?` · drilled ${S.depth.toFixed(2)} m`:''}`;
   const top=textBlock(ctx,info,W)+4;
   const R=Math.max(6,Lm*.55),upE=.64*Lm+R*.46+1,dnE=Lm+R*.46+1.5,h=H-top-6;
-  const zm=S.zoom||1,foc=(1-1/zm)*(-Lm*.32);
-  const k=zm*Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2,cy=top+(upE-foc)*k;
-  const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[cx+x*k,cy-(U-foc)*k+y*k*.32]};
+  const zm=S.zoom||1,foc=(1-1/zm)*(-Lm*.32),tF=(S.tilt==null?.32:S.tilt),uF=Math.cos(Math.asin(Math.min(.95,tF)));
+  const k=zm*Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2+(S.pan?S.pan[0]:0),cy=top+(upE-foc)*k*uF+(S.pan?S.pan[1]:0);
+  const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[cx+x*k,cy-(U-foc)*k*uF+y*k*tF]};
+  const hx2rgb=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]};
+  const mix=(h1,h2,f)=>{const a=hx2rgb(h1),b=hx2rgb(h2);return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'};
   const line=(a,b,col,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])};
   const poly=(pts,fill,stroke)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
   const txt=labeler(ctx);
@@ -854,11 +862,15 @@ function paint3d(ctx,W,H,S){
   for(const st of strata){const d1=Math.min(st.to,Lm+2);layers.push([dPrev,d1,st]);dPrev=st.to;if(st.to>=Lm+2)break}
   for(const[d0,d1,st] of layers){
     const wall=[P(-R,R,gz(-R,R)-d0),P(R,R,gz(R,R)-d0),P(R,R,gz(R,R)-d1),P(-R,R,gz(-R,R)-d1)];
-    ctx.globalAlpha=.6;poly(wall,st.c,null);ctx.globalAlpha=1;
+    const wg=ctx.createLinearGradient(0,wall[0][1],0,wall[2][1]);wg.addColorStop(0,mix(st.c,'#ffffff',.16));wg.addColorStop(1,mix(st.c,'#000000',.3));
+    ctx.globalAlpha=.82;poly(wall,wg,null);ctx.globalAlpha=1;
     poly(wall,null,'#3a4552');
     if(d0>0)poly([P(-R,-R,gz(-R,-R)-d0),P(R,-R,gz(R,-R)-d0),P(R,R,gz(R,R)-d0),P(-R,R,gz(-R,R)-d0)],'rgba(233,238,243,.045)',null);
     txt(st.n.toUpperCase()+' '+d0.toFixed(0)+(st.to>90?' m + · BEDROCK':'–'+d1.toFixed(0)+' m'),P(R,R,gz(R,R)-(d0+d1)/2),'#aeb9c4','right');
   }
+  /* depth ruler on the section wall's left edge */
+  line(P(-R,R,gz(-R,R)),P(-R,R,gz(-R,R)-(Lm+2)),'#5a6672',1.5);
+  for(let dd=0;dd<=Lm+2;dd+=2){const rp=P(-R,R,gz(-R,R)-dd);line([rp[0]-6,rp[1]],rp,'#5a6672',1.5);txt(dd+' m',[rp[0]-9,rp[1]],'#8b98a7','right')}
   /* --- pad (ground) plane --- */
   ctx.globalAlpha=.9;
   for(let g=-R;g<=R+1e-9;g+=R/4){line(P(g,-R,gz(g,-R)),P(g,R,gz(g,R)),'#222b35',1);line(P(-R,g,gz(-R,g)),P(R,g,gz(R,g)),'#222b35',1)}
@@ -878,19 +890,26 @@ function paint3d(ctx,W,H,S){
   const pileW=Math.max(5,Math.min(11,k*.5));
   const ghostTip=P(...tipA);line(P(0,0,0),ghostTip,'rgba(242,167,27,.4)',pileW,[2,7]);
   const dep=S.phase==='drill'?S.depth:Lm;
-  if(dep>0){const dp=Da.map(v=>v*dep);line(P(0,0,0),P(...dp),S.stalled>0?'#ef6f5e':'#f2a71b',pileW);
+  if(dep>0){const dp=Da.map(v=>v*dep);
+    if(S.stalled>0){line(P(0,0,0),P(...dp),'#ef6f5e',pileW)}
+    else{let a0=0;const bnds=strata.map(st=>st.to).filter(t=>t<dep);bnds.push(dep);
+      for(const b1 of bnds){if(b1<=a0)continue;const st=C.stratumAt(L,(a0+b1)/2),hf=Math.max(0,Math.min(1,(st.h-.5)/1.3));
+        line(P(...Da.map(v=>v*a0)),P(...Da.map(v=>v*b1)),mix('#f7c948','#ef6f5e',hf),Math.max(3.5,pileW*(1-.3*b1/Math.max(dep,.01))));a0=b1}}
     line(P(0,0,0),P(...dp),'rgba(0,0,0,.35)',1.5);
     txt(S.phase==='drill'?('PILE · drilled '+dep.toFixed(2)+' m'):'PILE (full design length)',P(...dp.map((v,i)=>(v+ (i===2?-.4:0)))),'#f2a71b')}
   txt('TRUE TIP',[ghostTip[0],ghostTip[1]+14],'#f2a71b');
-  if(mT>.005){line(P(...tipD),P(...tipA),'#ef6f5e',2.5);const m=P(...tipA.map((v,i)=>(v+tipD[i])/2));txt('Δ_tip '+(mT*1000).toFixed(0)+' mm',[m[0]+4,m[1]+28],'#ef6f5e')}
-  /* --- the pile's NORMAL PLANE at the tip: perpendicular to the true axis, live with the angles --- */
+  if(mT>.005){const dtc=mT<.025?'#7bc47f':(mT<.075?'#f2a71b':'#ef6f5e');line(P(...tipD),P(...tipA),dtc,2.5);const m=P(...tipA.map((v,i)=>(v+tipD[i])/2));txt('Δ_tip '+(mT*1000).toFixed(0)+' mm',[m[0]+4,m[1]+28],dtc)}
+  /* --- the pile's NORMAL PLANES: perpendicular to the true axis at HEAD and TIP,
+         re-computed every frame — they swing live as heading / mast X / mast Y change --- */
   {const a=Da,t=Math.abs(a[2])<.9?[0,0,1]:[1,0,0];
    let u=[a[1]*t[2]-a[2]*t[1],a[2]*t[0]-a[0]*t[2],a[0]*t[1]-a[1]*t[0]];const lu=Math.hypot(...u);u=u.map(v=>v/lu);
-   const vv=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]],hh=R*.52,T=tipA;
-   const corn=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([su,sv])=>P(T[0]+(u[0]*su+vv[0]*sv)*hh,T[1]+(u[1]*su+vv[1]*sv)*hh,T[2]+(u[2]*su+vv[2]*sv)*hh));
-   poly(corn,'rgba(95,201,226,.14)','#5fc9e2');
-   line(P(...T),corn[0],'rgba(95,201,226,.5)',1);
-   txt('PILE NORMAL PLANE',corn[0],'#5fc9e2')}
+   const vv=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]];
+   const plane=(T,hh,fill,edge,lab)=>{const corn=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([su,sv])=>P(T[0]+(u[0]*su+vv[0]*sv)*hh,T[1]+(u[1]*su+vv[1]*sv)*hh,T[2]+(u[2]*su+vv[2]*sv)*hh));
+     poly(corn,fill,edge);corn.forEach(cn=>{ctx.beginPath();ctx.arc(cn[0],cn[1],2.2,0,7);ctx.fillStyle=edge;ctx.fill()});
+     line(P(...T),corn[0],'rgba(143,227,247,.55)',1);txt(lab,corn[0],'#8fe3f7')};
+   plane([0,0,0],R*.4,'rgba(95,201,226,.10)','#5fc9e2','PILE NORMAL PLANE · HEAD');
+   plane(tipA,R*.62,'rgba(95,201,226,.16)','#8fe3f7','PILE NORMAL PLANE · TIP');
+   const axA=tipA.map((v,i)=>v+a[i]*Lm*.22);line(P(...tipA),P(...axA),'#8fe3f7',2);txt('AXIS ⟂ PLANE',P(...axA),'#8fe3f7')}
   ctx.beginPath();const o=P(0,0,0);ctx.arc(o[0],o[1],3.5,0,7);ctx.fillStyle='#e9eef3';ctx.fill();
 }
 /* the v4.7 "3D animation" reference scene, geometry from CORE.animDemo, drawn on the main viewport */
@@ -898,7 +917,7 @@ function paintDemo(ctx,W,H,S){
   const C=CORE,ang=S.anim.ang,g=C.animDemo(ang,S.now||performance.now(),S.anim.playing);
   ctx.clearRect(0,0,W,H);
   const top=textBlock(ctx,'3D REFERENCE DEMO · drag to turn, tap to pause\n'+g.text,W)+2;
-  const sc=(S.zoom||1)*Math.min(W/500,(H-top)/330),ox=(W-500*sc)/2,oy=top;
+  const sc=(S.zoom||1)*Math.min(W/500,(H-top)/330),ox=(W-500*sc)/2+(S.pan?S.pan[0]:0),oy=top+(S.pan?S.pan[1]:0);
   ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
   const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[250+x*13,205-(U*13)+y*4.2]};
   const line=(a,b,col,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])};
@@ -1006,7 +1025,7 @@ function loop(t){
 render(S);requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true});
 /* read-only test/inspection hook (no writes except through dispatch) */
-window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.3.0'});
+window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.4.0'});
 })();
 
 </script>
