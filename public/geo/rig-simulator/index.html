@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.4 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.5 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -423,6 +423,21 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 #zoomCtl span{font:600 11.5px var(--f-mono);color:var(--mute);min-width:38px;text-align:center}
 /* ===== end V4.4 layer ===== */
 
+/* ===== V4.5 (Round 4 P0) — AMA panel + core cross-check (chrome only) ===== */
+#amaPanel{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+#amaPanel h3{font:700 12px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#amaPanel h3 b{color:var(--ok)}
+#amaPanel h3 b.locked{color:var(--warn)}
+.ama-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.ama-row button{flex:1;border:1px solid #334457;border-radius:8px;background:#192530;color:var(--ink);min-height:42px;padding:8px 10px;font:600 13px var(--f-body);white-space:nowrap}
+.ama-row button.primary{background:var(--rig);border-color:var(--rig);color:#171100;font-weight:700}
+.ama-row button:disabled{opacity:.42}
+#amaStatus{font:12.5px/1.6 var(--f-mono);color:#c8d6e2;margin-top:8px;white-space:pre-wrap}
+#amaPanel .ama-note{font-size:12px;color:var(--mute);margin-top:6px}
+#coreCheck .cc-out{font:12px/1.6 var(--f-mono);color:#c8d6e2;background:#101922;border:1px solid var(--line);border-radius:8px;padding:10px 12px;white-space:pre-wrap;margin-top:10px}
+#coreCheck button{border:1px solid #334457;border-radius:8px;background:var(--rig);color:#171100;min-height:44px;padding:9px 16px;font:700 13.5px var(--f-body)}
+/* ===== end V4.5 layer ===== */
+
 </style>
 </head>
 <body>
@@ -454,7 +469,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.4 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.5 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -777,7 +792,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.4 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.5 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -802,7 +817,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="work" hidden>
   <div class="wk-shell">
     <div class="wk-head">
-      <div class="eyebrow">ARTEMIS v4.4 · SURVEY TO DRILL</div>
+      <div class="eyebrow">ARTEMIS v4.5 · SURVEY TO DRILL</div>
       <h1>Position the Rig · Steer · Drill</h1>
       <div class="subtle">Work from the survey, not from guesses: set out the pin from the reference points, drag the rig into place on the plan, read the angles three ways — trigonometry, vector match, analytic geometry — steer, then hand the geometry to the Field Simulator and drill it.</div>
     </div>
@@ -835,7 +850,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.4 · Clean Edition</b><span>One edition — survey-to-drill workflow, live 2D profile, rig sound, scene zoom.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<footer id="v4foot"><b>ARTEMIS v4.5 · Clean Edition</b><span>One edition — Round 4 P0 core: shared-maths proof, rebuilt physics, AMA.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -1043,6 +1058,7 @@ function actual(){
   const ax=RigCore.axisFromChassis({dip:cfg.slope,dipAz:cfg.dip},u.hdg,-(u.mx+st.dx),-(u.my+st.dy));
   return {x:-ax.slopesEN.e,y:-ax.slopesEN.n};
 }
+function projToe(){ const a=actual(),rem=Math.max(0,cfg.depth-st.depth); const driftRate=st.depth>0.5?Math.hypot(st.dx,st.dy)*Math.PI/180/st.depth:0; const band=rem*(0.0011+0.6*driftRate); return {e:st.e+rem*a.x,n:st.n+rem*a.y,band}; } /* P0 R4 projection band: projected toe at target; half-width grows with remaining depth and accumulated walk rate */
 function axisError(){
   const a=actual(),d=design();
   return Math.acos(clamp((1+a.x*d.x+a.y*d.y)/Math.hypot(1,a.x,a.y)/Math.hypot(1,d.x,d.y),-1,1))*180/Math.PI;
@@ -1052,7 +1068,7 @@ function toeError(){
   const d=design();
   return Math.hypot(st.e-st.depth*d.x,st.n-st.depth*d.y);
 }
-function layer(){return s0().layers.find(l=>st.depth<l[0])||s0().layers.at(-1)}
+function layer(){const L=s0().layers;for(let i=0;i<L.length;i++){if(st.depth<L[i][0]+((st.layJit||[])[i]||0))return L[i]}return L.at(-1)} /* P0 R4: seeded ground jitter — layer boundaries shift per run; same seed = same hole */
 function pressure(){
   const areaEff=cfg.area*(st.fault==='settle'?0.78:1);
   const slopeFactor=1+Math.sin(R(cfg.slope))*2.2+Math.abs(u.mx)*0.015;
@@ -1099,7 +1115,9 @@ function reset(){
   hist=[];events=[];samples=[];lastSample=0;
   el('simLog').textContent='';el('simReport').hidden=true;el('pauseSim').textContent='Resume';
   el('casing').checked=false;document.querySelectorAll('#preflight input').forEach(x=>x.checked=false);
-  u={crowd:35,rpm:18,mx:0,my:0,hdg:sc.az||0};
+  u={crowd:35,rpm:18,mx:0,my:0,hdg:sc.az||0}; { /* P0 R4 seeded ground (mulberry32) */
+ const si=+el('scenario').value; let sd=(4211+si*131)>>>0; const rng=()=>{sd=(sd+0x6D2B79F5)>>>0;let t=sd;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296};
+ st.jx=0.85+rng()*0.3; st.jy=0.85+rng()*0.3; st.layJit=sc.layers.map(()=>(rng()-0.5)*0.8); st.seed=4211+si*131; }
   for(const k in u)el('sim_'+k).value=u[k];
   for(const k in cfg)if(el('eng_'+k))el('eng_'+k).value=cfg[k];
 
@@ -1278,7 +1296,7 @@ function step(dt){
   const soil=layer();
   const isRock=soil[2]>=2.4;
   const toolFactor=isRock?tool.rockMult:tool.soilMult;
-  const demand=cutting?(12+st.force*0.42)*soil[2]*toolFactor*(cfg.diam/0.9)**2*(1+st.fill*0.35):0;
+  const demand=cutting?90*soil[2]*toolFactor*(cfg.diam/0.9)*Math.pow(Math.max(crowdEff,0)/72,0.8)*(1+st.fill*0.35):0; /* P0 R4: saturating torque T=B*s*(D/0.9)*(C/72)^0.8, capped by the power ceiling in avail; form per DeepSeek R4 with basis B=90 set for THIS rig (240 kNm rated, 180 kW ceiling) — the council form's 120 was its reference machine's stall wall; exponent 0.8 is an ASSUMED game-feel constant (Claude caveat), not physically derived */
   const avail=Math.min(cfg.maxTorque,9.549*cfg.power/Math.max(u.rpm,1));
   st.torque+=(Math.min(demand,avail)-st.torque)*Math.min(1,dt/0.55);
 
@@ -1297,13 +1315,13 @@ function step(dt){
   if(st.temp>=90)trip('Hydraulic oil overtemperature (≥ 90°C)');
 
   if(cutting&&!st.trip){
-    if(demand>avail*1.15&&u.rpm>0){st.over+=dt;if(st.over>2.0)trip('Rotary stall / reduce crowd or switch to Rock/Core tool')}else st.over=0;
+    if(demand>avail*1.15&&u.rpm>0){st.over+=dt/Math.max(1,+el('simSpeed').value||1);if(st.over>2.0)trip('Rotary stall / reduce crowd or switch to Rock/Core tool')}else st.over=0;
     if(st.fill>=0.98){setHold(false);log('Tool spoil full (98%) / raise and spin-off spoil');SFX.tone(480,0.15)}
     else if(st.depth>=cfg.depth){setHold(false)}
     else if(s0().water<st.depth+0.02&&!el('casing').checked){
       trip('Groundwater inflow in uncased sand / restart with casing or polymer');
     }else if(!st.trip){
-      st.rop=0.019*(st.force/90)*(st.rpm/18)/(soil[2]*toolFactor)*(0.9/cfg.diam)**2*clamp(1-st.fill*0.45,0.2,1);
+      const vTip=isRock?14:40,rpmOpt=vTip/(Math.PI*cfg.diam),rpmEff=0.25+0.75*Math.exp(-(((st.rpm-rpmOpt)/(0.75*rpmOpt))**2)),crowdCurve=1.13*(1-Math.exp(-Math.max(st.force,0)/62)); st.rop=0.021*crowdCurve*rpmEff/(soil[2]*toolFactor)*(0.9/cfg.diam)**2*clamp(1-st.fill*0.45,0.2,1); /* P0 R4: tip-speed optimum rpmOpt=vTip/(pi*D), vTip soil 40 / rock 14 m/min, band scales with D; smoother saturating crowd-ROP */
       const effCap=cfg.capacity*tool.capMult;
       let dz=Math.min(st.rop*dt,cfg.depth-st.depth,(0.98-st.fill)*effCap/(Math.PI*cfg.diam**2/4*1.2));
       dz=Math.max(0,dz);
@@ -1311,8 +1329,7 @@ function step(dt){
         const a=actual();
         st.e+=dz*a.x;st.n+=dz*a.y;st.depth+=dz;st.tool=st.depth;
         st.fill+=dz*Math.PI*cfg.diam**2/4*1.2/effCap;
-        st.dx+=dz*0.0035*soil[2]*(st.force/100);
-        st.dy+=dz*0.0018*soil[2];
+        const hardF=0.35+0.65*clamp((soil[2]-1)/1.8,0,1),crowdTerm=0.6+0.4*(st.force/100); st.dx+=dz*0.0325*hardF*crowdTerm*(st.jx||1); st.dy+=dz*0.0167*hardF*crowdTerm*(st.jy||1); /* P0 R4: walk recalibrated toward ~50 mm @ 18 m disciplined; continuous hardF (no UCS cliff, Claude S3); direction seeded per run */
         if(st.depth-st.path.at(-1).z>=0.05)st.path.push({z:st.depth,e:st.e,n:st.n});
         st.maxError=Math.max(st.maxError,axisError());
         if(st.depth>=cfg.depth-1e-8){
@@ -1400,7 +1417,7 @@ function render(){
     ['Speed & Penetration',`${st.rpm.toFixed(1)} rpm`,`${(st.rop*60).toFixed(2)} m/min vertical ROP`,''],
     ['Tool Spoil Fill',`${(st.fill*100).toFixed(0)} %`,`${st.cycles} cycles · ${st.spoil.toFixed(2)} m³ dumped`,st.fill>=0.95?'bad':''],
     ['Axis Error',`${axErr.toFixed(2)} °`,`Tolerance ≤ ${cfg.tol.toFixed(2)} °`,axOk?'ok':'bad'],
-    ['Collar / Toe Offset',`${toeMm.toFixed(0)} mm`,`Limit ≤ ${(cfg.toeTol*1000).toFixed(0)} mm · Drift ${(cfg.hPivot*Math.hypot(actual().x,actual().y)*1000).toFixed(0)} mm`,toeOk?'ok':'bad'],
+    ['Collar / Toe Offset',`${toeMm.toFixed(0)} mm`,`Limit ≤ ${(cfg.toeTol*1000).toFixed(0)} mm · Proj toe ${(Math.hypot(projToe().e-cfg.depth*design().x,projToe().n-cfg.depth*design().y)*1000).toFixed(0)} ± ${(projToe().band*1000).toFixed(0)} mm at target`,toeOk?'ok':'bad'],
     ['Track Bearing',`${pNow.toFixed(0)} kPa`,`Allowable ≤ ${cfg.allow} kPa`,pOk?'ok':'bad'],
     ['Oil Temp / Concrete',`${st.temp.toFixed(0)}°C / ${st.concVol.toFixed(1)} m³`,s0().pour?(st.concLevel===0&&st.concVol>0?'Pour complete':'Pour required at tip'):'Dry / cased shaft',st.temp>80?'bad':'']
   ];
@@ -1570,7 +1587,7 @@ function draw(){
     line([sxc-8,syc],[sxc+8,syc],'#5fc9e2',1);line([sxc,syc-8],[sxc,syc+8],'#5fc9e2',1);
     const dx=clamp((st.e-target[0])/zoomSpan,-1,1)*(sr-5);
     const dy=clamp((st.n-target[1])/zoomSpan,-1,1)*(sr-5);
-    g.beginPath();g.arc(sxc+dx,syc-dy,4.5,0,7);g.fillStyle=toeError()<=cfg.toeTol?'#4fc48d':'#f2a71b';g.fill();
+    g.beginPath();g.arc(sxc+dx,syc-dy,4.5,0,7);g.fillStyle=toeError()<=cfg.toeTol?'#4fc48d':'#f2a71b';g.fill(); { const pb=projToe(),br=clamp(pb.band/zoomSpan,0,1)*(sr-5); if(br>1.5){ g.beginPath();g.arc(sxc+dx,syc-dy,br,0,7);g.strokeStyle='rgba(242,193,78,.8)';g.lineWidth=1.2;g.stroke(); } } /* P0 R4: projection band ring */
     text(`SCOPE ±${Math.round(zoomSpan*1000)}mm`,sxc-42,syc+sr+13,'#8fa3b8',10);
 
     text('Toe/Collar offset '+(toeError()*1000).toFixed(0)+' mm',18,h-44,'#ffcb75');
@@ -2670,7 +2687,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.4', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.5', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -3233,6 +3250,139 @@ cv.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return;
 ['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinchD=0; }));
 window.sceneZoom={ set:setZ, get:()=>z };
 apply();
+})();
+
+</script>
+<script>
+/* ===== V4.5 additive script: AMA + P0 core cross-check =====
+   AMA drives the simulator's own mast sliders to the RigCore dial-in
+   for the current design intent — cylinder angles, never true angles —
+   at a visible finite rate. Unlock requires a manual alignment pass
+   HELD inside tolerance (Claude R4 S4). Memory stores design intent
+   and re-solves on recall. The core check ships Claude's S2 invariant
+   as a runnable battery in Theory & Labs. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const on=(id,ev,fn)=>{const e=$(id); if(e) e.addEventListener(ev,fn);};
+const clampN=(v,a,b)=>Math.min(b,Math.max(a,v));
+const num=(s)=>{ const m=/(-?[\d.]+)/.exec(s||''); return m?parseFloat(m[1]):0; };
+
+/* ---------- AMA panel ---------- */
+const rigBar=$('rigBar');
+if(rigBar){
+  const panel=document.createElement('div'); panel.id='amaPanel';
+  panel.innerHTML='<h3><span>Automatic Mast Alignment · AMA</span><b id="amaLock" class="locked">LOCKED</b></h3>'
+   +'<div class="ama-row"><button type="button" id="amaGo" class="primary" disabled>Engage AMA — drive mast to dial-in</button></div>'
+   +'<div class="ama-row"><button type="button" id="amaM1S">Store MEM 1</button><button type="button" id="amaM1R" disabled>Recall MEM 1</button>'
+   +'<button type="button" id="amaM2S">Store MEM 2</button><button type="button" id="amaM2R" disabled>Recall MEM 2</button></div>'
+   +'<div id="amaStatus">Align the mast manually and hold it inside tolerance to unlock the assistant.</div>'
+   +'<div class="ama-note">AMA drives cylinder (mast) angles only, at 3°/s, with the values moving on the cab sliders — on a sloped pad they are not zero, and that is the lesson. Heading is never touched: the no-go sector stays the operator\u2019s responsibility. Memory stores the design intent (batter, azimuth, pad) and re-solves the cylinder angles on recall. Surface only — align before you drill.</div>';
+  rigBar.parentNode.insertBefore(panel, rigBar.nextSibling);
+
+  const eng=id=>{ const e=$(id); return e?parseFloat(e.value)||0:0; };
+  const sig=()=>[$('scenario')?.value, eng('eng_batter'), eng('eng_az'), eng('eng_slope'), eng('eng_dip')].join('|');
+  const AMA={ unlocked:false, holdT:0, lastSig:sig(), engaging:false, assistedUntil:0, tally:{manual:0, assisted:0}, wasIn:false, outSince:0 };
+  let memCache=null;
+  const mem=()=>{ if(memCache) return memCache;
+    try{ memCache=JSON.parse(localStorage.getItem('rigAMA')||'{}'); }catch(e){ memCache={}; } return memCache; };
+  const saveMem=m=>{ memCache=m; try{ localStorage.setItem('rigAMA', JSON.stringify(m)); }catch(e){} };
+  function refreshMemBtns(){ const m=mem();
+    $('amaM1R').disabled=!m.m1; $('amaM2R').disabled=!m.m2;
+    if(m.m1) $('amaM1R').textContent='Recall MEM 1 · '+m.m1.batter+'° @ '+m.m1.az+'°';
+    if(m.m2) $('amaM2R').textContent='Recall MEM 2 · '+m.m2.batter+'° @ '+m.m2.az+'°'; }
+  function kpiErr(){ const k=[...document.querySelectorAll('#simKpis .sim-kpi')];
+    const ax=k.find(x=>/Axis Error/.test(x.querySelector('small')?.textContent||''));
+    const co=k.find(x=>/Collar/.test(x.querySelector('small')?.textContent||''));
+    return { err:num(ax?.querySelector('strong')?.textContent), tol:num(ax?.querySelector('span')?.textContent.replace('Tolerance ≤',''))||0.5,
+             collar:num(co?.querySelector('strong')?.textContent), toeLim:num((co?.querySelector('span')?.textContent||'').replace('Limit ≤',''))||75,
+             depth:num((k.find(x=>/Bore/.test(x.querySelector('small')?.textContent||''))?.querySelector('strong')?.textContent||'0').split('/')[0]) }; }
+  function dialInTarget(){
+    const site={dip:eng('eng_slope'), dipAz:eng('eng_dip')};
+    const pile={theta:eng('eng_batter'), az:eng('eng_az')};
+    const psi=parseFloat($('sim_hdg')?.value)||0;
+    const d=RigCore.computeDialIn(site,pile,psi);
+    return { mx:-d.fa, my:-d.lat, feasible:d.feasible, fa:d.fa, lat:d.lat, psi };
+  }
+  function setSlider(id,v){ const e=$(id); if(!e) return; e.value=v;
+    e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); }
+  function engage(){
+    const t=dialInTarget(); const st=$('amaStatus');
+    if(kpiErr().depth>0.05){ st.textContent='AMA refused: tool is below the surface. Alignment is a surface task — finish or reset the run.'; return; }
+    if(!t.feasible){ st.textContent='AMA refused: the design axis is outside mast travel at heading '+t.psi.toFixed(0)+'°. Slew toward the design azimuth first — the assistant will not silently clamp.'; return; }
+    AMA.engaging=true;
+    const x0=parseFloat($('sim_mx').value)||0, y0=parseFloat($('sim_my').value)||0;
+    const t0=performance.now(), dist=Math.max(Math.abs(t.mx-x0),Math.abs(t.my-y0)), dur=Math.max(300,dist/3*1000);
+    st.textContent='AMA driving cylinders → mast X '+t.mx.toFixed(2)+'°, Y '+t.my.toFixed(2)+'° (solved by RigCore for heading '+t.psi.toFixed(0)+'°). Watch the cab sliders.';
+    (function anim(now){ const k=Math.min(1,(now-t0)/dur);
+      setSlider('sim_mx',(x0+(t.mx-x0)*k).toFixed(2)); setSlider('sim_my',(y0+(t.my-y0)*k).toFixed(2));
+      if(k<1&&AMA.engaging) requestAnimationFrame(anim);
+      else { AMA.engaging=false; AMA.assistedUntil=performance.now()+10000;
+        st.textContent='AMA set: mast X '+t.mx.toFixed(2)+'°, Y '+t.my.toFixed(2)+'°. Re-spot the collar on the pin, then run the pre-start checks.'; } })(t0);
+  }
+  on('amaGo','click',engage);
+  function store(k){ const m=mem(); m[k]={batter:eng('eng_batter'),az:eng('eng_az'),slope:eng('eng_slope'),dip:eng('eng_dip'),depth:eng('eng_depth'),diam:eng('eng_diam')};
+    saveMem(m); refreshMemBtns(); $('amaStatus').textContent='MEM '+(k==='m1'?'1':'2')+' stored as design intent: '+m[k].batter+'° toward '+m[k].az+'° on a '+m[k].slope+'° pad. Recall re-solves the cylinders for the heading on the day.'; }
+  function recall(k){ const m=mem()[k]; if(!m) return;
+    const cur={batter:eng('eng_batter'),az:eng('eng_az'),slope:eng('eng_slope'),dip:eng('eng_dip')};
+    if(cur.batter!==m.batter||cur.az!==m.az||cur.slope!==m.slope||cur.dip!==m.dip){
+      if(window.loadIntoSimulator) window.loadIntoSimulator({depth:m.depth,diam:m.diam,batter:m.batter,az:m.az,slope:m.slope,dip:m.dip,hdg:m.az});
+      $('amaStatus').textContent='MEM '+(k==='m1'?'1':'2')+' intent re-imported into the simulator; dialling in…';
+      setTimeout(()=>{ $('spotPin')?.click(); engage(); },450);
+    } else { engage(); } }
+  on('amaM1S','click',()=>store('m1')); on('amaM2S','click',()=>store('m2'));
+  on('amaM1R','click',()=>recall('m1')); on('amaM2R','click',()=>recall('m2'));
+  refreshMemBtns();
+  setInterval(()=>{ if($('sim').hidden) return;
+    const s=sig(); if(s!==AMA.lastSig){ AMA.lastSig=s; AMA.unlocked=false; AMA.holdT=0; }
+    const k=kpiErr(), inside=k.err<=k.tol&&k.collar<=k.toeLim, nowMs=performance.now();
+    if(!inside) AMA.outSince=AMA.outSince||nowMs; else {
+      // a landing counts only after a genuine excursion outside (>=1.5 s),
+      // so slider wiggle around the boundary cannot inflate the tally
+      if(AMA.wasIn===false&&AMA.outSince>0&&(nowMs-AMA.outSince)>=1500){ AMA.tally[nowMs<AMA.assistedUntil?'assisted':'manual']++; }
+      AMA.outSince=0; }
+    AMA.wasIn=inside;
+    if(!AMA.unlocked){ if(inside){ AMA.holdT+=0.2; if(AMA.holdT>=2.5){ AMA.unlocked=true; } } else AMA.holdT=0; }
+    const lock=$('amaLock'), go=$('amaGo'), st=$('amaStatus');
+    if(lock){ lock.textContent=AMA.unlocked?'UNLOCKED':'LOCKED'; lock.classList.toggle('locked',!AMA.unlocked); }
+    if(go) go.disabled=!AMA.unlocked||AMA.engaging;
+    if(st&&!AMA.engaging){ st.textContent=(AMA.unlocked
+      ? 'AMA unlocked for this setup. Landings this session — manual '+AMA.tally.manual+' · assisted '+AMA.tally.assisted+'.'
+      : 'Align the mast manually and hold it inside tolerance to unlock the assistant. Hold: '+AMA.holdT.toFixed(1)+' / 2.5 s (axis ≤ '+k.tol.toFixed(2)+'°, collar ≤ '+k.toeLim.toFixed(0)+' mm).')
+      +'\nCurrent: axis error '+k.err.toFixed(2)+'° · collar '+k.collar.toFixed(0)+' mm.'; }
+  },200);
+}
+
+/* ---------- P0 core cross-check (Theory & Labs) ---------- */
+const theory=$('theory');
+if(theory&&window.RigCore){
+  const host=theory.querySelector('.th')||theory;
+  const sec=document.createElement('section'); sec.id='coreCheck';
+  sec.innerHTML='<h2>P0 core cross-check — one frame, proven</h2>'
+   +'<p class="lede">Claude\u2019s Round 4 gate: the simulator, the trainer and this lab must agree on where the mast points, on flat ground and on sloped pads, before any precision claim is believed. This battery solves the dial-in with RigCore, drives the axis back through the simulator\u2019s own sign convention, and measures the disagreement. It runs live, in this page, on the shipped core.</p>'
+   +'<button type="button" id="ccRun">Run the cross-check</button><div class="cc-out" id="ccOut">Not run yet.</div>';
+  host.appendChild(sec);
+  on('ccRun','click',()=>{
+    const R=d=>d*Math.PI/180;
+    const cases=[];
+    const slopes=[0,1.2,3.2,5,8], dips=[180,215,90], hdgs=[0,81,160,359], bats=[0,6,9.46], azs=[0,160,270];
+    for(let i=0;i<slopes.length;i++) cases.push({slope:slopes[i],dip:dips[i%3],hdg:hdgs[i%4],batter:bats[i%3],az:azs[i%3]});
+    cases.push({slope:5,dip:215,hdg:160,batter:9.46,az:160},{slope:8,dip:90,hdg:359,batter:6,az:270},{slope:3.2,dip:215,hdg:81,batter:6,az:0});
+    let worst=0, lines=[];
+    cases.forEach((c,ix)=>{
+      const site={dip:c.slope,dipAz:c.dip};
+      const d=RigCore.computeDialIn(site,{theta:c.batter,az:c.az},c.hdg);
+      // simulator convention (Module 1 actual()): fa=-(mx+dx), lat=-(my+dy), drift 0 at surface
+      const ax=RigCore.axisFromChassis(site,c.hdg,-(-d.fa),-(-d.lat));
+      const got={x:-ax.slopesEN.e,y:-ax.slopesEN.n};
+      const want={x:Math.tan(R(c.batter))*Math.sin(R(c.az)),y:Math.tan(R(c.batter))*Math.cos(R(c.az))};
+      const err=Math.atan(Math.hypot(got.x-want.x,got.y-want.y))*180/Math.PI;
+      worst=Math.max(worst,err);
+      lines.push('case '+(ix+1)+': pad '+c.slope+'° @ dip '+c.dip+'°, hdg '+c.hdg+'°, batter '+c.batter+'° @ az '+c.az+'° → dial-in ('+d.fa.toFixed(2)+'°, '+d.lat.toFixed(2)+'°) → axis disagreement '+err.toFixed(4)+'°');
+    });
+    $('ccOut').textContent=lines.join('\n')+'\n\nWorst disagreement across '+cases.length+' cases (flat + sloped pads): '+worst.toFixed(4)+'° — '+(worst<0.01?'PASS ✓ under the 0.01° gate. One frame: RigCore, in the simulator, the trainer and this lab.':'FAIL — do not trust precision claims until this closes.');
+  });
+}
 })();
 
 </script>
