@@ -304,7 +304,7 @@ function alignChecks(L,s){
 const stratumAt=(L,d)=>L.drill.strata.find(x=>d<x.to);
 
 /* ---- state functions (from loadLevel / build / nudge / tick / finish) ---- */
-function deckKeys(L,phase){return phase==='drill'?['crowd']:L.ctl}
+function deckKeys(L,phase){if(phase==='drill')return['crowd'];const k=['hdg','fa','lat'];for(const x of L.ctl)if(!k.includes(x))k.push(x);return k}
 function sliderRange(L,k){const C=CTL[k];
   if(k==='hdg'&&L.site&&L.site.hdgMin!=null)return{min:L.site.hdgMin,max:L.site.hdgMax,step:C.step};
   return{min:C.min,max:C.max,step:C.step}}
