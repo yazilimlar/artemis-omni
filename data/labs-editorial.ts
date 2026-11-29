@@ -476,12 +476,12 @@ export const labsEditorial: LabEditorial[] = [
     title: "Drill Rig Field Simulator",
     eyebrow: "Construction Intelligence",
     href: "/labs/rig-simulator",
-    statusLabel: "v4.6",
+    statusLabel: "v4.7",
     statusTone: "test",
     Icon: Hammer,
     accentIcon: Landmark,
     description:
-      "A compact, mobile-friendly drill rig field simulator and alignment trainer on the canonical RigCore maths — one clean edition, no version shell: operator cab console, live telemetry, pre-start release, geotechnical profile and instructor fault injection, plus the Site Theory Labs. v4.1 added the Drawings studio (three-view technical drawings of any pile, dimensioned, PNG export), sound and generative music; v4.2 added the mobile Drive Deck and reference-point lab; v4.5 was the Round 4 P0 core pass (shared-maths proof, new physics, AMA). v4.6 makes slew impossible to lose — every drill accounts for the heading control, and it joins the mobile drive dock — and adds Live Views: a live section plus a foot-by-foot depth gauge in feet beside the 3D scene. The Evolution Edition keeps every earlier version at /labs/rig-simulator-evolution.",
+      "A compact, mobile-friendly drill rig field simulator and alignment trainer on the canonical RigCore maths — one clean edition, no version shell: operator cab console, live telemetry, pre-start release, geotechnical profile and instructor fault injection, plus the Site Theory Labs. v4.1 added the Drawings studio (three-view technical drawings of any pile, dimensioned, PNG export), sound and generative music; v4.2 added the mobile Drive Deck and reference-point lab; v4.7 adds the cockpit layout: scene pinned at the top, the full control deck pinned at the bottom — rig and controls on one screen at any scroll position, desktop and mobile. Earlier: P0 core pass (v4.5), slew accounting + Live Views in feet (v4.6). The Evolution Edition keeps every earlier version at /labs/rig-simulator-evolution.",
     signals: ["P0 core · one maths frame, proven", "Survey-to-drill workflow", "Live telemetry + 2D profile", "AMA · mast auto-alignment"],
     commercialPath:
       "Best pilot path: piling and drilling crew alignment training, field-setup practice, and instructor-led fault drills.",
