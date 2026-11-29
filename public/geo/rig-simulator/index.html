@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Drill Rig Alignment Trainer · v5 Cockpit</title>
+<title>Drill Rig Alignment Trainer · v5.2 Cockpit</title>
 <style>
 /* v5 cockpit: the page never scrolls. One grid, sized to the viewport. Only drawers scroll, internally. No sticky positioning. */
 :root{
@@ -69,6 +69,11 @@ button:focus-visible,input:focus-visible,[role=button]:focus-visible{outline:2px
 
 /* main viewport */
 #viewport{position:relative;min-height:0;min-width:0;overflow:hidden;background:var(--bg)}
+#zoomCtl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px;z-index:6}
+#zoomCtl button{min-width:44px;padding:7px 8px;border:1px solid var(--line,#2c3642);border-radius:8px;background:rgba(11,15,20,.82);color:var(--ink,#e9eef3);font:600 13px/1 "Barlow Condensed",Arial,sans-serif;cursor:pointer}
+#zoomCtl button.on{border-color:#f2a71b;color:#f2a71b}
+.drawCv{width:100%;display:block;background:#0b0f14;border:1px solid #2c3642;border-radius:8px}
+#drawCv{height:600px}#plotCv{height:340px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hintBox{position:absolute;left:8px;right:8px;top:8px;max-height:58%;overflow:auto;overscroll-behavior:contain;padding:8px 10px;border-left:3px solid var(--spec);background:#1a212af2;font-size:13.5px;color:#d5dde5;border-radius:4px}
 #toast{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:var(--ink);color:#11161c;font:600 13px/1.2 var(--f-body);padding:7px 11px;border-radius:5px;max-width:90%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -187,7 +192,7 @@ pre.math{background:var(--bg);border:1px solid var(--line);border-radius:6px;pad
     <p id="briefTxt"></p><div class="chips" id="chips"></div>
   </section>
   <section id="strip" aria-label="Instrument strip"><div id="lights"></div><div id="cells"></div></section>
-  <section id="viewport"><canvas id="cv" aria-label="Rig view"></canvas><div id="hintBox" hidden></div><div id="toast" role="status"></div></section>
+  <section id="viewport"><canvas id="cv" aria-label="Rig view"></canvas><div id="hintBox" hidden></div><div id="toast" role="status"></div><div id="zoomCtl"><button type="button" data-act="zoomin" aria-label="Zoom in">+</button><button type="button" id="zoomPct" data-act="zoomreset" aria-label="Reset zoom">100%</button><button type="button" data-act="zoomout" aria-label="Zoom out">\u2212</button><button type="button" id="bSound" data-act="sound" aria-label="Toggle rig sound">Sound off</button></div></section>
   <section id="deck" aria-label="Control deck">
     <div id="ctls"></div>
     <div id="acts">
@@ -314,7 +319,11 @@ function enterLevel(L){
   if(phase==='align'&&L.ctl.includes('hdg')&&L.site&&L.site.hdgMin!=null)s.hdg=clamp(s.hdg,L.site.hdgMin,L.site.hdgMax);
   return{s,phase,depth:0,stalls:0,hint:false,over:0,stalled:0,drilling:false};
 }
-function nudgeValue(s,k,d,L){const C=CTL[k];let v=s[k]+d*C.nudge;v=C.wrap?norm(v):clamp(v,C.min,C.max);if(k==='hdg'&&L&&L.site&&L.site.hdgMin!=null)v=clamp(v,L.site.hdgMin,L.site.hdgMax);return r2(v)}
+/* v5.1 APPROVED DEVIATION (George, t203u, Nov 29 2026): on a level with a restricted slew window the slew +/- nudge
+   clamps to [hdgMin, hdgMax] exactly as the slider does. Without a window (or for any other control) behaviour is the original's, unchanged. */
+function nudgeValue(s,k,d,L){const C=CTL[k];let v=s[k]+d*C.nudge;
+  if(k==='hdg'&&L&&L.site&&L.site.hdgMin!=null)return r2(clamp(v,L.site.hdgMin,L.site.hdgMax));
+  v=C.wrap?norm(v):clamp(v,C.min,C.max);return r2(v)}
 function lockAction(L,st){return(st.phase==='align'&&L.drill&&alignChecks(L,st.s).every(x=>x.r<=1))?'drill':'finish'}
 /* one simulation step; returns a NEW sim object plus an event ('stall'|'unstall'|null). Formula order verbatim from tick(). */
 function drillStep(L,st,dt){
@@ -475,13 +484,13 @@ const C=CORE;
 const K={bg:'#11161c',panel:'#1a212a',line:'#2c3642',ink:'#e9eef3',mute:'#8b98a7',rig:'#f2a71b',spec:'#5fc9e2',ok:'#4fc48d',bad:'#ef6f5e'};
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const TABS=[['brief','Brief'],['theory','Theory'],['terms','Terms'],['calc','Calculator'],['site','Site lab'],['log','Log']];
+const TABS=[['brief','Brief'],['theory','Theory'],['terms','Terms'],['calc','Calculator'],['site','Site lab'],['draw','Drawings'],['plot','Forces'],['log','Log']];
 
 /* ================= STORE ================= */
 function initialState(){
   const levels=C.LEVELS.slice();
   return Object.assign({levels,li:0,best:LS.get('rigtrainer.best',{})||{},view:'2d',anim:{ang:.6,playing:true},
-    drawer:null,tab:'brief',result:null,toast:null,repeat:null,now:0,
+    drawer:null,tab:'brief',result:null,toast:null,repeat:null,now:0,zoom:1,sound:false,samples:[],tRun:0,
     calc:C.fieldCalc('n',{n:'6',deg:'9.46',len:'14',ft:'45.93'}),
     siteIn:{dip:'3.5',dipAz:'40',hdg:'90',n:'8',az:'75',len:'14',elev:'102.40'}},C.enterLevel(levels[0]));
 }
@@ -490,8 +499,8 @@ function reduce(S,a){
   const L=S.levels[S.li],fx=[];let N=S;const up=o=>{N=Object.assign({},N,o)};
   const keys=C.deckKeys(L,S.phase);
   switch(a.type){
-    case 'LOAD':{const li=C.clamp(a.i,0,S.levels.length-1);up(Object.assign({li,drawer:null,result:null,repeat:null,toast:null},C.enterLevel(S.levels[li])));break}
-    case 'RESET':up(Object.assign({repeat:null},C.enterLevel(L)));break;
+    case 'LOAD':{const li=C.clamp(a.i,0,S.levels.length-1);up(Object.assign({li,drawer:null,result:null,repeat:null,toast:null,samples:[],tRun:0},C.enterLevel(S.levels[li])));break}
+    case 'RESET':up(Object.assign({repeat:null,samples:[],tRun:0},C.enterLevel(L)));break;
     case 'SET':if(keys.includes(a.k)&&Number.isFinite(a.v))up({s:Object.assign({},S.s,{[a.k]:(a.k==='hdg'&&L.site&&L.site.hdgMin!=null)?C.clamp(a.v,L.site.hdgMin,L.site.hdgMax):a.v})});break;
     case 'NUDGE':if(keys.includes(a.k))up({s:Object.assign({},S.s,{[a.k]:C.nudgeValue(S.s,a.k,a.d,L)})});break;
     case 'REPEAT_START':if(keys.includes(a.k))up({repeat:{k:a.k,d:a.d,next:a.t+380}});break;
@@ -512,6 +521,9 @@ function reduce(S,a){
       const o={now:a.t};
       if(S.phase==='drill'&&(S.drilling||S.stalled>0)){
         const r=C.drillStep(L,S,a.dt);Object.assign(o,{depth:r.depth,stalls:r.stalls,over:r.over,stalled:r.stalled,drilling:r.drilling});
+        o.tRun=(S.tRun||0)+a.dt;const sa=C.stratumAt(L,r.depth),tq=S.s.crowd*sa.h,rf=Math.round(S.s.crowd*3.2+85);
+        const sm0=S.samples||[],lastS=sm0[sm0.length-1];
+        if(!lastS||o.tRun-lastS.t>=.25||r.depth!==lastS.d){const sm=sm0.concat([{t:+o.tRun.toFixed(2),d:r.depth,tq:Math.round(tq),rf}]);o.samples=sm.length>480?sm.slice(-480):sm}
         if(r.ev==='stall'){o.toast=toastAt(a.t,'Rotary stalled in '+r.evStratum.toLowerCase()+'. Back off the crowd.');fx.push(['vibrate',120])}
       }
       if(S.repeat&&a.t>=S.repeat.next&&keys.includes(S.repeat.k)){o.s=Object.assign({},S.s,{[S.repeat.k]:C.nudgeValue(S.s,S.repeat.k,S.repeat.d,L)});o.repeat=Object.assign({},S.repeat,{next:a.t+70})}
@@ -527,6 +539,11 @@ function reduce(S,a){
     case 'RANDOM':{const lv=S.levels.slice();if(lv[lv.length-1].name==='Random challenge')lv[lv.length-1]=a.L;else lv.push(a.L);
       up({levels:lv});N=reduce(N,{type:'LOAD',i:lv.length-1})[0];N=Object.assign({},N,{toast:toastAt(a.t,'Random challenge generated: 1:'+a.L.target.n+' at '+C.az3(a.L.target.az))});break}
     case 'EXPORT':fx.push(['export',S.best]);up({toast:toastAt(a.t,a.count?('Exported '+a.count+' attempt(s) + best stars.'):'No attempts logged yet — finish a drill first.')});break;
+    case 'ZOOM':up({zoom:C.clamp(Math.round(((S.zoom||1)+a.d)*100)/100,.5,2.5)});break;
+    case 'ZOOM_RESET':up({zoom:1});break;
+    case 'SOUND':up({sound:!S.sound});fx.push(['sound',!S.sound]);break;
+    case 'EXPORT_DRAW':fx.push(['exportDraw']);break;
+    case 'EXPORT_PLOT':fx.push(['exportPlot']);break;
     case 'ANIM_TOGGLE':up({anim:{ang:S.anim.ang,playing:!S.anim.playing}});break;
     case 'ANIM_ROT':up({anim:{ang:S.anim.ang+a.d,playing:S.anim.playing}});break;
     case 'ANIM_RESET':up({anim:{ang:.6,playing:S.anim.playing}});break;
@@ -543,6 +560,9 @@ function dispatch(a){
 function runEffect([k,v]){
   if(k==='saveBest')LS.set('rigtrainer.best',v);
   else if(k==='log'){const log=LS.get('rigtrainer.log',[]);log.push(v);LS.set('rigtrainer.log',log.slice(-200))}
+  else if(k==='sound')soundSet(v);
+  else if(k==='exportDraw')dlCanvas('drawCv','drill-rig-drawings.png');
+  else if(k==='exportPlot')dlCanvas('plotCv','drill-rig-forces.png');
   else if(k==='vibrate'){try{if(navigator.vibrate)navigator.vibrate(v)}catch(e){}}
   else if(k==='export'){const log=LS.get('rigtrainer.log',[]);
     const payload={trainer:'Drill Rig Alignment Trainer — v5 Cockpit',exported:new Date().toISOString(),best:v,attempts:log};
@@ -584,6 +604,9 @@ function render(S){
   $('bMain').className=S.phase==='drill'?'':'pri';
   const bd=$('bDrill');bd.classList.toggle('on',S.drilling);bd.classList.toggle('stall',S.stalled>0);setText(bd,S.stalled>0?'Stalled':'Hold to drill');
   $('bHint').classList.toggle('on',S.hint);$('bHint').setAttribute('aria-pressed',S.hint);
+  const zp=$('zoomPct');if(zp)setText(zp,Math.round((S.zoom||1)*100)+'%');
+  const zc=$('zoomCtl');if(zc)zc.style.display=S.view==='2d'?'none':'flex';
+  const bs=$('bSound');if(bs){setText(bs,S.sound?'Sound on':'Sound off');bs.classList.toggle('on',!!S.sound)}
   /* viewport overlays */
   $('hintBox').hidden=!S.hint;setText($('hintBox'),L.hint);
   if(S.toast)setText($('toast'),S.toast.text);$('toast').classList.toggle('on',!!S.toast);
@@ -625,6 +648,8 @@ function renderDrawer(S,L){
         <label for="sAz">Design toe azimuth φ (°)</label><input id="sAz" data-site="az" type="number" inputmode="decimal" step="1" min="0" max="359">
         <label for="sLen">Drilled length L (m)</label><input id="sLen" data-site="len" type="number" inputmode="decimal" step="0.5" min="1">
         <label for="sElev">Entry elevation at pin (m, from datum)</label><input id="sElev" data-site="elev" type="number" inputmode="decimal" step="0.05"></div><div class="calcOut" id="sOut"></div>`;
+      else if(t==='draw')body.innerHTML=`<p class="note">Three-view technical drawing of the current pile, drawn live from the rig state. Front = elevation in the heading plane, Side = elevation across it, Plan = north up. Axis geometry only — pile diameter is not scheduled in this trainer.</p><canvas id="drawCv" class="drawCv"></canvas><div class="acts"><button type="button" data-act="exportdraw">Export PNG</button></div>`;
+      else if(t==='plot')body.innerHTML=`<p class="note">Reaction model (trainer values): crowd force = crowd % \u00d7 320 kN + 85 kN string weight; torque demand = crowd \u00d7 stratum resistance. Samples are taken while drilling a drill with a target depth.</p><canvas id="plotCv" class="drawCv"></canvas><div class="calcOut" id="plotOut"></div><div class="acts"><button type="button" data-act="exportplot">Export PNG</button></div>`;
       else if(t==='log'){const p=C.progress(S.best,S.levels.length),n=LS.get('rigtrainer.log',[]).length;
         body.innerHTML=`<div class="progBar"><span style="width:${p.pct}%"></span></div><p class="note">${p.tot} of ${p.mx} stars · ${n} attempt(s) logged on this device.</p><div class="acts"><button type="button" data-act="export">Export log (JSON)</button><button type="button" class="pri" data-act="random">Random challenge</button></div>`}
     }
@@ -636,6 +661,8 @@ function renderDrawer(S,L){
       setText($('liveLine'),`Live from your current rig: batter ${C.fmtRatio(c)}, toe azimuth ${c.theta<.3?'—':C.az3(c.toeAz)}, pad split at this heading ${ps.fa.toFixed(2)}° / ${ps.lat.toFixed(2)}° (zero on flat-ground drills).`)}
     if(S.tab==='calc'){[['cN','n'],['cDeg','deg'],['cLen','len'],['cFt','ft']].forEach(([id,f])=>{const e=$(id);if(document.activeElement!==e&&e.value!==S.calc[f])e.value=S.calc[f]});setText($('cOut'),S.calc.out)}
     if(S.tab==='site'){Object.entries({sDip:'dip',sDipAz:'dipAz',sHdg:'hdg',sN:'n',sAz:'az',sLen:'len',sElev:'elev'}).forEach(([id,f])=>{const e=$(id);if(document.activeElement!==e&&e.value!==S.siteIn[f])e.value=S.siteIn[f]});setText($('sOut'),C.siteLab(S.siteIn))}
+    if(S.tab==='draw')paintDrawings(S,L);
+    if(S.tab==='plot'){paintPlot(S,L);const sm=S.samples||[],lz=sm[sm.length-1],po=$('plotOut');if(po)setText(po,sm.length?('t '+lz.t.toFixed(1)+' s \u00b7 depth '+lz.d.toFixed(2)+' m \u00b7 torque '+lz.tq+' % \u00b7 reaction '+lz.rf+' kN \u00b7 '+sm.length+' samples'):'No samples yet \u2014 lock the mast and hold Drill.')}
   }
   if(built){const f=$('dBody').querySelector('.pri')||$('dClose');try{f.focus({preventScroll:true})}catch(e){}}
 }
@@ -658,6 +685,12 @@ document.addEventListener('click',e=>{
     case 'next':dispatch({type:'NEXT'});break;
     case 'random':dispatch({type:'RANDOM',L:C.randomChallenge(Math.random)});break;
     case 'export':dispatch({type:'EXPORT',count:LS.get('rigtrainer.log',[]).length});break;
+    case 'zoomin':dispatch({type:'ZOOM',d:.25});break;
+    case 'zoomout':dispatch({type:'ZOOM',d:-.25});break;
+    case 'zoomreset':dispatch({type:'ZOOM_RESET'});break;
+    case 'sound':dispatch({type:'SOUND'});break;
+    case 'exportdraw':dispatch({type:'EXPORT_DRAW'});break;
+    case 'exportplot':dispatch({type:'EXPORT_PLOT'});break;
   }
 });
 document.addEventListener('keydown',e=>{
@@ -684,6 +717,7 @@ bd.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){
 bd.addEventListener('keyup',()=>dispatch({type:'DRILL_STOP'}));
 /* canvas: drag to rotate 3D, tap to pause/play */
 const cv=$('cv');let drag=null;
+cv.addEventListener('wheel',e=>{if(S.view==='2d')return;e.preventDefault();dispatch({type:'ZOOM',d:e.deltaY<0?.1:-.1})},{passive:false});
 cv.addEventListener('pointerdown',e=>{if(S.view==='2d')return;drag={x:e.clientX,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.moved+=Math.abs(dx);if(dx)dispatch({type:'ANIM_ROT',d:dx*.01})});
 cv.addEventListener('pointerup',()=>{if(drag&&drag.moved<4)dispatch({type:'ANIM_TOGGLE'});drag=null});
@@ -785,6 +819,11 @@ function drawPlan(x0,w,h){
 function wrapText(ctx,text,x,y,maxW,lh){let yy=y;text.split('\n').forEach(par=>{let line='';par.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){ctx.fillText(line,x,yy);yy+=lh;line=w}else line=t});ctx.fillText(line,x,yy);yy+=lh});return yy}
 function textBlock(ctx,lines,W,col){ctx.font='500 11px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='left';ctx.fillStyle=col||'#d5dde5';return wrapText(ctx,lines,8,16,W-16,14)}
 /* live 3D of the CURRENT rig: design axis vs true axis, gravity vertical, pad + normal, tip delta */
+/* label placer: shifts a label down in 13px steps until it no longer overlaps an already placed label */
+function labeler(ctx){const placed=[];return(t,p,col,al)=>{ctx.font='600 11px "Barlow Condensed","Arial Narrow",Arial,sans-serif';ctx.fillStyle=col;ctx.textAlign=al||'left';
+  const w=ctx.measureText(t).width,x0=al==='right'?p[0]-6-w:p[0]+5;let y=p[1]-4;
+  for(let i=0;i<8;i++){const hit=placed.some(r=>x0<r[2]&&x0+w>r[0]&&y-10<r[3]&&y>r[1]);if(!hit)break;y+=13}
+  placed.push([x0,y-10,x0+w,y]);ctx.fillText(t,al==='right'?x0+w:x0,y)}}
 function paint3d(ctx,W,H,S){
   const C=CORE,L=S.levels[S.li],s=S.s,c=C.calc(L,s),rad=C.rad,deg=C.deg,ang=S.anim.ang;
   ctx.clearRect(0,0,W,H);
@@ -797,10 +836,10 @@ function paint3d(ctx,W,H,S){
   const info=`LIVE 3D · ${S.anim.playing?'rotating':'paused'} · drag to turn, tap to pause\nTRUE axis θ ${c.theta.toFixed(2)}° → toe ${c.theta<.3?'—':C.az3(c.toeAz)}${L.target.n?` · DESIGN θ ${tt.toFixed(2)}° → ${C.az3(phD)}`:' · DESIGN plumb'}\n${L.site?`Pad ${dip.toFixed(1)}° → ${C.az3(dipAz)} · angle to ground normal θₙ ${thN.toFixed(2)}° · `:''}|Δ_tip| at ${Lm.toFixed(2)} m = ${(mT*1000).toFixed(0)} mm${S.phase==='drill'?` · drilled ${S.depth.toFixed(2)} m`:''}`;
   const top=textBlock(ctx,info,W)+4;
   const R=Math.max(6,Lm*.55),upE=.64*Lm+R*.46+1,dnE=Lm+R*.46+1.5,h=H-top-6;
-  const k=Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2,cy=top+upE*k;
+  const k=(S.zoom||1)*Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2,cy=top+upE*k;
   const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[cx+x*k,cy-U*k+y*k*.32]};
   const line=(a,b,col,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])};
-  const txt=(t,p,col,al)=>{ctx.font='600 11px "Barlow Condensed","Arial Narrow",Arial,sans-serif';ctx.fillStyle=col;ctx.textAlign=al||'left';ctx.fillText(t,p[0]+(al==='right'?-6:5),p[1]-4)};
+  const txt=labeler(ctx);
   const tb=Math.tan(rad(dip)),gz=(E,N)=>-tb*(E*Math.sin(rad(dipAz))+N*Math.cos(rad(dipAz)));
   ctx.globalAlpha=.9;
   for(let g=-R;g<=R+1e-9;g+=R/4){line(P(g,-R,gz(g,-R)),P(g,R,gz(g,R)),'#222b35',1);line(P(-R,g,gz(-R,g)),P(R,g,gz(R,g)),'#222b35',1)}
@@ -813,7 +852,7 @@ function paint3d(ctx,W,H,S){
   line(P(0,0,0),P(0,0,Lm*.55),'#e9eef3',1.3,[4,4]);txt('VERTICAL',P(0,0,Lm*.55),'#e9eef3');
   if(L.site){const n=Ng.map(v=>v*Lm*.5);line(P(0,0,0),P(...n),'#5fc9e2',1.3,[4,4]);txt('NORMAL N̂',P(...n),'#5fc9e2')}
   /* mast above ground: opposite the toe */
-  const mast=Da.map(v=>-v*Lm*.6);line(P(0,0,0),P(...mast),'#f2a71b',5);txt('MAST',P(...mast),'#f2a71b');
+  const mast=Da.map(v=>-v*Lm*.6);line(P(0,0,0),P(...mast),'#f2a71b',5);txt('MAST',P(...mast),'#f2a71b','right');
   line(P(0,0,0),P(...tipD),'#5fc9e2',3,[7,4]);txt('DESIGN TIP',P(...tipD),'#5fc9e2','right');
   line(P(0,0,0),P(...tipA),'#f2a71b',2,[6,4]);
   if(S.phase==='drill'){const dd=Da.map(v=>v*S.depth);line(P(0,0,0),P(...dd),S.stalled?'#ef6f5e':'#f2a71b',5)}
@@ -826,11 +865,11 @@ function paintDemo(ctx,W,H,S){
   const C=CORE,ang=S.anim.ang,g=C.animDemo(ang,S.now||performance.now(),S.anim.playing);
   ctx.clearRect(0,0,W,H);
   const top=textBlock(ctx,'3D REFERENCE DEMO · drag to turn, tap to pause\n'+g.text,W)+2;
-  const sc=Math.min(W/500,(H-top)/330),ox=(W-500*sc)/2,oy=top;
+  const sc=(S.zoom||1)*Math.min(W/500,(H-top)/330),ox=(W-500*sc)/2,oy=top;
   ctx.save();ctx.translate(ox,oy);ctx.scale(sc,sc);
   const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[250+x*13,205-(U*13)+y*4.2]};
   const line=(a,b,col,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])};
-  const txt=(t,p,col)=>{ctx.font='600 11px "Barlow Condensed","Arial Narrow",Arial,sans-serif';ctx.fillStyle=col;ctx.textAlign='left';ctx.fillText(t,p[0]+5,p[1]-4)};
+  const txt=labeler(ctx);
   const O=[0,0,0],tb=Math.tan(C.rad(g.dip)),gz=(E,N)=>-tb*(E*Math.sin(C.rad(g.dipAz))+N*Math.cos(C.rad(g.dipAz)));
   const cs=[[-9,-9],[9,-9],[9,9],[-9,9]].map(([E,N])=>P(E,N,gz(E,N)));
   ctx.beginPath();cs.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='rgba(95,201,226,.08)';ctx.fill();ctx.strokeStyle='#2c3642';ctx.stroke();
@@ -846,19 +885,95 @@ function paintDemo(ctx,W,H,S){
 function paint(){if(W<2||H<2)return;ctx.save();
   if(S.view==='2d')paint2d(ctx,W,H,S,K);else if(S.view==='3d')paint3d(ctx,W,H,S);else paintDemo(ctx,W,H,S);ctx.restore()}
 
+/* ================= v5.2 ADDITIONS: drawings, forces plot, rig sound ================= */
+function fitCv(cv,hCss){const d=window.devicePixelRatio||1,w=cv.clientWidth||320,Wd=Math.max(2,Math.round(w*d)),H=Math.max(2,Math.round(hCss*d));
+  if(cv.width!==Wd||cv.height!==H){{cv.width=Wd;cv.height=H}}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,w,hCss]}
+function dlCanvas(id,name){const cv=$(id);if(!cv)return;try{const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download=name;a.click()}catch(e){}}
+function paintDrawings(S,L){const cv=$('drawCv');if(!cv)return;const[g,w,h]=fitCv(cv,600),s=S.s,c=C.calc(L,s);
+  const Lm=L.drill?L.drill.target:12,faT=C.trueFA(L,s),laT=C.trueLat(L,s),rad=C.rad;
+  g.clearRect(0,0,w,h);g.fillStyle='#0b0f14';g.fillRect(0,0,w,h);
+  const title=(y,t)=>{g.fillStyle='#8b98a7';g.font='600 12px "Barlow Condensed",Arial';g.textAlign='left';g.fillText(t,12,y+16)};
+  const frame=(y,hh)=>{g.strokeStyle='#2c3642';g.strokeRect(6.5,y+.5,w-13,hh-10)};
+  const elev=(y,hh,ang,lab)=>{frame(y,hh);title(y,lab);const gx=w/2,gy=y+hh*.34,sc=(hh*.52)/Lm,a=rad(ang);
+    g.strokeStyle='#5a6672';g.beginPath();g.moveTo(14,gy);g.lineTo(w-14,gy);g.stroke();
+    g.strokeStyle='#5fc9e2';g.setLineDash([5,4]);g.beginPath();g.moveTo(gx,gy-14);g.lineTo(gx,gy+Lm*sc);g.stroke();g.setLineDash([]);
+    const tip=[gx+Math.sin(a)*Lm*sc,gy+Math.cos(a)*Lm*sc],top=[gx-Math.sin(a)*Lm*.5*sc,gy-Math.cos(a)*Lm*.5*sc];
+    g.strokeStyle='#f2a71b';g.lineWidth=3;g.beginPath();g.moveTo(top[0],top[1]);g.lineTo(tip[0],tip[1]);g.stroke();g.lineWidth=1;
+    if(S.phase==='drill'&&S.depth>0){const dd=[gx+Math.sin(a)*S.depth*sc,gy+Math.cos(a)*S.depth*sc];g.strokeStyle='#ef6f5e';g.lineWidth=4;g.beginPath();g.moveTo(gx,gy);g.lineTo(dd[0],dd[1]);g.stroke();g.lineWidth=1}
+    g.fillStyle='#e9eef3';g.font='600 12px "Barlow Condensed",Arial';g.fillText('axis '+ang.toFixed(2)+'° · length '+Lm.toFixed(2)+' m · vert. depth '+(Lm*Math.cos(rad(c.theta))).toFixed(2)+' m · toe offset '+(Lm*Math.sin(a)).toFixed(2)+' m',12,y+hh-18)};
+  elev(0,200,faT,'FRONT ELEVATION · heading plane ('+C.az3(s.hdg)+')');
+  elev(200,200,laT,'SIDE ELEVATION · across heading');
+  {const y=400,hh=200;frame(y,hh);title(y,'PLAN · north up');const cx=w/2,cy=y+112;
+   const trav=Lm*Math.sin(rad(c.theta)),travD=Lm*Math.sin(rad(C.tTheta(L))),R=Math.max(7,trav+1.5,s.rad+1.5),sc=(Math.min(w,340)/2-26)/R;
+   const P=(E,N)=>[cx+E*sc,cy-N*sc];
+   g.strokeStyle='#2c3642';g.beginPath();g.arc(cx,cy,R*sc,0,7);g.stroke();
+   g.fillStyle='#e9eef3';g.font='600 12px "Barlow Condensed",Arial';g.fillText('N ↑',cx-8,y+30);
+   const hd=[Math.sin(rad(s.hdg)),Math.cos(rad(s.hdg))],sc2=P(-hd[0]*s.rad,-hd[1]*s.rad);
+   g.strokeStyle='#b9871f';g.lineWidth=2;g.beginPath();g.moveTo(sc2[0],sc2[1]);g.lineTo(cx,cy);g.stroke();g.lineWidth=1;
+   g.fillStyle='#b9871f';g.beginPath();g.arc(sc2[0],sc2[1],3.5,0,7);g.fill();g.fillText('SLEW CENTRE',sc2[0]+6,sc2[1]);
+   const ta=[Math.sin(rad(c.toeAz)),Math.cos(rad(c.toeAz))],tp=P(ta[0]*trav,ta[1]*trav);
+   g.strokeStyle='#f2a71b';g.lineWidth=2.5;g.beginPath();g.moveTo(cx,cy);g.lineTo(tp[0],tp[1]);g.stroke();g.lineWidth=1;
+   g.fillStyle='#f2a71b';g.beginPath();g.arc(tp[0],tp[1],3.5,0,7);g.fill();g.fillText('TIP',tp[0]+6,tp[1]);
+   let dtxt='plan Δtip — (plumb / no design batter)';
+   if(L.target.n){const da=[Math.sin(rad(L.target.az)),Math.cos(rad(L.target.az))],dp=P(da[0]*travD,da[1]*travD);
+     g.strokeStyle='#5fc9e2';g.setLineDash([5,4]);g.beginPath();g.moveTo(cx,cy);g.lineTo(dp[0],dp[1]);g.stroke();g.setLineDash([]);
+     g.fillStyle='#5fc9e2';g.beginPath();g.arc(dp[0],dp[1],3.5,0,7);g.fill();g.fillText('DESIGN TIP',dp[0]+6,dp[1]);
+     dtxt='plan Δtip '+(Math.hypot(tp[0]-dp[0],tp[1]-dp[1])/sc*1000).toFixed(0)+' mm'}
+   g.fillStyle='#e9eef3';g.beginPath();g.arc(cx,cy,3,0,7);g.fill();
+   g.fillText('heading '+C.az3(s.hdg)+' · radius '+s.rad.toFixed(2)+' m · toe travel '+trav.toFixed(2)+' m · '+dtxt,12,y+hh-18)}}
+function paintPlot(S,L){const cv=$('plotCv');if(!cv)return;const[g,w,h]=fitCv(cv,340),sm=S.samples||[];
+  g.clearRect(0,0,w,h);g.fillStyle='#0b0f14';g.fillRect(0,0,w,h);
+  g.fillStyle='#8b98a7';g.font='600 12px "Barlow Condensed",Arial';g.textAlign='left';
+  if(!sm.length){g.fillText('No samples yet — lock the mast and hold Drill on a drill with a target depth.',12,24);return}
+  const tgt=L.drill?L.drill.target:Math.max(1,sm[sm.length-1].d),tMax=Math.max(10,sm[sm.length-1].t),rMax=450;
+  const ax=(x0,y0,x1,y1)=>{g.strokeStyle='#2c3642';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
+  /* panel 1: vs time */
+  const X0=38,X1=w-38,Y0=22,Y1=196;ax(X0,Y1,X1,Y1);ax(X0,Y0,X0,Y1);ax(X1,Y0,X1,Y1);
+  g.fillText('REACTION kN (left) · DEPTH m (right) — vs TIME s',X0,14);
+  g.fillText('0',6,Y1);g.fillText(String(rMax),6,Y0+8);g.fillText('0',X1+6,Y1);g.fillText(tgt.toFixed(0)+' m',X1+6,Y0+8);g.fillText(tMax.toFixed(0)+' s',X1-18,Y1+16);
+  const line=(get,max,col,dash)=>{g.strokeStyle=col;g.lineWidth=2;g.setLineDash(dash||[]);g.beginPath();sm.forEach((p,i)=>{const x=X0+(p.t/tMax)*(X1-X0),y=Y1-(get(p)/max)*(Y1-Y0);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([]);g.lineWidth=1};
+  line(p=>p.rf,rMax,'#f2a71b');line(p=>p.d,tgt,'#5fc9e2',[5,4]);
+  /* panel 2: reaction vs depth */
+  const Z0=226,Z1=326;ax(X0,Z1,X1,Z1);ax(X0,Z0,X0,Z1);
+  g.fillText('REACTION kN — vs DEPTH m',X0,Z0-8);g.fillText('0',6,Z1);g.fillText(String(rMax),6,Z0+8);g.fillText(tgt.toFixed(0)+' m',X1-24,Z1+16);
+  g.strokeStyle='#ef6f5e';g.lineWidth=2;g.beginPath();sm.forEach((p,i)=>{const x=X0+(p.d/tgt)*(X1-X0),y=Z1-(p.rf/rMax)*(Z1-Z0);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.lineWidth=1}
+/* rig sound: generative WebAudio — diesel idle, drilling rumble + rotary whine,
+   hammer pulses in hard strata, stall thud. Created on the user's Sound tap only. */
+let AC=null,sndN=null,lastStall=false,lastPulse=0;
+function soundInit(){if(AC)return;const Cx=window.AudioContext||window.webkitAudioContext;if(!Cx)return;AC=new Cx();
+  const nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),ch=nb.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=nb;src.loop=true;
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=220;
+  const ng=AC.createGain();ng.gain.value=0;src.connect(lp);lp.connect(ng);ng.connect(AC.destination);src.start();
+  const eo=AC.createOscillator();eo.type='sawtooth';eo.frequency.value=52;const eg=AC.createGain();eg.gain.value=0;eo.connect(eg);eg.connect(AC.destination);eo.start();
+  const wo=AC.createOscillator();wo.type='sine';wo.frequency.value=380;const wg=AC.createGain();wg.gain.value=0;wo.connect(wg);wg.connect(AC.destination);wo.start();
+  sndN={lp,ng,eg,eo,wg,wo}}
+function soundSet(on){if(on){soundInit();if(AC&&AC.state==='suspended')AC.resume()}else if(AC)AC.suspend()}
+function soundTick(S,t){if(!AC||!sndN||AC.state!=='running')return;const L=S.levels[S.li],T=AC.currentTime;
+  const drilling=S.phase==='drill'&&S.drilling,stalled=S.stalled>0;
+  const sa=(S.phase==='drill'&&L.drill)?C.stratumAt(L,S.depth):null,tq=sa?S.s.crowd*sa.h:0;
+  sndN.ng.gain.setTargetAtTime(drilling?.05+Math.min(.12,tq*.0012):.012,T,.09);
+  sndN.lp.frequency.setTargetAtTime(drilling?180+tq*7:160,T,.1);
+  sndN.eg.gain.setTargetAtTime(drilling?.02:.008,T,.1);sndN.eo.frequency.setTargetAtTime(drilling?52+tq*.25:50,T,.1);
+  sndN.wg.gain.setTargetAtTime(drilling?.012:0,T,.1);sndN.wo.frequency.setTargetAtTime(320+tq*5+S.s.crowd*2,T,.1);
+  if(drilling&&sa&&sa.h>=1.2&&t-lastPulse>450){lastPulse=t;const gn=sndN.ng.gain;gn.cancelScheduledValues(T);gn.setValueAtTime(.22,T);gn.exponentialRampToValueAtTime(.06,T+.09)}
+  if(stalled&&!lastStall){const gn=sndN.ng.gain;gn.cancelScheduledValues(T);gn.setValueAtTime(.3,T);gn.exponentialRampToValueAtTime(.02,T+.25)}
+  lastStall=stalled}
+
 /* ================= ONE LOOP ================= */
 let last=0;
 function loop(t){
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
   if((S.phase==='drill'&&(S.drilling||S.stalled>0))||S.repeat||S.toast||(S.view!=='2d'&&S.anim.playing&&!S.drawer))dispatch({type:'TICK',dt,t});
   if(pendingRevoke&&t>pendingRevoke.at){URL.revokeObjectURL(pendingRevoke.url);pendingRevoke=null}
+  soundTick(S,t);
   if(dirty){dirty=false;paint()}
   requestAnimationFrame(loop);
 }
 render(S);requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true});
 /* read-only test/inspection hook (no writes except through dispatch) */
-window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.0.0'});
+window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.2.0'});
 })();
 
 </script>
