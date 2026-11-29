@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>Drill Rig Alignment Trainer · v5.2 Cockpit</title>
+<title>Drill Rig Alignment Trainer · v5.3 Cockpit</title>
 <style>
 /* v5 cockpit: the page never scrolls. One grid, sized to the viewport. Only drawers scroll, internally. No sticky positioning. */
 :root{
@@ -718,6 +718,11 @@ bd.addEventListener('keyup',()=>dispatch({type:'DRILL_STOP'}));
 /* canvas: drag to rotate 3D, tap to pause/play */
 const cv=$('cv');let drag=null;
 cv.addEventListener('wheel',e=>{if(S.view==='2d')return;e.preventDefault();dispatch({type:'ZOOM',d:e.deltaY<0?.1:-.1})},{passive:false});
+const pinch={pts:new Map(),dist:0};
+cv.addEventListener('pointerdown',e=>{pinch.pts.set(e.pointerId,[e.clientX,e.clientY]);if(pinch.pts.size===2){const[a,b]=[...pinch.pts.values()];pinch.dist=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null}});
+cv.addEventListener('pointermove',e=>{if(!pinch.pts.has(e.pointerId))return;pinch.pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch.pts.size===2&&pinch.dist>0){const[a,b]=[...pinch.pts.values()];const nd=Math.hypot(a[0]-b[0],a[1]-b[1]);const dz=(nd-pinch.dist)/160;if(Math.abs(dz)>.01){dispatch({type:'ZOOM',d:+dz.toFixed(2)});pinch.dist=nd}}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{pinch.pts.delete(e.pointerId);if(pinch.pts.size<2)pinch.dist=0}));
 cv.addEventListener('pointerdown',e=>{if(S.view==='2d')return;drag={x:e.clientX,moved:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;drag.x=e.clientX;drag.moved+=Math.abs(dx);if(dx)dispatch({type:'ANIM_ROT',d:dx*.01})});
 cv.addEventListener('pointerup',()=>{if(drag&&drag.moved<4)dispatch({type:'ANIM_TOGGLE'});drag=null});
@@ -833,31 +838,59 @@ function paint3d(ctx,W,H,S){
   const Dd=dirv(tt,phD),Da=dirv(c.theta,c.toeAz),Ng=[Math.sin(rad(dip))*Math.sin(rad(dipAz)),Math.sin(rad(dip))*Math.cos(rad(dipAz)),Math.cos(rad(dip))];
   const tipD=Dd.map(v=>v*Lm),tipA=Da.map(v=>v*Lm),dT=tipA.map((v,i)=>v-tipD[i]),mT=Math.hypot(...dT);
   const thN=deg(Math.acos(Math.max(-1,Math.min(1,-(Da[0]*Ng[0]+Da[1]*Ng[1]+Da[2]*Ng[2])))));
-  const info=`LIVE 3D · ${S.anim.playing?'rotating':'paused'} · drag to turn, tap to pause\nTRUE axis θ ${c.theta.toFixed(2)}° → toe ${c.theta<.3?'—':C.az3(c.toeAz)}${L.target.n?` · DESIGN θ ${tt.toFixed(2)}° → ${C.az3(phD)}`:' · DESIGN plumb'}\n${L.site?`Pad ${dip.toFixed(1)}° → ${C.az3(dipAz)} · angle to ground normal θₙ ${thN.toFixed(2)}° · `:''}|Δ_tip| at ${Lm.toFixed(2)} m = ${(mT*1000).toFixed(0)} mm${S.phase==='drill'?` · drilled ${S.depth.toFixed(2)} m`:''}`;
+  const strata=L.drill?L.drill.strata:C.STRATA_A;
+  const info=`LIVE 3D · ${S.anim.playing?'rotating':'paused'} · drag to turn, pinch or +/− to zoom (${Math.round((S.zoom||1)*100)}%)\nTRUE axis θ ${c.theta.toFixed(2)}° → toe ${c.theta<.3?'—':C.az3(c.toeAz)}${L.target.n?` · DESIGN θ ${tt.toFixed(2)}° → ${C.az3(phD)}`:' · DESIGN plumb'}\n${L.site?`Pad ${dip.toFixed(1)}° → ${C.az3(dipAz)} · angle to ground normal θₙ ${thN.toFixed(2)}° · `:''}|Δ_tip| at ${Lm.toFixed(2)} m = ${(mT*1000).toFixed(0)} mm${S.phase==='drill'?` · drilled ${S.depth.toFixed(2)} m`:''}`;
   const top=textBlock(ctx,info,W)+4;
   const R=Math.max(6,Lm*.55),upE=.64*Lm+R*.46+1,dnE=Lm+R*.46+1.5,h=H-top-6;
-  const k=(S.zoom||1)*Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2,cy=top+upE*k;
-  const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[cx+x*k,cy-U*k+y*k*.32]};
+  const zm=S.zoom||1,foc=(1-1/zm)*(-Lm*.32);
+  const k=zm*Math.max(1,Math.min(W/(2*R*1.45+2),h/(upE+dnE))),cx=W/2,cy=top+(upE-foc)*k;
+  const P=(E,N,U)=>{const ca=Math.cos(ang),sa=Math.sin(ang);const x=E*ca-N*sa,y=E*sa+N*ca;return[cx+x*k,cy-(U-foc)*k+y*k*.32]};
   const line=(a,b,col,w,dash)=>{ctx.beginPath();ctx.setLineDash(dash||[]);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.setLineDash([])};
+  const poly=(pts,fill,stroke)=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
   const txt=labeler(ctx);
   const tb=Math.tan(rad(dip)),gz=(E,N)=>-tb*(E*Math.sin(rad(dipAz))+N*Math.cos(rad(dipAz)));
+  /* --- soil strata: geological section wall at the back (N = +R) + boundary planes --- */
+  let dPrev=0;const layers=[];
+  for(const st of strata){const d1=Math.min(st.to,Lm+2);layers.push([dPrev,d1,st]);dPrev=st.to;if(st.to>=Lm+2)break}
+  for(const[d0,d1,st] of layers){
+    const wall=[P(-R,R,gz(-R,R)-d0),P(R,R,gz(R,R)-d0),P(R,R,gz(R,R)-d1),P(-R,R,gz(-R,R)-d1)];
+    ctx.globalAlpha=.6;poly(wall,st.c,null);ctx.globalAlpha=1;
+    poly(wall,null,'#3a4552');
+    if(d0>0)poly([P(-R,-R,gz(-R,-R)-d0),P(R,-R,gz(R,-R)-d0),P(R,R,gz(R,R)-d0),P(-R,R,gz(-R,R)-d0)],'rgba(233,238,243,.045)',null);
+    txt(st.n.toUpperCase()+' '+d0.toFixed(0)+(st.to>90?' m + · BEDROCK':'–'+d1.toFixed(0)+' m'),P(R,R,gz(R,R)-(d0+d1)/2),'#aeb9c4','right');
+  }
+  /* --- pad (ground) plane --- */
   ctx.globalAlpha=.9;
   for(let g=-R;g<=R+1e-9;g+=R/4){line(P(g,-R,gz(g,-R)),P(g,R,gz(g,R)),'#222b35',1);line(P(-R,g,gz(-R,g)),P(R,g,gz(R,g)),'#222b35',1)}
   const cs=[[-R,-R],[R,-R],[R,R],[-R,R]].map(([E,N])=>P(E,N,gz(E,N)));
-  ctx.beginPath();cs.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle='rgba(95,201,226,.06)';ctx.fill();ctx.strokeStyle='#2c3642';ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;
-  txt('N',P(0,R+1,gz(0,R+1)),'#e9eef3');txt(L.site?`PAD ${dip.toFixed(1)}° → ${C.az3(dipAz)}`:'LEVEL PAD',cs[2],'#8b98a7');
+  poly(cs,'rgba(95,201,226,.06)','#2c3642');ctx.globalAlpha=1;
+  txt('N',P(0,R+1,gz(0,R+1)),'#e9eef3');txt(L.site?`PAD PLANE ${dip.toFixed(1)}° → ${C.az3(dipAz)}`:'PAD PLANE · LEVEL',cs[2],'#8b98a7');
   /* slew centre (rig) behind the tool along the heading */
   const sc=[-s.rad*Math.sin(rad(s.hdg)),-s.rad*Math.cos(rad(s.hdg))];
   line(P(sc[0],sc[1],gz(sc[0],sc[1])),P(0,0,0),'#8d6a1c',3);ctx.beginPath();const pc=P(sc[0],sc[1],gz(sc[0],sc[1]));ctx.arc(pc[0],pc[1],4,0,7);ctx.fillStyle='#b9871f';ctx.fill();txt('SLEW CENTRE',pc,'#8b98a7');
   line(P(0,0,0),P(0,0,Lm*.55),'#e9eef3',1.3,[4,4]);txt('VERTICAL',P(0,0,Lm*.55),'#e9eef3');
-  if(L.site){const n=Ng.map(v=>v*Lm*.5);line(P(0,0,0),P(...n),'#5fc9e2',1.3,[4,4]);txt('NORMAL N̂',P(...n),'#5fc9e2')}
+  if(L.site){const n=Ng.map(v=>v*Lm*.5);line(P(0,0,0),P(...n),'#5fc9e2',1.3,[4,4]);txt('GROUND NORMAL N̂',P(...n),'#5fc9e2')}
   /* mast above ground: opposite the toe */
   const mast=Da.map(v=>-v*Lm*.6);line(P(0,0,0),P(...mast),'#f2a71b',5);txt('MAST',P(...mast),'#f2a71b','right');
-  line(P(0,0,0),P(...tipD),'#5fc9e2',3,[7,4]);txt('DESIGN TIP',P(...tipD),'#5fc9e2','right');
-  line(P(0,0,0),P(...tipA),'#f2a71b',2,[6,4]);
-  if(S.phase==='drill'){const dd=Da.map(v=>v*S.depth);line(P(0,0,0),P(...dd),S.stalled?'#ef6f5e':'#f2a71b',5)}
-  txt('TRUE TIP',[P(...tipA)[0],P(...tipA)[1]+14],'#f2a71b');
+  /* design axis ghost + design tip */
+  line(P(0,0,0),P(...tipD),'#5fc9e2',2,[7,4]);txt('DESIGN TIP',P(...tipD),'#5fc9e2','right');
+  /* --- the pile: a shaft from the collar down the TRUE axis; drilled part solid --- */
+  const pileW=Math.max(5,Math.min(11,k*.5));
+  const ghostTip=P(...tipA);line(P(0,0,0),ghostTip,'rgba(242,167,27,.4)',pileW,[2,7]);
+  const dep=S.phase==='drill'?S.depth:Lm;
+  if(dep>0){const dp=Da.map(v=>v*dep);line(P(0,0,0),P(...dp),S.stalled>0?'#ef6f5e':'#f2a71b',pileW);
+    line(P(0,0,0),P(...dp),'rgba(0,0,0,.35)',1.5);
+    txt(S.phase==='drill'?('PILE · drilled '+dep.toFixed(2)+' m'):'PILE (full design length)',P(...dp.map((v,i)=>(v+ (i===2?-.4:0)))),'#f2a71b')}
+  txt('TRUE TIP',[ghostTip[0],ghostTip[1]+14],'#f2a71b');
   if(mT>.005){line(P(...tipD),P(...tipA),'#ef6f5e',2.5);const m=P(...tipA.map((v,i)=>(v+tipD[i])/2));txt('Δ_tip '+(mT*1000).toFixed(0)+' mm',[m[0]+4,m[1]+28],'#ef6f5e')}
+  /* --- the pile's NORMAL PLANE at the tip: perpendicular to the true axis, live with the angles --- */
+  {const a=Da,t=Math.abs(a[2])<.9?[0,0,1]:[1,0,0];
+   let u=[a[1]*t[2]-a[2]*t[1],a[2]*t[0]-a[0]*t[2],a[0]*t[1]-a[1]*t[0]];const lu=Math.hypot(...u);u=u.map(v=>v/lu);
+   const vv=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]],hh=R*.52,T=tipA;
+   const corn=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([su,sv])=>P(T[0]+(u[0]*su+vv[0]*sv)*hh,T[1]+(u[1]*su+vv[1]*sv)*hh,T[2]+(u[2]*su+vv[2]*sv)*hh));
+   poly(corn,'rgba(95,201,226,.14)','#5fc9e2');
+   line(P(...T),corn[0],'rgba(95,201,226,.5)',1);
+   txt('PILE NORMAL PLANE',corn[0],'#5fc9e2')}
   ctx.beginPath();const o=P(0,0,0);ctx.arc(o[0],o[1],3.5,0,7);ctx.fillStyle='#e9eef3';ctx.fill();
 }
 /* the v4.7 "3D animation" reference scene, geometry from CORE.animDemo, drawn on the main viewport */
@@ -973,7 +1006,7 @@ function loop(t){
 render(S);requestAnimationFrame(loop);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true});
 /* read-only test/inspection hook (no writes except through dispatch) */
-window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.2.0'});
+window.RIG=Object.freeze({getState:()=>S,dispatch,version:'5.3.0'});
 })();
 
 </script>
