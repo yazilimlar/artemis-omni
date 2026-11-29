@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.5 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.6 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -438,6 +438,20 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 #coreCheck button{border:1px solid #334457;border-radius:8px;background:var(--rig);color:#171100;min-height:44px;padding:9px 16px;font:700 13.5px var(--f-body)}
 /* ===== end V4.5 layer ===== */
 
+/* ===== V4.6 — slew accounting + live views in feet (chrome only) ===== */
+#slewNote{border:1px dashed #4a6b80;border-radius:8px;padding:9px 11px;margin-top:8px;font:12.5px/1.55 var(--f-body);color:var(--mute);background:#101922}
+#slewNote b{color:var(--ink)}
+#liveViews{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+#liveViews h3{font:700 12px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.lv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:820px){ .lv-grid{grid-template-columns:1fr} }
+.lv-cell{background:#0d141b;border:1px solid var(--line);border-radius:8px;padding:8px}
+.lv-cell h4{font:600 11px var(--f-mono);letter-spacing:.06em;color:var(--mute);margin:0 0 6px;text-transform:uppercase}
+.lv-cell canvas{width:100%;height:auto;display:block}
+#lvFtLine{font:600 13.5px var(--f-mono);color:var(--ink);margin-top:8px}
+#lvFtLine span{color:var(--mute)}
+/* ===== end V4.6 layer ===== */
+
 </style>
 </head>
 <body>
@@ -469,7 +483,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.5 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.6 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -792,7 +806,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.5 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.6 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -817,7 +831,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="work" hidden>
   <div class="wk-shell">
     <div class="wk-head">
-      <div class="eyebrow">ARTEMIS v4.5 · SURVEY TO DRILL</div>
+      <div class="eyebrow">ARTEMIS v4.6 · SURVEY TO DRILL</div>
       <h1>Position the Rig · Steer · Drill</h1>
       <div class="subtle">Work from the survey, not from guesses: set out the pin from the reference points, drag the rig into place on the plan, read the angles three ways — trigonometry, vector match, analytic geometry — steer, then hand the geometry to the Field Simulator and drill it.</div>
     </div>
@@ -850,7 +864,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.5 · Clean Edition</b><span>One edition — Round 4 P0 core: shared-maths proof, rebuilt physics, AMA.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<footer id="v4foot"><b>ARTEMIS v4.6 · Clean Edition</b><span>One edition — P0 core, AMA, slew accounted for everywhere, live views in feet.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2687,7 +2701,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.5', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.6', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -3382,6 +3396,135 @@ if(theory&&window.RigCore){
     });
     $('ccOut').textContent=lines.join('\n')+'\n\nWorst disagreement across '+cases.length+' cases (flat + sloped pads): '+worst.toFixed(4)+'° — '+(worst<0.01?'PASS ✓ under the 0.01° gate. One frame: RigCore, in the simulator, the trainer and this lab.':'FAIL — do not trust precision claims until this closes.');
   });
+}
+})();
+
+</script>
+<script>
+/* ===== V4.6 additive script: slew accounting + live views in feet ===== */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const FT=3.28084;
+
+/* ---------- 1) Trainer: slew is always accounted for ----------
+   Drills declare their control list; the entry drills omit slew and
+   nothing said so. When the deck has no slew row, explain where it
+   lives instead of letting it vanish. */
+const ctl=$('ctl');
+if(ctl){
+  const ensure=()=>{
+    const has=$('r_hdg');
+    let note=$('slewNote');
+    if(!has&&!note){
+      note=document.createElement('div'); note.id='slewNote';
+      note.innerHTML='<b>Slew · rig heading</b> — not a control in this drill: the scenario fixes the heading here. The slew slider is live on <b>Slew to Azimuth, Set on the Pin, Production Pile, Steep Batter, Tip Elevation, Restricted Slew + Slope, Field Setup</b> and every generated <b>Random Challenge</b> — and as <b>Rig Heading · Slew</b> in the Field Simulator tab.';
+      ctl.appendChild(note);
+    } else if(has&&note){ note.remove(); }
+  };
+  new MutationObserver(ensure).observe(ctl,{childList:true});
+  ensure();
+}
+
+/* ---------- 2) Field Simulator: slew row joins the mobile drive dock ---------- */
+const hdgInput=$('sim_hdg');
+if(hdgInput){
+  const row=hdgInput.closest('div');
+  const home=row?row.parentNode:null, homeNext=row?row.nextSibling:null;
+  const mq=window.matchMedia('(max-width:820px)');
+  const place=()=>{
+    const dock=$('driveDock'); if(!row||!home) return;
+    if(mq.matches&&dock){ if(row.parentNode!==dock) dock.appendChild(row); }
+    else if(row.parentNode!==home){ home.insertBefore(row,homeNext); }
+  };
+  if(mq.addEventListener) mq.addEventListener('change',place);
+  place();
+  // the v4.2 dock is built after this layer loads; keep trying briefly
+  let tries=0; const iv=setInterval(()=>{ place(); if($('driveDock')||++tries>30) clearInterval(iv); },300);
+}
+
+/* ---------- 3) Live Views: section + feet, beside the 3D scene ---------- */
+const prof=$('profilePanel');
+if(prof){
+  const panel=document.createElement('div'); panel.id='liveViews';
+  panel.innerHTML='<h3>Live Views — section & feet, while you drill</h3>'
+   +'<div class="lv-grid">'
+   +'<div class="lv-cell"><h4>Section · along design azimuth</h4><canvas id="lvSec" width="620" height="360"></canvas></div>'
+   +'<div class="lv-cell"><h4>Depth in feet · foot by foot</h4><canvas id="lvFt" width="620" height="360"></canvas></div>'
+   +'</div><div id="lvFtLine">—</div>';
+  prof.parentNode.insertBefore(panel, prof.nextSibling);
+  const num=s=>{ const m=/(-?[\d.]+)/.exec(s||''); return m?parseFloat(m[1]):0; };
+  function telem(){
+    const k=[...document.querySelectorAll('#simKpis .sim-kpi')];
+    const get=(re)=>k.find(x=>re.test(x.querySelector('small')?.textContent||''));
+    const bore=get(/Bore/), fillE=get(/Spoil Fill/), toeE=get(/Collar/);
+    const parts=(bore?.querySelector('strong')?.textContent||'0 / 0').split('/');
+    const brief=$('groundBrief')?.textContent||'';
+    const layers=[...document.querySelectorAll('#simLayers .sim-layer')].map(r=>({
+      name:r.querySelector('b')?.textContent||'',
+      to:num((r.querySelector('span')?.textContent||'').split('–')[1]),
+      col:r.querySelector('i')?.style.background||'#445'}));
+    const conc=[...document.querySelectorAll('#simStatus, #simLog')].length; // placeholder read below
+    return { depth:num(parts[0]), tool:num(parts[1]),
+      target:num((brief.match(/Target ([\d.]+) m/)||[])[1]),
+      dia:num((brief.match(/Ø ([\d.]+) m/)||[])[1])||0.9,
+      water:num((brief.match(/Water table ([\d.]+) m/)||[])[1]),
+      toe:num(toeE?.querySelector('strong')?.textContent),
+      fill:num(fillE?.querySelector('strong')?.textContent)/100,
+      layers, state:($('profState')?.textContent||'') };
+  }
+  function layersFull(t){ const L=t.layers.map(l=>({...l})); if(L.length) L[L.length-1].to=Math.max(L[L.length-1].to,t.target*1.25); return L; }
+  function drawSec(t){
+    const cv=$('lvSec'); if(!cv) return; const g=cv.getContext('2d'); if(!g) return;
+    const W=cv.width,H=cv.height; g.clearRect(0,0,W,H);
+    const top=26,bot=26, maxD=Math.max(t.target*1.15,1), y=v=>top+(H-top-bot)*(v/maxD);
+    const cx=W/2, px=Math.max(10,t.dia*46);
+    g.font='600 10px "IBM Plex Mono",monospace';
+    layersFull(t).forEach(L=>{ const y0=y(Math.max(0,(L.from??0))), y1=y(Math.min(L.to,maxD));
+      g.fillStyle=L.col; g.globalAlpha=.5; g.fillRect(28,y(L.from??0),W-56,Math.max(0,y(Math.min(L.to,maxD))-y(L.from??0))); g.globalAlpha=1;
+      g.fillStyle='#c8d6e2'; g.fillText(L.name,34,y(L.from??0)+12); L.from=L.to; });
+    // shaft walls + drilled hole
+    g.strokeStyle='#8fa3b8'; g.lineWidth=1.4;
+    g.beginPath(); g.moveTo(cx-px/2,y(0)); g.lineTo(cx-px/2,y(t.target)); g.moveTo(cx+px/2,y(0)); g.lineTo(cx+px/2,y(t.target)); g.stroke();
+    g.fillStyle='rgba(6,10,14,.55)'; g.fillRect(cx-px/2,y(0),px,Math.max(0,y(t.depth)-y(0)));
+    // tool
+    g.strokeStyle='#f2c14e'; g.lineWidth=3; g.beginPath(); g.moveTo(cx,y(0)); g.lineTo(cx,y(t.tool)); g.stroke();
+    g.fillStyle='#f2c14e'; g.fillRect(cx-px/2,y(t.tool)-3,px,5);
+    // target + water
+    g.strokeStyle='#4fc48d'; g.setLineDash([5,4]); g.lineWidth=1.4; g.beginPath(); g.moveTo(28,y(t.target)); g.lineTo(W-28,y(t.target)); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#4fc48d'; g.fillText('TARGET '+t.target.toFixed(1)+' m',W-150,y(t.target)-5);
+    if(t.water<maxD){ g.strokeStyle='#5aa9e6'; g.setLineDash([2,4]); g.beginPath(); g.moveTo(28,y(t.water)); g.lineTo(W-28,y(t.water)); g.stroke(); g.setLineDash([]); }
+    g.fillStyle='#9cb5c6'; g.fillText('DEPTH '+t.depth.toFixed(2)+' m · TOOL '+t.tool.toFixed(2)+' m · TOE '+t.toe.toFixed(0)+' mm',28,16);
+  }
+  function drawFt(t){
+    const cv=$('lvFt'); if(!cv) return; const g=cv.getContext('2d'); if(!g) return;
+    const W=cv.width,H=cv.height; g.clearRect(0,0,W,H);
+    const targetFt=t.target*FT, depthFt=t.depth*FT;
+    const top=24,bot=24, x0=86, x1=W-30, y=v=>top+(H-top-bot)*(v/Math.max(targetFt*1.08,1));
+    g.font='600 10px "IBM Plex Mono",monospace';
+    const wholeFt=Math.ceil(targetFt);
+    for(let f=0; f<=wholeFt; f++){
+      const yy=y(f); if(yy>H-bot+2) break;
+      const drilled = depthFt>=f+1, current = depthFt>=f && depthFt<f+1;
+      g.fillStyle = drilled? 'rgba(79,196,141,.30)' : current? 'rgba(242,193,78,.35)' : 'rgba(70,90,110,.12)';
+      g.fillRect(x0, y(f), x1-x0, Math.max(1,y(f+1)-y(f)));
+      g.strokeStyle='#33475c'; g.lineWidth=.6; g.strokeRect(x0, y(f), x1-x0, Math.max(1,y(f+1)-y(f)));
+      g.fillStyle='#9cb5c6'; g.fillText(f+' ft', x0-38, yy+11);
+      if(f%5===0) g.fillText((f*0.3048).toFixed(1)+' m', x1-44, yy+11);
+    }
+    // tool line + depth line
+    g.strokeStyle='#f2c14e'; g.lineWidth=2; g.beginPath(); g.moveTo(x0,y(t.tool*FT)); g.lineTo(x1,y(t.tool*FT)); g.stroke();
+    g.strokeStyle='#4fc48d'; g.setLineDash([6,4]); g.beginPath(); g.moveTo(x0,y(targetFt)); g.lineTo(x1,y(targetFt)); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#e8f0f6'; g.fillText('DRILLED '+depthFt.toFixed(1)+' ft OF '+targetFt.toFixed(1)+' ft', x0, 15);
+    const line=$('lvFtLine');
+    if(line){ const cur=Math.min(wholeFt,Math.floor(depthFt)+1);
+      line.innerHTML='Depth <b>'+t.depth.toFixed(2)+' m</b> = <b>'+depthFt.toFixed(1)+' ft</b> · foot '+cur+' of '+wholeFt
+       +' <span>· '+(targetFt-depthFt).toFixed(1)+' ft to target · tool at '+(t.tool*FT).toFixed(1)+' ft · toe offset '+t.toe.toFixed(0)+' mm · '+t.state+'</span>'; }
+  }
+  let last='';
+  setInterval(()=>{ if($('sim').hidden) return; const t=telem();
+    const key=[t.depth,t.tool,t.fill,t.toe,t.state].join('|'); if(key===last) return; last=key;
+    try{ drawSec(t); drawFt(t); }catch(e){} },250);
 }
 })();
 
