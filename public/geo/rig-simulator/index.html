@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARTEMIS v4.6 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
+<title>ARTEMIS v4.7 · Drill Rig Field Simulator, Alignment Trainer &amp; Engineering Labs — Clean Edition</title>
 <style>
 :root{
   color-scheme:dark;
@@ -452,6 +452,18 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 #lvFtLine span{color:var(--mute)}
 /* ===== end V4.6 layer ===== */
 
+/* ===== V4.7 — cockpit layout: rig pinned top, controls pinned bottom ===== */
+#driveDock{position:sticky;bottom:0;z-index:30;background:rgba(10,16,22,.97);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;backdrop-filter:blur(3px)}
+#driveDock .dock-h{display:flex;justify-content:space-between;align-items:center;font:700 11px var(--f-display);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+#ckToggle{border:1px solid #334457;border-radius:6px;background:#192530;color:var(--ink);font:600 11px var(--f-body);padding:4px 10px;min-height:30px}
+#ckSliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:4px 16px;margin-bottom:6px}
+#ckSliders>div{margin:0}
+#ckSliders label{font-size:11px}
+#ckSliders input[type=range]{width:100%}
+#driveDock.ck-hidden #ckSliders,#driveDock.ck-hidden .sim-actions,#driveDock.ck-hidden #timeBar{display:none}
+@media (min-width:821px){ .sim-scene{position:sticky;top:8px;z-index:5} }
+/* ===== end V4.7 layer ===== */
+
 </style>
 </head>
 <body>
@@ -483,7 +495,7 @@ dd code{font:500 13px var(--f-mono);color:var(--spec)}
 <main id="sim"><div class="sim-shell">
   <div class="sim-head">
     <div>
-      <div class="eyebrow">ARTEMIS v4.6 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
+      <div class="eyebrow">ARTEMIS v4.7 · ROTARY PILING WORKSTATION · CORE 3f9aba4aa92f</div>
       <h1>Drill Rig · Field Simulator</h1>
       <div class="subtle">SI units · Coupled mast kinematics, pivot drift, strata resistance, spoil cycle &amp; tremie concrete</div>
     </div>
@@ -806,7 +818,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="draw" hidden>
   <div class="draw-shell">
     <div class="draw-head">
-      <div class="eyebrow">ARTEMIS v4.6 · TECHNICAL DRAWING STUDIO</div>
+      <div class="eyebrow">ARTEMIS v4.7 · TECHNICAL DRAWING STUDIO</div>
       <h1>Pile Drawings · 3 Views</h1>
       <div class="subtle">Draft a front elevation, side elevation and plan of any pile — set the values, the sheet redraws live.</div>
     </div>
@@ -831,7 +843,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
 <main id="work" hidden>
   <div class="wk-shell">
     <div class="wk-head">
-      <div class="eyebrow">ARTEMIS v4.6 · SURVEY TO DRILL</div>
+      <div class="eyebrow">ARTEMIS v4.7 · SURVEY TO DRILL</div>
       <h1>Position the Rig · Steer · Drill</h1>
       <div class="subtle">Work from the survey, not from guesses: set out the pin from the reference points, drag the rig into place on the plan, read the angles three ways — trigonometry, vector match, analytic geometry — steer, then hand the geometry to the Field Simulator and drill it.</div>
     </div>
@@ -864,7 +876,7 @@ V_conc   = π·(D/2)² · L · (1 + OB) <em>theoretical + overbreak volume</em><
   </div>
 </main>
 
-<footer id="v4foot"><b>ARTEMIS v4.6 · Clean Edition</b><span>One edition — P0 core, AMA, slew accounted for everywhere, live views in feet.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
+<footer id="v4foot"><b>ARTEMIS v4.7 · Clean Edition</b><span>One edition — P0 core, AMA, cockpit layout: rig and controls on one screen.</span><a href="/geo/rig-simulator-evolution" target="_blank" rel="noopener">Evolution Edition · v3.1.1 and earlier</a></footer>
 
 <div id="sheet" hidden><div class="box" id="sheetBox" role="dialog" aria-modal="true"></div></div>
 
@@ -2701,7 +2713,7 @@ function drawAll(){
     ctx.fillText('Ø '+Math.round(P.dia)+' mm · L '+P.len.toFixed(2)+' m', x+14, y+64);
     ctx.fillText('BATTER X '+P.bx.toFixed(1)+'° · Y '+P.by.toFixed(1)+'° · AZ '+P.az.toFixed(0)+'°', x+314, y+64);
     ctx.fillText('SCALE: FIT — DO NOT SCALE', x+14, y+103);
-    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.6', x+314, y+103);
+    ctx.fillText('UNITS: SI · '+new Date().toISOString().slice(0,10)+' · REV v4.7', x+314, y+103);
   })();
 }
 Object.values(IN).forEach(id=>on(id,'input',drawAll));
@@ -3296,7 +3308,7 @@ if(rigBar){
 
   const eng=id=>{ const e=$(id); return e?parseFloat(e.value)||0:0; };
   const sig=()=>[$('scenario')?.value, eng('eng_batter'), eng('eng_az'), eng('eng_slope'), eng('eng_dip')].join('|');
-  const AMA={ unlocked:false, holdT:0, lastSig:sig(), engaging:false, assistedUntil:0, tally:{manual:0, assisted:0}, wasIn:false, outSince:0 };
+  const AMA={ unlocked:false, holdT:0, lastSig:sig(), engaging:false, assistedUntil:0, tally:{manual:0, assisted:0}, wasIn:false, outSince:0, seenOut:false };
   let memCache=null;
   const mem=()=>{ if(memCache) return memCache;
     try{ memCache=JSON.parse(localStorage.getItem('rigAMA')||'{}'); }catch(e){ memCache={}; } return memCache; };
@@ -3348,7 +3360,7 @@ if(rigBar){
   on('amaM1R','click',()=>recall('m1')); on('amaM2R','click',()=>recall('m2'));
   refreshMemBtns();
   setInterval(()=>{ if($('sim').hidden) return;
-    const s=sig(); if(s!==AMA.lastSig){ AMA.lastSig=s; AMA.unlocked=false; AMA.holdT=0; }
+    const s=sig(); if(s!==AMA.lastSig){ AMA.lastSig=s; AMA.unlocked=false; AMA.holdT=0; AMA.seenOut=false; }
     const k=kpiErr(), inside=k.err<=k.tol&&k.collar<=k.toeLim, nowMs=performance.now();
     if(!inside) AMA.outSince=AMA.outSince||nowMs; else {
       // a landing counts only after a genuine excursion outside (>=1.5 s),
@@ -3356,13 +3368,13 @@ if(rigBar){
       if(AMA.wasIn===false&&AMA.outSince>0&&(nowMs-AMA.outSince)>=1500){ AMA.tally[nowMs<AMA.assistedUntil?'assisted':'manual']++; }
       AMA.outSince=0; }
     AMA.wasIn=inside;
-    if(!AMA.unlocked){ if(inside){ AMA.holdT+=0.2; if(AMA.holdT>=2.5){ AMA.unlocked=true; } } else AMA.holdT=0; }
+    if(!inside) AMA.seenOut=true; if(!AMA.unlocked){ if(inside&&AMA.seenOut){ AMA.holdT+=0.2; if(AMA.holdT>=2.5){ AMA.unlocked=true; } } else if(inside){ AMA.holdT=0; } else AMA.holdT=0; }
     const lock=$('amaLock'), go=$('amaGo'), st=$('amaStatus');
     if(lock){ lock.textContent=AMA.unlocked?'UNLOCKED':'LOCKED'; lock.classList.toggle('locked',!AMA.unlocked); }
     if(go) go.disabled=!AMA.unlocked||AMA.engaging;
     if(st&&!AMA.engaging){ st.textContent=(AMA.unlocked
       ? 'AMA unlocked for this setup. Landings this session — manual '+AMA.tally.manual+' · assisted '+AMA.tally.assisted+'.'
-      : 'Align the mast manually and hold it inside tolerance to unlock the assistant. Hold: '+AMA.holdT.toFixed(1)+' / 2.5 s (axis ≤ '+k.tol.toFixed(2)+'°, collar ≤ '+k.toeLim.toFixed(0)+' mm).')
+      : (AMA.seenOut?'Align the mast manually and hold it inside tolerance to unlock the assistant. Hold: '+AMA.holdT.toFixed(1):'Mast is inside tolerance, but that is not a pass — move it out of tolerance and bring it back by hand to earn the unlock. Hold: 0.0')+' / 2.5 s (axis ≤ '+k.tol.toFixed(2)+'°, collar ≤ '+k.toeLim.toFixed(0)+' mm).')
       +'\nCurrent: axis error '+k.err.toFixed(2)+'° · collar '+k.collar.toFixed(0)+' mm.'; }
   },200);
 }
@@ -3435,7 +3447,7 @@ if(hdgInput){
   const place=()=>{
     const dock=$('driveDock'); if(!row||!home) return;
     if(mq.matches&&dock){ if(row.parentNode!==dock) dock.appendChild(row); }
-    else if(row.parentNode!==home){ home.insertBefore(row,homeNext); }
+    else if(row.parentNode!==home){ home.insertBefore(row, home.contains(homeNext)?homeNext:null); }
   };
   if(mq.addEventListener) mq.addEventListener('change',place);
   place();
@@ -3526,6 +3538,49 @@ if(prof){
     const key=[t.depth,t.tool,t.fill,t.toe,t.state].join('|'); if(key===last) return; last=key;
     try{ drawSec(t); drawFt(t); }catch(e){} },250);
 }
+})();
+
+</script>
+<script>
+/* ===== V4.7 additive script: the cockpit arrangement =====
+   One dock, every viewport: all five cab sliders, the time bar and
+   the drive actions live in a bottom-pinned deck while the scene is
+   pinned at the top — controls and rig on the same screen at any
+   scroll position. Runs after the v4.2/v4.6 movers and re-arranges
+   after breakpoint changes, so the deck survives resizes. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const sim=$('sim'); if(!sim) return;
+function arrange(){
+  let dock=$('driveDock');
+  if(!dock){ dock=document.createElement('div'); dock.id='driveDock'; sim.appendChild(dock); }
+  if(!dock.querySelector('.dock-h')){
+    const hd=document.createElement('p'); hd.className='dock-h';
+    hd.innerHTML='<span>Cockpit — controls & rig, one screen</span>';
+    const tg=document.createElement('button'); tg.type='button'; tg.id='ckToggle'; tg.textContent='Collapse';
+    tg.addEventListener('click',()=>{ dock.classList.toggle('ck-hidden');
+      tg.textContent=dock.classList.contains('ck-hidden')?'Expand':'Collapse'; });
+    hd.appendChild(tg); dock.insertBefore(hd, dock.firstChild);
+  }
+  let strip=$('ckSliders');
+  if(!strip){ strip=document.createElement('div'); strip.id='ckSliders';
+    const hd=dock.querySelector('.dock-h'); if(hd) hd.after(strip); else dock.prepend(strip); }
+  ['sim_hdg','sim_crowd','sim_rpm','sim_mx','sim_my'].forEach(id=>{
+    const inp=$(id); if(!inp) return; const row=inp.closest('div');
+    if(row&&row.parentNode!==strip) strip.appendChild(row);
+  });
+  const tb=$('timeBar'); if(tb&&tb.parentNode!==dock) dock.appendChild(tb);
+  document.querySelectorAll('#sim .sim-actions').forEach(r=>{
+    if(r.querySelector('#applyDesign')) return;
+    if(r.parentNode!==dock) dock.appendChild(r);
+  });
+}
+arrange();
+const mq=window.matchMedia('(max-width:820px)');
+if(mq.addEventListener) mq.addEventListener('change',()=>setTimeout(arrange,60));
+let ticks=0; const iv=setInterval(()=>{ arrange(); // fast heartbeat while earlier layers settle, then a slow one
+  if(++ticks===24){ clearInterval(iv); setInterval(arrange,2000); } },500);
 })();
 
 </script>
