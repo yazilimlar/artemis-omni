@@ -1,11 +1,11 @@
 {
   "_meta": {
     "generated_by": "scripts/extract-evolution.mjs",
-    "generated_at": "2026-11-29T16:17:53.000Z",
+    "generated_at": "2026-11-30T18:54:39.000Z",
     "do_not_edit": true
   },
   "version": 1,
-  "generated_at": "2026-11-29T16:17:53.000Z",
+  "generated_at": "2026-11-30T18:54:39.000Z",
   "events": [
     {
       "id": "EVT-adr-001",
@@ -6167,6 +6167,48 @@
       "division": null,
       "product": null,
       "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-442",
+      "type": "pr_merged",
+      "date": "2026-11-29T16:23:54.000Z",
+      "title": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot",
+      "summary": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot (1 files changed).",
+      "references": [
+        "PR#442",
+        "3d9dfb3"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-443",
+      "type": "pr_merged",
+      "date": "2026-11-29T16:24:08.000Z",
+      "title": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot",
+      "summary": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot (2 files changed).",
+      "references": [
+        "PR#443",
+        "6a358b4"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-450",
+      "type": "pr_merged",
+      "date": "2026-11-30T18:54:39.000Z",
+      "title": "Publish gated GO-W006 page and update GO-GO board",
+      "summary": "Publish gated GO-W006 page and update GO-GO board (2 files changed).",
+      "references": [
+        "PR#450",
+        "b314159"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
     }
   ],
   "stats": {
@@ -6181,7 +6223,7 @@
     },
     "scenes_total": 9,
     "milestones_shipped": 7,
-    "prs_merged": 212,
+    "prs_merged": 215,
     "verified_capabilities": 8
   }
 }
