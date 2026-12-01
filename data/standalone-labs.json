@@ -248,7 +248,7 @@
       "paths": [
         "/standalone/turkish-geometry-explorer.html"
       ],
-      "reason": "Girih — Turkish Geometry Explorer: canvas geometry and synthesized Web Audio run under allow-scripts; PNG export and video recording downloads need allow-downloads; no storage, popups, or modals needed"
+      "reason": "Girih \u2014 Turkish Geometry Explorer: canvas geometry and synthesized Web Audio run under allow-scripts; PNG export and video recording downloads need allow-downloads; no storage, popups, or modals needed"
     },
     {
       "id": "turkish-geometry-explorer-3d",
@@ -256,7 +256,7 @@
       "paths": [
         "/standalone/turkish-geometry-explorer-3d.html"
       ],
-      "reason": "Girih 3D — Turkish Geometry Explorer: canvas 3D geometry and synthesized Web Audio run under allow-scripts; PNG export and video recording downloads need allow-downloads; no storage, popups, or modals needed"
+      "reason": "Girih 3D \u2014 Turkish Geometry Explorer: canvas 3D geometry and synthesized Web Audio run under allow-scripts; PNG export and video recording downloads need allow-downloads; no storage, popups, or modals needed"
     },
     {
       "id": "drill-rig-alignment-trainer",
@@ -268,6 +268,14 @@
         "/geo/rig-simulator-evolution/index.html"
       ],
       "reason": "Canvas training and user-initiated JSON export only; no shared origin."
+    },
+    {
+      "id": "gokhans-model",
+      "sandbox": "allow-scripts allow-downloads allow-modals",
+      "paths": [
+        "/standalone/gokhans-model.html"
+      ],
+      "reason": "Interactive 36-month spice-import business model (Chart.js + SheetJS embedded, fully self-contained): live scenario engine runs under allow-scripts; Excel export and Save-inputs JSON need allow-downloads; Reset confirm and invalid-file alert need allow-modals; no localStorage, popups, or same-origin access used"
     }
   ]
 }

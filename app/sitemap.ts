@@ -35,6 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/labs/diana-moonshot",
     "/labs/tax-architecture-2026",
     "/labs/turkiye-atlas",
+    "/labs/gokhans-model",
     "/labs/troy-time-atlas",
     "/labs/george-aegean-quest",
     "/academy",
