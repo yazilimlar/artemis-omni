@@ -489,4 +489,23 @@ export const labsEditorial: LabEditorial[] = [
       "Training simulator with illustrative data. It is not a system of record, a lift plan, or engineering advice.",
     category: "construction",
   },
+  {
+    // Not in PRODUCT_REGISTRY.yaml yet; editorial-only until a registry entry exists.
+    registryId: null,
+    title: "Gokhan's Model — Türkiye → New York Spice Business",
+    eyebrow: "Project Controls & Finance",
+    href: "/labs/gokhans-model",
+    statusLabel: "Live model",
+    statusTone: "test",
+    Icon: Calculator,
+    accentIcon: Globe2,
+    description:
+      "A live 36-month business model for importing, steam-sterilizing and packing Turkish spices in New York: startup schedule and Gantt, permits and fees, landed cost per kg for six SKUs, a four-channel sales build, full P&L, cash flow and balance sheet, funding and returns — across Conservative, Base, Aggressive and Downside scenarios, with every assumption editable and an Excel export.",
+    signals: ["36-month P&L / cash flow / balance sheet", "4 live scenarios", "Landed cost per kg", "Editable assumptions + Excel export"],
+    commercialPath:
+      "Best pilot path: founder and advisor planning for the Türkiye → New York spice venture — funding sizing, launch sequencing and channel economics before commitments are made.",
+    boundary:
+      "Planning model with estimated figures. It is not legal, tax, customs or investment advice; rates, duties and permit requirements must be validated with a licensed customs broker, FDA/FSVP consultant, NYS Ag & Markets and a CPA.",
+    category: "controls",
+  },
 ];
