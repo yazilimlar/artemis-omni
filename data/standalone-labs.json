@@ -276,6 +276,15 @@
         "/standalone/gokhans-model.html"
       ],
       "reason": "Interactive 36-month spice-import business model (Chart.js + SheetJS embedded, fully self-contained): live scenario engine runs under allow-scripts; Excel export and Save-inputs JSON need allow-downloads; Reset confirm and invalid-file alert need allow-modals; no localStorage, popups, or same-origin access used"
+    },
+    {
+      "id": "geomast-rcs",
+      "sandbox": "allow-scripts allow-downloads",
+      "paths": [
+        "/geo/rig-simulator-2",
+        "/geo/rig-simulator-2/index.html"
+      ],
+      "reason": "GEOMAST-RCS v9.6 EN 1536 crawler rig trainer: canvas simulation and user-initiated JSON QA dossier export only; every localStorage access is try/catch-guarded; no shared origin."
     }
   ]
 }
