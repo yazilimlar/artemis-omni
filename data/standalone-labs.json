@@ -285,6 +285,24 @@
         "/geo/rig-simulator-2/index.html"
       ],
       "reason": "GEOMAST-RCS v9.6 EN 1536 crawler rig trainer: canvas simulation and user-initiated JSON QA dossier export only; every localStorage access is try/catch-guarded; no shared origin."
+    },
+    {
+      "id": "geomast-rcs-v97",
+      "sandbox": "allow-scripts allow-downloads",
+      "paths": [
+        "/geo/rig-simulator-3",
+        "/geo/rig-simulator-3/index.html"
+      ],
+      "reason": "GEOMAST-RCS v9.7 EN 1536 crawler rig trainer with micropile (WO-13) and jet grout (WO-14) technique modules: canvas simulation and user-initiated JSON QA dossier export only; every localStorage access is try/catch-guarded; no shared origin."
+    },
+    {
+      "id": "geomast-rcs-v98",
+      "sandbox": "allow-scripts allow-downloads",
+      "paths": [
+        "/geo/rig-simulator-4",
+        "/geo/rig-simulator-4/index.html"
+      ],
+      "reason": "GEOMAST-RCS v9.8 EN 1536 crawler rig trainer, floating-panel full-viewport layout edition of v9.7: canvas simulation and user-initiated JSON QA dossier export only; every localStorage access is try/catch-guarded; no shared origin."
     }
   ]
 }
