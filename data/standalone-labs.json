@@ -303,6 +303,14 @@
         "/geo/rig-simulator-4/index.html"
       ],
       "reason": "GEOMAST-RCS v9.8 EN 1536 crawler rig trainer, floating-panel full-viewport layout edition of v9.7: canvas simulation and user-initiated JSON QA dossier export only; every localStorage access is try/catch-guarded; no shared origin."
+    },
+    {
+      "id": "archaeon-noosphere",
+      "sandbox": "allow-scripts",
+      "paths": [
+        "/standalone/archaeon-noosphere.html"
+      ],
+      "reason": "ARCHÆON NOÖSPHERE: Three.js WebGL brain + Earth observatory and synthesized Web Audio run under allow-scripts; loads Three.js from cdnjs and the NASA Blue Marble texture from Wikimedia (CORS anonymous, with a built-in Natural Earth fallback); no storage, downloads, popups, or modals needed"
     }
   ]
 }
