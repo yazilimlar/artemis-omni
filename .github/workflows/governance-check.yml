@@ -23,6 +23,9 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Gated page checks
+        # Only the gate tests; the full vitest suite has known baseline failures.
+        run: npx vitest run tests/unit/gate
       - name: Build
         run: npm run build
         env:

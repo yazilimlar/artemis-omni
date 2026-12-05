@@ -7,6 +7,8 @@ Why: BidRadar PRs #526-#540 shipped as one-line ciphertext changes. Their verifi
 
 What it checks, on every page under public/ with a GO-W payload (16 today): envelope v1, PBKDF2 >= 310,000 iterations, 16-byte salt, 12-byte IV, non-empty GCM ciphertext, PBKDF2-SHA-256 + AES-GCM in the unlock script, noindex/nofollow; no salt or IV reused across pages; and on the generic "Restricted" gate screens, a readable shell under 8 KB with no dollar figures, EPIN-shaped numbers, C547B, PASSPort, WDF or "pursuit" text outside the ciphertext.
 
+CI: the Governance Check workflow runs `npx vitest run tests/unit/gate` (gate tests only; the full suite has known baseline failures, so it is not run).
+
 Verification: vitest 33/33 on the current tree; mutation check (dollar figure and C547B put into the BidRadar gate's readable text) fails the leak test as expected; file restored.
 
 Known risks this test cannot cover: the gate is client-side only and takes a short numeric PIN, so the ciphertext in this public repo (including earlier versions in git history) is open to offline guessing; the app inside the ciphertext stays unreviewable without the build source and harness in the repo.
