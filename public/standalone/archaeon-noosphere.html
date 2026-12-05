@@ -620,7 +620,7 @@ body.clean-view .hud-telemetry,body.clean-view .scene-caption,body.clean-view .s
 
     <div class="panel-body"><div><div class="section-head">Object / specimen</div><div class="object-nav"><button data-object="brain">01 Mind</button><button data-object="earth">02 Earth</button><button class="active" data-object="dual">03 Both</button><button data-object="concentric">04 Unified ◎</button></div></div>
 <div id="earth-controls"><div class="section-head">Planetary layers</div><div class="toggle-grid"><div class="toggle-row active" id="toggle-grid"><span>Graticule</span><div class="toggle-switch"></div></div><div class="toggle-row active" id="toggle-routes"><span>Network</span><div class="toggle-switch"></div></div></div><div class="section-head" style="margin-top:10px">Planet rotation <span id="earth-speed-val">0.4×</span></div><input id="earth-speed" type="range" min="0" max="2" step="0.1" value="0.4"></div>
-<div id="pro-controls" style="display:none"><div class="section-head">Pro · Unified Spin — Concentric</div><div class="spin-mode" id="spin-mode"><button data-spinmode="synced" class="active">Synced</button><button data-spinmode="independent">Independent</button><button data-spinmode="counter">Counter-Spin</button></div><div class="toggle-grid"><div class="toggle-row active" id="toggle-sync"><span>Sync Lock</span><div class="toggle-switch"></div></div><div class="toggle-row active" id="toggle-halo"><span>Unity Halo</span><div class="toggle-switch"></div></div></div><div class="section-head" style="margin-top:10px">Master speed <span id="master-speed-val">1.0×</span></div><input id="master-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="section-head" style="margin-top:10px">Brain speed <span id="brain-speed-val">1.0×</span></div><input id="brain-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="dir-row"><button class="dir-btn active" data-dirtarget="brain" data-dirval="1">⟳ Brain CW</button><button class="dir-btn" data-dirtarget="brain" data-dirval="-1">⟲ Brain CCW</button></div><div class="section-head">Earth speed <span id="pro-earth-speed-val">1.0×</span></div><input id="pro-earth-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="dir-row"><button class="dir-btn active" data-dirtarget="earth" data-dirval="1">⟳ Earth CW</button><button class="dir-btn" data-dirtarget="earth" data-dirval="-1">⟲ Earth CCW</button></div><div class="section-head">Phase offset <span id="phase-val">0°</span></div><input id="phase-offset" type="range" min="0" max="360" step="5" value="0"><div class="section-head">Axial tilt <span id="tilt-val">23.4°</span></div><input id="axial-tilt" type="range" min="0" max="45" step="0.4" value="23.4"><div class="section-head">Brain shell scale <span id="nest-val">1.38×</span></div><input id="nest-scale" type="range" min="1" max="1.9" step="0.02" value="1.38"><div class="section-head">Planet opacity <span id="popacity-val">100%</span></div><input id="planet-opacity" type="range" min="0.3" max="1" step="0.05" value="1"></div>
+<div id="pro-controls" style="display:none"><div class="section-head">Pro · Unified Spin — Concentric</div><div class="spin-mode" id="spin-mode"><button data-spinmode="synced" class="active">Synced</button><button data-spinmode="independent">Independent</button><button data-spinmode="counter">Counter-Spin</button></div><div class="toggle-grid"><div class="toggle-row active" id="toggle-sync"><span>Sync Lock</span><div class="toggle-switch"></div></div><div class="toggle-row active" id="toggle-halo"><span>Unity Halo</span><div class="toggle-switch"></div></div><div class="toggle-row" id="toggle-pure-pro"><span>Pure View · No Layers / Axes</span><div class="toggle-switch"></div></div></div><div class="section-head" style="margin-top:10px">Master speed <span id="master-speed-val">1.0×</span></div><input id="master-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="section-head" style="margin-top:10px">Brain speed <span id="brain-speed-val">1.0×</span></div><input id="brain-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="dir-row"><button class="dir-btn active" data-dirtarget="brain" data-dirval="1">⟳ Brain CW</button><button class="dir-btn" data-dirtarget="brain" data-dirval="-1">⟲ Brain CCW</button></div><div class="section-head">Earth speed <span id="pro-earth-speed-val">1.0×</span></div><input id="pro-earth-speed" type="range" min="0" max="3" step="0.1" value="1"><div class="dir-row"><button class="dir-btn active" data-dirtarget="earth" data-dirval="1">⟳ Earth CW</button><button class="dir-btn" data-dirtarget="earth" data-dirval="-1">⟲ Earth CCW</button></div><div class="section-head">Phase offset <span id="phase-val">0°</span></div><input id="phase-offset" type="range" min="0" max="360" step="5" value="0"><div class="section-head">Axial tilt <span id="tilt-val">23.4°</span></div><input id="axial-tilt" type="range" min="0" max="45" step="0.4" value="23.4"><div class="section-head">Brain shell scale <span id="nest-val">1.38×</span></div><input id="nest-scale" type="range" min="1" max="1.9" step="0.02" value="1.38"><div class="section-head">Planet opacity <span id="popacity-val">100%</span></div><input id="planet-opacity" type="range" min="0.3" max="1" step="0.05" value="1"></div>
 <div class="action-row"><button class="action-btn" id="hide-interface">Hide interface · H</button><button class="action-btn" id="show-shortcuts">Shortcuts · S</button><button class="action-btn" id="audio-toggle">Enable audio</button><label class="action-btn">Volume <input id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.22"></label></div><div class="action-row"><button class="action-btn" id="btn-reset">Reset view</button><button class="action-btn" id="btn-cinema">Immersive</button></div>
       <!-- Day / Night Toggle -->
       <div class="mode-bar">
@@ -695,6 +695,7 @@ body.clean-view .hud-telemetry,body.clean-view .scene-caption,body.clean-view .s
       <!-- Layer Toggles -->
       <div>
         <div class="section-head"><span>Visual Layers</span></div>
+        <div class="toggle-row" id="toggle-pure" style="margin-bottom:8px;border:1px solid var(--accent-primary);border-radius:8px"><span>Pure View · Remove All Layers &amp; Axes</span><div class="toggle-switch"></div></div>
         <div class="toggle-grid">
           <div class="toggle-row active" id="toggle-rain">
             <span>Matrix Rain</span>
@@ -2026,6 +2027,34 @@ body.clean-view .hud-telemetry,body.clean-view .scene-caption,body.clean-view .s
       bindToggle('toggle-labels', 'showRegionLabels');
       bindToggle('toggle-autorot', 'autoRotate');
 
+      // Pure View — master toggle: removes ALL layers & axes in one tap
+      // (rain, glyphs, synapses, Cartesian axes, elliptic axes, labels,
+      //  graticule, network routes and the Unity Halo). Auto-Rotate is
+      //  motion, not a layer, so it is left untouched. Turning Pure View
+      //  off restores the exact layer set that was on before it.
+      const LAYER_TOGGLES = ['toggle-rain','toggle-glyphs','toggle-synapses','toggle-manim','toggle-rings','toggle-labels','toggle-grid','toggle-routes','toggle-halo'];
+      let pureOn = false, pureSnapshot = null;
+      function setPureUI(){ for (const id of ['toggle-pure','toggle-pure-pro']) document.getElementById(id).classList.toggle('active', pureOn); }
+      function setPureView(on){
+        if (on === pureOn) return;
+        pureOn = on; setPureUI();
+        if (on) {
+          pureSnapshot = {};
+          for (const id of LAYER_TOGGLES) { const el = document.getElementById(id); pureSnapshot[id] = el.classList.contains('active'); if (pureSnapshot[id]) el.click(); }
+        } else if (pureSnapshot) {
+          for (const id of LAYER_TOGGLES) { const el = document.getElementById(id); if (pureSnapshot[id] && !el.classList.contains('active')) el.click(); }
+          pureSnapshot = null;
+        }
+      }
+      document.getElementById('toggle-pure').addEventListener('click', () => setPureView(!pureOn));
+      document.getElementById('toggle-pure-pro').addEventListener('click', () => setPureView(!pureOn));
+      // If the user turns a single layer back on by hand, Pure View steps aside.
+      document.getElementById('control-panel').addEventListener('click', (e) => {
+        if (!pureOn) return;
+        const row = e.target.closest('[id^="toggle-"]');
+        if (row && LAYER_TOGGLES.includes(row.id) && row.classList.contains('active')) { pureOn = false; pureSnapshot = null; setPureUI(); }
+      });
+
       /* =======================================================================
          9. POINTER, TOUCH & RESIZE EVENTS
          ======================================================================= */
@@ -2130,7 +2159,7 @@ body.clean-view .hud-telemetry,body.clean-view .scene-caption,body.clean-view .s
       function toggleUI(){document.body.classList.toggle('clean-view');}
       function toggleShortcuts(){shortcutMenu.hidden=!shortcutMenu.hidden;}
       function clickId(id){document.getElementById(id).click();}
-      const keys={s:['Shortcuts',toggleShortcuts],h:['Hide / show interface',toggleUI],m:['Music / sound',toggleAudio], '1':['Mind',()=>setObject('brain')],'2':['Earth',()=>setObject('earth')],'3':['Both',()=>setObject('dual')],'4':['Unified',()=>setObject('concentric')],f:['Fullscreen',()=>clickId('btn-cinema')],r:['Reset view',()=>clickId('btn-reset')],a:['Auto-rotate',()=>clickId('toggle-autorot')],x:['Explode / assemble',()=>clickId('btn-explode')],l:['Lobe map',()=>clickId('btn-lobes')],g:['Glyphs',()=>clickId('toggle-glyphs')],n:['Network / synapses',()=>clickId(planetState.mode==='earth'?'toggle-routes':'toggle-synapses')],d:['Day / night',()=>applyDayNight(!state.isNight)],p:['Plato preset',()=>applyPreset('plato')],t:['Earth texture',()=>{satelliteWanted=!satelliteWanted;updateEarthTexture();}], '+':['Zoom in',()=>state.targetZoom=Math.max(2.2,state.targetZoom-.4)],'-':['Zoom out',()=>state.targetZoom=Math.min(7.5,state.targetZoom+.4)]};
+      const keys={s:['Shortcuts',toggleShortcuts],h:['Hide / show interface',toggleUI],m:['Music / sound',toggleAudio], '1':['Mind',()=>setObject('brain')],'2':['Earth',()=>setObject('earth')],'3':['Both',()=>setObject('dual')],'4':['Unified',()=>setObject('concentric')],c:['Pure view',()=>clickId('toggle-pure')],f:['Fullscreen',()=>clickId('btn-cinema')],r:['Reset view',()=>clickId('btn-reset')],a:['Auto-rotate',()=>clickId('toggle-autorot')],x:['Explode / assemble',()=>clickId('btn-explode')],l:['Lobe map',()=>clickId('btn-lobes')],g:['Glyphs',()=>clickId('toggle-glyphs')],n:['Network / synapses',()=>clickId(planetState.mode==='earth'?'toggle-routes':'toggle-synapses')],d:['Day / night',()=>applyDayNight(!state.isNight)],p:['Plato preset',()=>applyPreset('plato')],t:['Earth texture',()=>{satelliteWanted=!satelliteWanted;updateEarthTexture();}], '+':['Zoom in',()=>state.targetZoom=Math.max(2.2,state.targetZoom-.4)],'-':['Zoom out',()=>state.targetZoom=Math.min(7.5,state.targetZoom+.4)]};
       for(const [k,[label,fn]] of Object.entries(keys)){const b=document.createElement('button');b.innerHTML='<kbd>'+k.toUpperCase()+'</kbd>'+label;b.onclick=fn;document.getElementById('shortcut-list').appendChild(b);}
       document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'){shortcutMenu.hidden=true;return;}const item=keys[e.key.toLowerCase()]|| (e.key==='='?keys['+']:null);if(item){e.preventDefault();item[1]();}});
       document.getElementById('close-shortcuts').onclick=()=>shortcutMenu.hidden=true;
