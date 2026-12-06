@@ -207,7 +207,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v4 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v4.1 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -285,7 +285,7 @@
         controls.maxPolarAngle = Math.PI * 0.95;
         controls.minPolarAngle = 0.05;
         // Free orbit: any user grab instantly cancels chapter easing and holds the drift off.
-        controls.addEventListener('start', function () { easing = false; lastInputAt = performance.now(); });
+        controls.addEventListener('start', function () { easing = false; userOrbited = true; lastInputAt = performance.now(); });
         controls.addEventListener('end', function () { lastInputAt = performance.now(); });
         controls.enablePan = false;
       }
@@ -659,8 +659,10 @@
       var targetGoal = controls ? controls.target.clone() : new THREE.Vector3(0, 3.7, 0);
       var easing = false;
       var lastInputAt = performance.now();
+      var userOrbited = false;
 
       function setView(name) {
+        userOrbited = false;
         var next = viewTargets[name];
         cameraGoal.copy(next.p);
         targetGoal.copy(next.t);
@@ -677,6 +679,7 @@
       });
 
       function setChapter(index) {
+        userOrbited = false;
         activeChapter = (index + artItems.length) % artItems.length;
         var next = chapterView(activeChapter);
         cameraGoal.copy(next.p);
@@ -687,7 +690,7 @@
         chapterTitle.textContent = artItems[activeChapter].title;
       }
       var wheelLock = 0;
-      canvas.addEventListener('pointerdown', function () { easing = false; lastInputAt = performance.now(); }, { passive: true });
+      canvas.addEventListener('pointerdown', function () { easing = false; userOrbited = true; lastInputAt = performance.now(); }, { passive: true });
       window.addEventListener('wheel', function (event) {
         var now = performance.now();
         if (now - wheelLock < 620 || Math.abs(event.deltaY) < 16) return;
@@ -745,7 +748,7 @@
         requestAnimationFrame(render);
         var elapsed = clock.getElapsedTime();
         var idle = performance.now() - lastInputAt;
-        if (!reduceMotion && !easing && idle > 4000 && controls) {
+        if (!reduceMotion && !easing && !userOrbited && idle > 6000 && controls) {
           var frame = sideFrame(activeChapter);
           var orbit = Math.sin(elapsed * .32) * .42;
           var rise = Math.sin(elapsed * .21) * .18;
