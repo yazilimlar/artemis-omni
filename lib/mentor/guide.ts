@@ -141,6 +141,8 @@ export function fmt12(min: number): string {
   const m = ((min % 1440) + 1440) % 1440; let h = Math.floor(m / 60); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
   return `${h}:${pad2(m % 60)} ${ap}`;
 }
+/** A leave-by time; one that falls before midnight says so, since it belongs to the evening before. */
+export function leaveBy(startMin: number): string { const t = startMin - TRAVEL_MIN; return t < 0 ? `${fmt12(t)} the evening before` : fmt12(t); }
 const dur = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
 
 export const timed = (occ: GuideOcc[]) => occ.filter((o) => !o.allDay && toMin(o.time) !== null).sort((a, b) => toMin(a.time)! - toMin(b.time)!);
@@ -174,7 +176,7 @@ export function leaveFor(occ: GuideOcc[]): RecLine {
   const online = timed(occ).find((o) => isVirtual(o));
   if (first) {
     const st = toMin(first.time)!;
-    return { label: "LEAVE", text: `Leave by about ${fmt12(st - TRAVEL_MIN)} for ${first.title}${first.location ? ` (${first.location})` : ""}`,
+    return { label: "LEAVE", text: `Leave by about ${leaveBy(st)} for ${first.title}${first.location ? ` (${first.location})` : ""}`,
       why: `Planning assumption: ${TRAVEL_MIN} minutes allowed to reach the ${fmt12(st)} start. Not a measured route, so set it to your real journey.`, basis: "assumption" };
   }
   if (online) return { label: "LEAVE", text: `No departure needed: ${online.title} looks like a call or online meeting`, why: `Be at your desk by ${fmt12(toMin(online.time)! - 5)}. Read from its title or place on your calendar, so check the invite.`, basis: "observed" };
@@ -216,7 +218,7 @@ export function weekPlan(monday: string, occFor: (d: string) => GuideOcc[], refD
     first ? { label: "DO", text: `${first[1].title} · ${shortDate(first[0])}${first[1].allDay ? "" : `, ${fmt12(toMin(first[1].time)!)}`}`, why: `The week’s first fixed point${dlCount ? `; ${dlCount} deadline-like ${dlCount === 1 ? "entry" : "entries"} this week` : ""}.`, basis: "observed" }
       : { label: "DO", text: rec[0].text, why: "Nothing is dated this week on your calendars.", basis: "guidance" },
     rec[1], rec[2],
-    firstOut ? { label: "LEAVE", text: `Earliest departure: ${shortDate(firstOut[0])}, by about ${fmt12(toMin(firstOut[1].time)! - TRAVEL_MIN)}`, why: `Planning assumption: ${TRAVEL_MIN} minutes of travel to ${firstOut[1].title}; not a measured route.`, basis: "assumption" }
+    firstOut ? { label: "LEAVE", text: `Earliest departure: ${toMin(firstOut[1].time)! < TRAVEL_MIN ? shortDate(gAddDays(firstOut[0], -1)) : shortDate(firstOut[0])}, by about ${fmt12(toMin(firstOut[1].time)! - TRAVEL_MIN)}`, why: `Planning assumption: ${TRAVEL_MIN} minutes of travel to ${firstOut[1].title}; not a measured route.`, basis: "assumption" }
       : { label: "LEAVE", text: "No fixed departure this week", why: "No timed entry away from the desk this week.", basis: "observed" },
   ];
 }
@@ -320,7 +322,7 @@ export function sequence(date: string): { q: string; a: string } {
 }
 
 // ---------- the briefing ----------
-export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: { hasCalendar?: boolean } = {}): { headline: string; text: string } {
+export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: { hasCalendar?: boolean; partial?: boolean } = {}): { headline: string; text: string } {
   const occ = occFor(date), t = timed(occ), a = allDay(occ), { mentor, school } = mentorWeek(date), free = freeBlocks(occ)[0];
   const parts: string[] = [];
   let headline: string;
@@ -329,14 +331,15 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
     const last = t[t.length - 1], lastEnd = toMin(last.end) ?? toMin(last.time)! + ASSUMED_EVENT_MIN;
     headline = `${t.length} timed ${t.length === 1 ? "entry" : "entries"}, the first at ${fmt12(toMin(t[0].time)!)}`;
     parts.push(`Today holds ${t.length} timed ${t.length === 1 ? "entry" : "entries"}: the first is ${t[0].title} at ${fmt12(toMin(t[0].time)!)}, and the last ends around ${fmt12(lastEnd)}.`);
-  } else { headline = "An open day: nothing timed"; parts.push("Nothing timed is on your calendars today, so the day’s schedule is yours to write."); }
+  } else if (opts.partial) { headline = "Nothing timed on the calendars that could be read"; parts.push("Nothing timed is on the calendars that could be read today; at least one calendar could not be read, so the day may not be as open as it looks."); }
+  else { headline = "An open day: nothing timed"; parts.push("Nothing timed is on your calendars today, so the day’s schedule is yours to write."); }
   if (a.length) parts.push(`All day: ${a.map((o) => o.title).join("; ")}.`);
   if (opts.hasCalendar && free && t.length) parts.push(`Longest open stretch between 8 AM and 8 PM: ${fmt12(free.from)}–${fmt12(free.to)} (${dur(free.minutes)}).`);
   if (opts.hasCalendar) {
     const ahead: [string, GuideOcc][] = [];
     for (let i = 1; i <= 7; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) ahead.push([d, o]); }
     if (ahead.length) { const [d, o] = ahead[0]; parts.push(`The next seven days hold ${ahead.length} more ${ahead.length === 1 ? "entry" : "entries"}; next is ${o.title} on ${shortDate(d)}${o.allDay ? "" : ` at ${fmt12(toMin(o.time)!)}`}.`); }
-    else parts.push("The next seven days are clear on your calendars.");
+    else parts.push(opts.partial ? "Nothing more in the next seven days on the calendars that could be read." : "The next seven days are clear on your calendars.");
     const dl = upcomingDeadlines(date, occFor, 14).find((x) => x.kind === "deadline");
     if (dl) parts.push(`Nearest deadline-like entry: ${dl.occ.title}, ${dl.days === 0 ? "today" : dl.days === 1 ? "tomorrow" : `in ${dl.days} days (${shortDate(dl.date)})`}.`);
   }
@@ -351,11 +354,11 @@ export function upcomingDeadlines(date: string, occFor: (d: string) => GuideOcc[
 }
 
 // ---------- the morning deck ----------
-export type MorningCtx = { occFor: (d: string) => GuideOcc[]; hasCalendar: boolean; readAt?: string | null; sky?: { moon: string; illum: number; daylight: string } | null };
+export type MorningCtx = { occFor: (d: string) => GuideOcc[]; hasCalendar: boolean; partial?: boolean; readAt?: string | null; sky?: { moon: string; illum: number; daylight: string } | null };
 export function morningCards(date: string, ctx: MorningCtx): Card[] {
   const occ = ctx.occFor(date), { week, mentor, school, closing } = mentorWeek(date), rec = recommend(date, occ, { hasCalendar: ctx.hasCalendar });
   const r = rng(seedOf(`deck|${date}`)), y = Number(date.slice(0, 4)), nDays = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365, doy = dayOfYear(date);
-  const brief = briefing(date, ctx.occFor, { hasCalendar: ctx.hasCalendar }), w = workoutOf(date), math = tradeMath(date), geo = geometry(date), seq = sequence(date);
+  const brief = briefing(date, ctx.occFor, { hasCalendar: ctx.hasCalendar, partial: ctx.partial }), w = workoutOf(date), math = tradeMath(date), geo = geometry(date), seq = sequence(date);
   const [word, def] = pickOf(r, WORDS), [tr, en, gist] = pickOf(r, PROVERBS), [mt, mtext] = MEDITATIONS[doy % MEDITATIONS.length];
   const t = timed(occ), a = allDay(occ), loose = upcomingDeadlines(date, ctx.occFor, 14), free = ctx.hasCalendar ? freeBlocks(occ) : [];
   const schedule: Card["lines"] = [
@@ -363,7 +366,8 @@ export function morningCards(date: string, ctx: MorningCtx): Card[] {
     ...a.map((o) => ({ label: "All day", text: o.title, why: o.source })),
   ];
   if (!schedule.length) schedule.push({ text: ctx.hasCalendar ? "No entries on your calendars for this date." : "Connect your calendar to see your day here." });
-  const readNote = ctx.hasCalendar ? `Observed: read live from your Google calendars${ctx.readAt ? ` at ${ctx.readAt}` : ""}.` : "No calendar connected.";
+  const gap = ctx.partial ? " At least one calendar could not be read, so entries may be missing." : "";
+  const readNote = (ctx.hasCalendar ? `Observed: read live from your Google calendars${ctx.readAt ? ` at ${ctx.readAt}` : ""}.` : "No calendar connected.") + gap;
   const cards: Card[] = [
     { id: "counsel", kicker: `Week ${week}${closing ? " · closing days" : ""} · ${school.name}`, title: `Begin with ${mentor.name}`, basis: "curated",
       lines: [{ text: mentor.counsel }, { label: "Domain", text: mentor.domain }], note: "Counsel is a distilled teaching in our words, not a quotation." },
@@ -379,7 +383,7 @@ export function morningCards(date: string, ctx: MorningCtx): Card[] {
     { id: "brief", kicker: "Briefing · the day in one paragraph", title: brief.headline, basis: ctx.hasCalendar ? "observed" : "guidance", lines: [{ text: brief.text }], note: "Written from your calendar entries by rule, not by a person." },
   ];
   if (free.length && t.length) cards.push({ id: "free", kicker: "Open stretches · 8 AM to 8 PM", title: `${dur(free[0].minutes)} free at best`, basis: "computed",
-    lines: free.slice(0, 4).map((b) => ({ label: dur(b.minutes), text: `${fmt12(b.from)} – ${fmt12(b.to)}` })), note: `Computed from start and end times; an entry with no end is counted as ${ASSUMED_EVENT_MIN} minutes.` });
+    lines: free.slice(0, 4).map((b) => ({ label: dur(b.minutes), text: `${fmt12(b.from)} – ${fmt12(b.to)}` })), note: `Computed from start and end times; an entry with no end is counted as ${ASSUMED_EVENT_MIN} minutes.${gap}` });
   cards.push(
     { id: "meditate", kicker: "Meditation point · two quiet minutes", title: mt, basis: "curated", lines: [{ text: mtext }] },
     { id: "workout", kicker: "Workout of the day", title: w.title, basis: "guidance", lines: [{ text: w.note }, ...(busyMinutes(occ) >= 300 ? [{ text: "A full calendar today: do the first two moves and stop there." }] : [])],

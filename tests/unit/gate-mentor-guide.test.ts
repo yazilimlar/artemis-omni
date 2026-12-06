@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import {
-  MENTORS, SCHOOLS, SOLIDS, TRAVEL_MIN, briefing, fmt12, freeBlocks, geometry, mentorWeek, morningCards, recommend, roadStart, sequence, tradeMath, upcomingDeadlines, weekPlan, type GuideOcc,
+  MENTORS, SCHOOLS, SOLIDS, TRAVEL_MIN, briefing, leaveFor, fmt12, freeBlocks, geometry, mentorWeek, morningCards, recommend, roadStart, sequence, tradeMath, upcomingDeadlines, weekPlan, type GuideOcc,
 } from "@/lib/mentor/guide";
 
 // MENS v0.6 mentor guide: made-up calendar entries only; nothing personal is in the repo.
@@ -61,6 +61,14 @@ describe("Do · Read · Go · Leave", () => {
   it("gives a week that crosses New Year the selected date's school", () => {
     const plan = weekPlan("2025-12-29", () => [], "2026-01-01");
     expect(plan[1].why).toContain("The Builders");
+  });
+  it("puts a leave-by before midnight on the evening before", () => {
+    expect(leaveFor([at("Night flight", "00:30", null, "JFK")]).text).toContain("11:45 PM the evening before");
+    expect(weekPlan("2026-12-07", (d) => (d === "2026-12-10" ? [at("Night flight", "00:30", null, "JFK")] : []))[3].text).toContain("Wed 9 Dec, by about 11:45 PM");
+  });
+  it("makes no open-day claim when a calendar could not be read", () => {
+    expect(briefing("2026-12-07", () => [], { hasCalendar: true, partial: true }).headline).toMatch(/could be read/);
+    expect(morningCards("2026-12-07", { occFor: () => [], hasCalendar: true, partial: true }).find((c) => c.id === "schedule")!.note).toMatch(/could not be read/);
   });
   it("plans the week from its first dated entry and first departure", () => {
     const occFor = (d: string) => (d === "2026-12-10" ? [at("Site walk", "08:30", "10:00", "Pier 36")] : []);

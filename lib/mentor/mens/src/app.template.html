@@ -155,11 +155,11 @@ body.sport.cardio .glasscard{display:flex}
 .sport-pick{font-weight:500;letter-spacing:.02em;text-transform:none}
 .glasscard .lbl{font:11px/1.4 var(--mono);color:var(--ink2)}
 .sport-label{position:absolute;left:0;top:0;font:600 11px var(--mono);letter-spacing:.06em;white-space:nowrap;padding:3px 8px;border-radius:999px;background:var(--glass);border:1px solid var(--line);transform:translate(-50%,-50%);transition:opacity .2s}
-body.sport .node-label,body.sport .place-label,body.sport .gate-label,body.sport .brand{opacity:0!important;pointer-events:none}
+body.sport .node-label,body.sport .place-label,body.sport .gate-label,body.sport .brand{opacity:0!important;pointer-events:none;visibility:hidden!important}
 body:not(.sport) .sport-label{opacity:0!important}
 @media (max-width:900px){aside#sport{top:auto;bottom:56px;height:50vh;width:auto;left:12px}.glasscard{top:auto;bottom:calc(50vh + 64px)}body.sport .hero{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-body.pure .brand,body.pure .hero,body.pure aside#plan,body.pure #labels{opacity:0;pointer-events:none}
+body.pure .brand,body.pure .hero,body.pure aside#plan,body.pure #labels{opacity:0;pointer-events:none;visibility:hidden}body.pure #labels *{visibility:hidden!important}
 /* v0.6: mentor road, morning deck, live calendar */
 .b-guidance{background:rgba(232,179,75,.16);color:var(--gold)}.b-computed{background:rgba(124,196,255,.16);color:#7cc4ff}.b-curated{background:rgba(200,160,255,.16);color:#b48cff}.b-assumption{background:rgba(255,190,90,.16);color:#f0a030}
 .road{display:flex;gap:2px;overflow-x:auto;padding:6px 2px 8px;scrollbar-width:thin}
@@ -285,6 +285,7 @@ let calYears = {}, calNote = '';
 // Nothing is stored in this browser; entries are observed (read live), not typed in.
 const LD = { years: {}, loading: {}, failed: {}, readAt: null, readAtIso: null, feeds: null, note: '' };
 // with a date: only true once that date's year has been read, so an unread year is never reported as empty
+const partialCal = () => !!(LIVE && LD.feeds && LD.feeds.some((f) => !f.ok));
 const hasCal = (d) => (LIVE ? !!(LD.feeds && LD.feeds.some((f) => f.ok)) && (!d || !!LD.years[d.slice(0, 4)]) : !!CAL);
 async function fetchYear(y, force = false) {
   if (!LIVE || LD.loading[y] || (!force && (LD.years[y] || LD.failed[y]))) return;
@@ -365,7 +366,7 @@ const APPS = {
     let items = day.events.map((e) => el('li', {}, `${e.timestamp.slice(11, 16)} — ${e.title} (${e.lane}, simulated)`));
     let node;
     if (hasCal(date)) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
-      const b = G.briefing(date, calFor, { hasCalendar: true }), mine = calFor(date), mw = G.mentorWeek(date);
+      const b = G.briefing(date, calFor, { hasCalendar: true, partial: partialCal() }), mine = calFor(date), mw = G.mentorWeek(date);
       items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
       const recs = el('ul', { class: 'recs' }, G.recommend(date, mine, { hasCalendar: true }).map((r) => el('li', {}, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, el('small', {}, r.why)))));
       if (mode === 'tablet') node = el('article', { class: 'ed tablet' }, el('div', { class: 'kicker' }, 'Inscriptio · ex calendario'), el('h1', {}, 'MENS'), el('div', { class: 'roman' }, W.tabletDate(date)), el('h2', {}, b.headline), el('ul', {}, items), el('div', { class: 'kicker' }, `sub ${mw.mentor.name}`));
@@ -448,20 +449,22 @@ function goSport(sp) { setView('sport'); if (sp.cardio !== undefined) { SP.sessi
 function morningRender(body, date) {
   if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.id = null; MORN.open = {}; }
   const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
-  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
+  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), partial: partialCal(), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
   if (MORN.id) { const k = cards.findIndex((x) => x.id === MORN.id); if (k >= 0) MORN.idx = k; }
   MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx]; MORN.id = c.id;
+  const had = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.ctl : null;
   const go = (i) => { MORN.idx = i; MORN.id = cards[Math.max(0, Math.min(cards.length - 1, i))].id; morningRender(body, date); };
   const lines = c.lines.map((l) => el('ul', { class: 'recs' }, el('li', {}, l.label ? el('span', { class: 'rl' }, l.label) : '', el('span', {}, l.text, l.why ? el('small', {}, l.why) : ''))));
   const extra = [];
-  if (c.reveal) { const open = !!MORN.open[c.id]; extra.push(el('button', { 'data-reveal': c.id, onclick: () => { MORN.open[c.id] = !open; morningRender(body, date); } }, open ? 'Hide answer' : 'Reveal answer')); if (open) extra.push(el('div', { class: 'reveal' }, c.reveal)); }
-  if (c.sport) extra.push(el('button', { class: 'primary', 'data-sport': '1', onclick: () => goSport(c.sport) }, 'Open in Sport'));
-  body.replaceChildren(el('article', { class: 'deck', 'data-card': c.id },
+  if (c.reveal) { const open = !!MORN.open[c.id]; extra.push(el('button', { 'data-reveal': c.id, 'data-ctl': 'reveal', onclick: () => { MORN.open[c.id] = !open; morningRender(body, date); } }, open ? 'Hide answer' : 'Reveal answer')); if (open) extra.push(el('div', { class: 'reveal' }, c.reveal)); }
+  if (c.sport) extra.push(el('button', { class: 'primary', 'data-sport': '1', 'data-ctl': 'sport', onclick: () => goSport(c.sport) }, 'Open in Sport'));
+  body.replaceChildren(el('article', { class: 'deck', 'data-card': c.id, tabindex: '-1' },
     el('div', { class: 'kick' }, c.kicker, ' ', basisBadge(c.basis)), el('h3', {}, c.title), ...lines, ...extra, c.note ? el('div', { class: 'meta' }, c.note) : '',
-    el('div', { class: 'nav' }, el('button', { 'aria-label': 'Previous card', ...(MORN.idx === 0 ? { disabled: '' } : {}), onclick: () => go(MORN.idx - 1) }, '‹'),
+    el('div', { class: 'nav' }, el('button', { 'aria-label': 'Previous card', 'data-ctl': 'prev', ...(MORN.idx === 0 ? { disabled: '' } : {}), onclick: () => go(MORN.idx - 1) }, '‹'),
       el('div', { class: 'dots' }, cards.map((k, i) => el('i', { class: i === MORN.idx ? 'on' : '', title: k.kicker, onclick: () => go(i) }))),
       el('span', { class: 'meta', style: 'margin:0' }, `${MORN.idx + 1} / ${cards.length}`),
-      el('button', { 'aria-label': 'Next card', ...(MORN.idx === cards.length - 1 ? { disabled: '' } : {}), onclick: () => go(MORN.idx + 1) }, '›'))));
+      el('button', { 'aria-label': 'Next card', 'data-ctl': 'next', ...(MORN.idx === cards.length - 1 ? { disabled: '' } : {}), onclick: () => go(MORN.idx + 1) }, '›'))));
+  if (had) { const t = body.querySelector(`[data-ctl="${had}"]:not([disabled])`) || body.querySelector('[data-ctl="prev"]:not([disabled]),[data-ctl="next"]:not([disabled])') || body.querySelector('.deck'); if (t) t.focus(); } // keep the keyboard on the deck after it rebuilds
 }
 
 // ---------- DODECA year view: 12 faces = 12 months, days spiral from each face's centre; follows the shared date ----------
@@ -575,7 +578,7 @@ function renderPlan(date) {
   renderCalSlot(date); renderRooms();
   $('#plan-note').textContent = `Gates and lanes: snapshot ${W.PLAN_SNAPSHOT.asOf.replace('T', ' ')}, ${W.PLAN_SNAPSHOT.basis}, from council files. Not live.`;
 }
-function setPlan(open) { planEl.classList.toggle('closed', !open); $('#plan-toggle').textContent = open ? '›' : '‹'; store.set(LS.plan, open ? '1' : '0'); }
+function setPlan(open) { const pb = planEl.querySelector('.pb'); if (!open && pb.contains(document.activeElement)) $('#plan-toggle').focus(); pb.inert = !open; if (!open) pb.setAttribute('inert', ''); else pb.removeAttribute('inert'); planEl.classList.toggle('closed', !open); $('#plan-toggle').textContent = open ? '›' : '‹'; store.set(LS.plan, open ? '1' : '0'); }
 $('#plan-toggle').onclick = () => setPlan(planEl.classList.contains('closed'));
 setPlan(store.get(LS.plan) !== '0' && innerWidth > 900);
 function footBasis(id) { const live = hasCal();
@@ -627,7 +630,7 @@ const scene = (() => {
   const nodeLabels = W.SUBSYSTEMS.map((s) => { const b = el('button', { class: 'node-label', 'data-node': s.id, title: `${s.id}: ${s.role}`, onclick: () => { emit('atrium.node.open', { node: s.id, win: s.win }); openWin(s.win, 'atrium'); } }, s.id, el('small', {}, s.role)); labels.append(b); return b; });
   const placeLabels = W.PLACES.map((p) => { const s = el('span', { class: 'place-label', 'data-place': p.id, title: `${p.name}: ${p.idea}` }, p.name); labels.append(s); return s; });
   const gateLabels = W.GATES.map((g) => { const s = el('span', { class: 'gate-label', 'data-gate': g.id }, `${g.id} ${g.name}`); labels.append(s); return s; });
-  const place = (n, x, y, vis) => { const mid = n.classList.contains('node-label') || n.classList.contains('sport-label'); n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${mid ? '-50%,-50%' : '8px,-50%'})`; n.style.opacity = vis; };
+  const place = (n, x, y, vis) => { const mid = n.classList.contains('node-label') || n.classList.contains('sport-label'); n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${mid ? '-50%,-50%' : '8px,-50%'})`; n.style.opacity = vis; n.style.visibility = +vis > 0 ? '' : 'hidden'; }; // hidden labels take no clicks and no Tab
   // fallback layout when the canvas cannot draw (labels stay usable)
   function staticLabels() { const w = innerWidth || 1200, h = innerHeight || 800, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.33; nodeLabels.forEach((n, i) => { const a = (i / 6) * Math.PI * 2 - Math.PI / 2; place(n, cx + Math.cos(a) * R, cy + Math.sin(a) * R, 1); }); placeLabels.forEach((n) => place(n, -999, -999, 0)); gateLabels.forEach((n) => place(n, -999, -999, 0)); }
   // interaction
