@@ -136,6 +136,8 @@
     button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .view-row button { flex: 1 1 auto; }
     .toggle-row button { min-width: 82px; }
+    .prism-row input[type="range"] { flex: 1 1 auto; accent-color: var(--accent); }
+    .prism-value { font-size: 11px; min-width: 34px; text-align: right; }
     .dots { display: flex; gap: 7px; margin-top: 9px; }
     .dots button { width: 10px; height: 10px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: transparent; }
     .dots button.active { background: var(--accent); }
@@ -210,7 +212,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v6 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v7 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -242,6 +244,11 @@
       <button type="button" id="panelToggle" class="active" aria-pressed="true">Panels</button>
       <button type="button" id="frameToggle" class="active" aria-pressed="true">Edges</button>
       <span class="hint" id="driveHint">scroll · browse<br>drag · orbit</span>
+    </div>
+    <div class="toggle-row prism-row">
+      <span class="label">Prism</span>
+      <input type="range" id="prismRange" min="0" max="100" step="1" value="13" aria-label="Octagon prism transparency, percent">
+      <span class="prism-value" id="prismValue">13%</span>
     </div>
   </nav>
 
@@ -288,6 +295,8 @@
         controls.panSpeed = 1.0;
         controls.screenSpacePanning = true;
         controls.enablePan = true;
+        // Revit-style mouse map: left = orbit, wheel-button = dolly, right = pan (in the view plane).
+        controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
         controls.minDistance = 2.2;
         controls.maxDistance = 40;
         controls.maxPolarAngle = Math.PI * 0.95;
@@ -295,7 +304,6 @@
         // Free orbit: any user grab instantly cancels chapter easing and holds the drift off.
         controls.addEventListener('start', function () { easing = false; userOrbited = true; lastInputAt = performance.now(); });
         controls.addEventListener('end', function () { lastInputAt = performance.now(); });
-        controls.enablePan = false;
       }
 
       var hemi = new THREE.HemisphereLight(darkMode ? 0xa6c5be : 0xffffff, darkMode ? 0x111817 : 0x69736e, darkMode ? 1.45 : 1.05);
@@ -712,6 +720,21 @@
       if (driveCBtn) driveCBtn.addEventListener('click', function () { applyDriveMode('carousel', true); });
       if (driveFBtn) driveFBtn.addEventListener('click', function () { applyDriveMode('free', false); });
       applyDriveMode('carousel', false);
+      var prismRange = document.getElementById('prismRange');
+      var prismValue = document.getElementById('prismValue');
+      var prismWasTransparent = false;
+      function applyPrismTransparency(v) {
+        shellMaterial.opacity = 1 - v / 100;
+        var tr = v > 0;
+        if (tr !== prismWasTransparent) { shellMaterial.transparent = tr; shellMaterial.needsUpdate = true; prismWasTransparent = tr; }
+        shellMaterial.depthWrite = v === 0;
+        shell.castShadow = v < 50;
+        if (prismValue) prismValue.textContent = v + '%';
+      }
+      if (prismRange) {
+        applyPrismTransparency(13);
+        prismRange.addEventListener('input', function () { applyPrismTransparency(parseInt(prismRange.value, 10) || 0); });
+      }
       var dotsNav = document.getElementById('chapterDots');
       if (dotsNav) {
         for (var di = 0; di < artItems.length; di++) {
