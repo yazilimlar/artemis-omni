@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>George Oktem — Dodecahedral Day-Shaft Manifold (2D / 3D)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root { color-scheme: light; --card-a: 0.94; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #f4f6f9; color: #0f172a; user-select: none;
+}
+#canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+.card {
+  background: rgba(255,255,255,var(--card-a));
+  backdrop-filter: blur(8px);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(15,23,42,.09);
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-bottom: 1px solid #e2e8f0;
+}
+.card.min .card-body { display: none; }
+.card.min .card-head { border-bottom: 0; }
+.card-body { padding: 10px 12px 12px; overflow-y: auto; font-size: 11px; }
+.min-btn {
+  width: 22px; height: 22px; font-weight: 700; font-size: 13px; color: #475569;
+  background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer;
+}
+.min-btn:hover { background: #e2e8f0; color: #0f172a; }
+.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.mbtn {
+  font: 600 10.5px 'Inter', sans-serif; padding: 6px 8px; color: #1e293b;
+  background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; cursor: pointer;
+  text-align: left; transition: all .14s ease;
+}
+.mbtn:hover { background: #f1f5f9; border-color: #0284c7; }
+.mbtn.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+.mbtn.wide { grid-column: span 2; }
+.sub { background: rgba(248,250,252,0.92); border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+input[type="range"] { -webkit-appearance: none; width: 100%; height: 5px; background: #cbd5e1; border-radius: 999px; outline: none; margin: 6px 0; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: #0284c7; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); cursor: pointer;
+}
+.face-legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 8px; margin-top: 6px; font-size: 10px; }
+.fl-item { display: flex; align-items: center; gap: 5px; }
+.fl-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<!-- Top-Left Title & 12-Face Dodecahedron Inspector -->
+<div style="position:fixed;top:12px;left:12px;z-index:20;width:min(370px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none">
+  <header class="card" id="card-title" style="pointer-events:auto">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="width:8px;height:8px;border-radius:50%;background:#0284c7;display:inline-block"></span>
+        <span class="mono" style="font-size:10px;font-weight:700;color:#0369a1;letter-spacing:.05em">DODECAHEDRAL DAY-SHAFT MANIFOLD</span>
+      </div>
+      <button class="min-btn" data-min="card-title">–</button>
+    </div>
+    <div class="card-body">
+      <h1 style="margin:0;font-size:13.5px;font-weight:700">George Oktem — 12-Face Day Nodes & Temporal Topology</h1>
+      <p class="mono" style="margin:3px 0 0;font-size:10px;color:#475569">PENTAGONAL FACES = 12 MONTHS • AXIAL SHAFTS = DAY & WEEKDAY</p>
+    </div>
+  </header>
+
+  <section class="card" id="card-insp" style="pointer-events:auto">
+    <div class="card-head">
+      <span id="insp-badge" class="mono" style="font-size:10px;font-weight:700;color:#0f172a">DAY 001 · THU</span>
+      <span id="insp-coord" class="mono" style="font-size:10px;color:#0284c7;font-weight:600">JANUARY · 2026</span>
+      <button class="min-btn" data-min="card-insp">–</button>
+    </div>
+    <div class="card-body">
+      <div id="insp-date" style="font-weight:700;font-size:13px">Thursday, Jan 01, 2026</div>
+      <div id="insp-detail" class="mono" style="margin-top:4px;font-size:10.5px;color:#475569;line-height:1.45;white-space:pre-line">
+        Click any dodecahedron day-node in 3D to read its month face, weekday cadence, and manifold coordinates.
+      </div>
+      <div class="face-legend">
+        <div class="fl-item"><span class="fl-dot" style="background:#0284c7"></span><span>Q1 (Jan–Mar) · Sky</span></div>
+        <div class="fl-item"><span class="fl-dot" style="background:#16a34a"></span><span>Q2 (Apr–Jun) · Emerald</span></div>
+        <div class="fl-item"><span class="fl-dot" style="background:#d97706"></span><span>Q3 (Jul–Sep) · Amber</span></div>
+        <div class="fl-item"><span class="fl-dot" style="background:#7c3aed"></span><span>Q4 (Oct–Dec) · Violet</span></div>
+        <div class="fl-item"><span class="fl-dot" style="background:#cbd5e1"></span><span>Blank filler (forms 11–12)</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Top-Right Manifold & Morph Controls -->
+<aside class="card" id="card-ctrl" style="position:fixed;top:12px;right:12px;z-index:20;width:min(315px,calc(100vw - 24px));max-height:calc(100vh - 24px);display:flex;flex-direction:column">
+  <div class="card-head">
+    <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Manifold Projections</span>
+    <button class="min-btn" data-min="card-ctrl">–</button>
+  </div>
+  <div class="card-body">
+    <div class="mode-grid" id="mode-buttons">
+      <button class="mbtn active" data-mode="linear">1. Linear Row</button>
+      <button class="mbtn" data-mode="rect2d">2. 2D Rectangle</button>
+      <button class="mbtn" data-mode="sphere">3. 3D Sphere</button>
+      <button class="mbtn" data-mode="vortex">4. Vortex Spiral</button>
+      <button class="mbtn" data-mode="cube">5. 3D Cube</button>
+      <button class="mbtn" data-mode="stairway">6. Stairway</button>
+      <button class="mbtn" data-mode="carousel">7. Carousel Ring</button>
+      <button class="mbtn" data-mode="dome">8. Geodesic Dome</button>
+      <button class="mbtn" data-mode="torus">9. Torus Ring</button>
+      <button class="mbtn" data-mode="wave">10. Wave Ribbon</button>
+      <button class="mbtn wide" data-mode="mega">11. Mega Dodecahedron · 12 month faces × 31</button>
+      <button class="mbtn wide" data-mode="pile">12. Gravity Dome · interlocking truncated octahedra</button>
+    </div>
+
+    <div class="sub">
+      <div style="display:flex;justify-content:space-between"><b>Morph Blend</b><span id="morph-val" class="mono" style="color:#0284c7;font-weight:700">100%</span></div>
+      <input id="morph-slider" type="range" min="0" max="1" step="0.01" value="1">
+
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><b>Active Days</b><span id="days-val" class="mono">365 d</span></div>
+      <input id="days-slider" type="range" min="30" max="365" step="1" value="365">
+
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><b>Shaft Elongation</b><span id="len-val" class="mono">1.0x</span></div>
+      <input id="len-slider" type="range" min="0.4" max="2.2" step="0.05" value="1.0">
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="chk-orbit" checked> Auto-drift</label>
+        <button id="btn-reset-cam" class="mbtn" style="padding:3px 8px">Reset View</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// Labels are drawn on canvases, so wait (briefly) for the web fonts first.
+const fontsReady = (document.fonts && document.fonts.load)
+  ? Promise.race([
+      Promise.all([
+        document.fonts.load('800 84px "Inter"'),
+        document.fonts.load('700 20px "JetBrains Mono"')
+      ]),
+      new Promise(r => setTimeout(r, 2500))
+    ]).catch(() => {})
+  : Promise.resolve();
+fontsReady.then(main);
+
+function main() {
+const DAY_COUNT = 365;
+const START_DATE = new Date(2026, 0, 1);
+const DOW_SHORT = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const DOW_LONG  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTH_NAMES = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const MONTH_FULL  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+// Seasonal / Quarterly contextual palette
+const QUARTER_COLORS = [0x0284c7, 0x16a34a, 0xd97706, 0x7c3aed];
+const BLANK_COLOR = 0xcbd5e1;
+
+/* ============================================================
+   DODECAHEDRON WITH ONE FLAT UV ISLAND PER PENTAGON
+   THREE.DodecahedronGeometry wraps one texture around the solid
+   like a globe. Here every pentagon is projected flat onto the
+   whole texture, so the day card sits undistorted on each face.
+   The solid is turned so one face points straight up (+Y).
+   ============================================================ */
+const PHI = (1 + Math.sqrt(5)) / 2;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const COS36 = Math.cos(Math.PI / 5);
+
+function dodecaFaces(radius, flip) {
+  const V = [], N = [];
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) V.push(new THREE.Vector3(x, y, z));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    V.push(new THREE.Vector3(0, a / PHI, b * PHI));
+    V.push(new THREE.Vector3(a / PHI, b * PHI, 0));
+    V.push(new THREE.Vector3(a * PHI, 0, b / PHI));
+    N.push(new THREE.Vector3(0, a * PHI, b));
+    N.push(new THREE.Vector3(a, 0, b * PHI));
+    N.push(new THREE.Vector3(a * PHI, b, 0));
+  }
+  // Turn the solid so the face (0, PHI, 1) becomes the top face.
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, PHI, 1).normalize(), Y_AXIS);
+  V.forEach(v => v.normalize().applyQuaternion(q));
+  N.forEach(n => n.normalize().applyQuaternion(q));
+  // Convention: the top pentagon has a vertex pointing to -Z (flip: +Z).
+  const axisVert = V.filter(v => v.y > 0.7).find(v => Math.abs(v.x) < 1e-6);
+  const yaw = (axisVert.z > 0 ? Math.PI : 0) + (flip ? Math.PI : 0);
+  const qy = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw);
+  V.forEach(v => v.applyQuaternion(qy).multiplyScalar(radius));
+  N.forEach(n => n.applyQuaternion(qy));
+
+  return facesFrom(V, N);
+}
+
+// Turns a convex solid (vertices + outward face normals) into ordered faces with a label frame.
+function facesFrom(V, N) {
+  return N.map(n => {
+    // The vertices of a face share the largest dot product with its normal.
+    let dmax = -Infinity;
+    V.forEach(v => { dmax = Math.max(dmax, v.dot(n)); });
+    const verts = V.filter(v => v.dot(n) > dmax - 1e-4 * Math.abs(dmax));
+    const centre = new THREE.Vector3();
+    verts.forEach(v => centre.add(v));
+    centre.multiplyScalar(1 / verts.length);
+    // Label frame: "up" is world +Y laid onto the face (top / bottom faces use -Z).
+    const up = Y_AXIS.clone().addScaledVector(n, -Y_AXIS.dot(n));
+    if (up.lengthSq() < 1e-6) up.set(0, 0, -1).addScaledVector(n, n.z);
+    up.normalize();
+    const right = new THREE.Vector3().crossVectors(up, n).normalize();
+    const ang = v => { const d = v.clone().sub(centre); return Math.atan2(d.dot(up), d.dot(right)); };
+    verts.sort((a, b) => ang(a) - ang(b));               // counter-clockwise seen from outside
+    const R = verts[0].distanceTo(centre);
+    return { normal: n, centre, verts, up, right, R, inr: R * Math.cos(Math.PI / verts.length) };
+  });
+}
+
+// Truncated octahedron (Kelvin cell): 6 squares + 8 hexagons, square faces on the axes.
+// In lattice units the cell is 4 wide; it fills space on a body-centred cubic lattice.
+function truncOctFaces(scale) {
+  const V = [], N = [];
+  for (let zero = 0; zero < 3; zero++) for (const [p, r] of [[1, 2], [2, 1]])
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      const c = [0, 0, 0];
+      c[(zero + 1) % 3] = a * p; c[(zero + 2) % 3] = b * r;
+      V.push(new THREE.Vector3(c[0], c[1], c[2]).multiplyScalar(scale));
+    }
+  for (const a of [-1, 1]) {
+    N.push(new THREE.Vector3(a, 0, 0), new THREE.Vector3(0, a, 0), new THREE.Vector3(0, 0, a));
+    for (const b of [-1, 1]) for (const c of [-1, 1]) N.push(new THREE.Vector3(a, b, c).normalize());
+  }
+  return facesFrom(V, N);
+}
+
+// Every face becomes its own flat UV island; the face's inscribed circle always lands on the
+// card's badge circle (radius 0.4045 of the texture), whatever the polygon.
+function geometryFromFaces(faces) {
+  const pos = [], uv = [], nor = [], idx = [];
+  const k = 0.5 * COS36;
+  let vi = 0;
+  faces.forEach(f => {
+    const start = vi;
+    f.verts.forEach(v => {
+      const d = v.clone().sub(f.centre);
+      pos.push(v.x, v.y, v.z);
+      nor.push(f.normal.x, f.normal.y, f.normal.z);
+      uv.push(0.5 + d.dot(f.right) * k / f.inr, 0.5 + d.dot(f.up) * k / f.inr);
+      vi++;
+    });
+    for (let j = 1; j < f.verts.length - 1; j++) idx.push(start, start + j, start + j + 1);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+function buildHeadGeometry(radius, flip) { return geometryFromFaces(dodecaFaces(radius, flip)); }
+
+/* ============================================================
+   DAY CARD TEXTURE
+   Everything sits inside the circle inscribed in the pentagon
+   (radius 0.4045 x canvas = 103 px on 256), so nothing is cut
+   off however the pentagon is turned on a given face.
+   ============================================================ */
+function makeDayTexture(d, dayIndex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const blank = !d;
+  const baseHex = '#' + (blank ? BLANK_COLOR : QUARTER_COLORS[Math.floor(d.getMonth() / 3)]).toString(16).padStart(6, '0');
+
+  // Face background (the square's corners fall outside the pentagon)
+  ctx.fillStyle = blank ? '#eef2f6' : '#ffffff';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = baseHex + (blank ? '55' : '3a');
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Date badge: the pentagon's inscribed circle
+  ctx.beginPath();
+  ctx.arc(128, 128, 97, 0, Math.PI * 2);
+  ctx.fillStyle = blank ? '#f1f5f9' : '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = baseHex;
+  ctx.stroke();
+
+  if (!blank) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Top: MONTH + YEAR
+    ctx.fillStyle = baseHex;
+    ctx.font = '700 19px "JetBrains Mono", monospace';
+    ctx.fillText(`${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`, 128, 72);
+    // Centre hero: DAY NUMBER
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 84px "Inter", sans-serif';
+    ctx.fillText(String(d.getDate()), 128, 133);
+    // Bottom: WEEKDAY + day of year
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 19px "JetBrains Mono", monospace';
+    ctx.fillText(`${DOW_SHORT[d.getDay()]} D${String(dayIndex + 1).padStart(3, '0')}`, 128, 188);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4f6f9);
+scene.fog = new THREE.FogExp2(0xf4f6f9, 0.0075);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(22, 17, 26);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+dirLight.position.set(20, 35, 22);
+dirLight.castShadow = true;
+scene.add(dirLight);
+
+const grid = new THREE.GridHelper(80, 80, 0x94a3b8, 0xdbe2ec);
+grid.position.y = -8;
+scene.add(grid);
+
+const manifoldGroup = new THREE.Group();
+scene.add(manifoldGroup);
+
+/* ============================================================
+   MEGA DODECAHEDRON LAYOUT
+   Regular dodecahedra cannot fill space solidly, so the days
+   form the shell of one big dodecahedron: 12 pentagonal faces,
+   one per month. Each face is a centred pentagonal lattice of
+   1 + 5 + 10 + 15 = 31 slots: day 1 at the centre, then rings
+   spiralling outward. Months shorter than 31 days leave blank
+   corner slots (7 in total): 12 x 31 = 372 = 365 days + 7 blanks.
+   ============================================================ */
+const HEAD_R = 0.62;                       // small dodecahedron circumradius
+const MEGA_PITCH = 1.3;                    // centre-to-centre spacing on a face
+const MEGA_APOTHEM = 3 * MEGA_PITCH * COS36 + 0.6 * MEGA_PITCH;
+const MEGA_R = MEGA_APOTHEM / (dodecaFaces(1, false)[0].R * COS36);   // big circumradius
+
+function buildMegaFaces() {
+  const all = dodecaFaces(MEGA_R, false);
+  const az = f => Math.atan2(f.normal.z, f.normal.x);
+  const top = all.find(f => f.normal.y > 0.9);
+  const bottom = all.find(f => f.normal.y < -0.9);
+  const upper = all.filter(f => f.normal.y > 0.1 && f.normal.y < 0.9).sort((a, b) => az(a) - az(b));
+  const lastAz = az(upper[4]);
+  const rel = f => ((az(f) - lastAz) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  const lower = all.filter(f => f.normal.y < -0.1 && f.normal.y > -0.9).sort((a, b) => rel(a) - rel(b));
+  // Jan on top, Feb–Jun around the upper ring, Jul–Nov around the lower ring, Dec underneath
+  const ordered = [top, ...upper, ...lower, bottom];
+
+  return ordered.map(f => {
+    // Apex = the pentagon's vertex on its vertical mirror axis
+    let apex = 0, best = -1;
+    f.verts.forEach((v, i) => {
+      const h = Math.abs(v.clone().sub(f.centre).dot(f.up));
+      if (h > best + 1e-6) { best = h; apex = i; }
+    });
+    const pointUp = f.verts[apex].clone().sub(f.centre).dot(f.up) > 0;
+    // Clockwise ring of corner directions, starting at the apex
+    const Q = [];
+    for (let j = 0; j < 5; j++) Q.push(f.verts[(apex - j + 5) % 5].clone().sub(f.centre));
+    const slots = [f.centre.clone()];
+    for (let k = 1; k <= 3; k++) {
+      for (let j = 0; j < 5 * k; j++) {
+        const c = Math.floor(j / k), t = (j % k) / k;
+        const dir = Q[c].clone().lerp(Q[(c + 1) % 5], t).multiplyScalar(k * MEGA_PITCH / f.R);
+        slots.push(f.centre.clone().add(dir));
+      }
+    }
+    // Node frame: shaft points into the solid, label reads upright on the face
+    const m = new THREE.Matrix4().makeBasis(f.right, f.normal, f.up.clone().negate());
+    return { face: f, slots, pointUp, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
+  });
+}
+const megaFaces = buildMegaFaces();
+// Blank slots sit on corners of the outer ring: apex, then the two far corners.
+const BLANK_SLOTS = { 0: [], 1: [16], 2: [22, 25], 3: [16, 22, 25] };
+const megaDaySlots = [], megaBlankSlots = [];
+for (let m = 0; m < 12; m++) {
+  const dim = new Date(START_DATE.getFullYear(), m + 1, 0).getDate();
+  const blanks = BLANK_SLOTS[31 - dim] || [];
+  megaBlankSlots.push(blanks);
+  megaDaySlots.push([...Array(31).keys()].filter(s => !blanks.includes(s)));
+}
+const ringOfSlot = s => (s === 0 ? 0 : s <= 5 ? 1 : s <= 15 ? 2 : 3);
+
+// Faint frame of the big dodecahedron, shown in Mega mode
+const megaWire = new THREE.LineSegments(
+  new THREE.EdgesGeometry(buildHeadGeometry(MEGA_R, false)),
+  new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0 })
+);
+megaWire.visible = false;
+manifoldGroup.add(megaWire);
+
+/* ============================================================
+   GRAVITY DOME (form 12)
+   The unit here is a truncated octahedron. It fills space by
+   itself, so units meet face to face with no gaps:
+     - flat square faces stack column on column and carry the
+       weight straight down;
+     - the eight sloped hexagonal faces key into the neighbours
+       and stop sideways movement.
+   The dome is a pile where every unit is held by weight alone:
+   it sits on the ground, on the unit directly beneath it, or in
+   the pocket made by four ground units. Days are laid in build
+   order (course by course, centre outward), so any "Active Days"
+   setting is itself a stable partial build.
+   373 cells = 365 days + 8 blank footing units on the base rim.
+   ============================================================ */
+const PILE_K = 0.5;            // world size of one lattice unit (a cell is 4 units = 2.0 wide)
+const PILE_R = 18.7;           // dome radius in lattice units
+const GROUND_Y = -8;           // the floor grid
+function buildPile() {
+  const cells = new Map();
+  const key = (x, y, z) => x + ',' + y + ',' + z;
+  const span = Math.ceil(PILE_R / 4) + 2;
+  for (let i = -span; i <= span; i++) for (let j = -span; j <= span; j++) for (let k = 0; k <= span; k++) {
+    // two interleaved sets of columns: A stands on the ground, B sits in the pockets between
+    for (const [x, y, z] of [[4 * i, 2 + 4 * k, 4 * j], [4 * i + 2, 4 + 4 * k, 4 * j + 2]]) {
+      if (x * x + y * y + z * z <= PILE_R * PILE_R) cells.set(key(x, y, z), { x, y, z });
+    }
+  }
+  // Remove anything that gravity alone would not hold.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, c] of cells) {
+      let ok;
+      if (c.y === 2) ok = true;                                            // on the ground
+      else if (c.y === 4) ok = [[2, 2], [2, -2], [-2, 2], [-2, -2]].every(([a, b]) => cells.has(key(c.x + a, 2, c.z + b)));
+      else ok = cells.has(key(c.x, c.y - 4, c.z));                         // on the unit beneath
+      if (!ok) { cells.delete(id); changed = true; }
+    }
+  }
+  const list = [...cells.values()];
+  list.forEach(c => {
+    c.rho2 = c.x * c.x + c.z * c.z;
+    c.course = c.y / 2;                                                    // 1 = ground course
+    c.pos = new THREE.Vector3(c.x * PILE_K, GROUND_Y + c.y * PILE_K, c.z * PILE_K);
+  });
+  const maxBase = Math.max(...list.filter(c => c.y === 2).map(c => c.rho2));
+  list.forEach(c => { c.blank = c.y === 2 && c.rho2 === maxBase; });
+  // Build order: course by course, centre outward; the top course closes inward so 31 Dec is the capstone.
+  const topY = Math.max(...list.map(c => c.y));
+  const dir = c => (c.y === topY ? -1 : 1);
+  list.sort((a, b) => a.y - b.y || dir(a) * (a.rho2 - b.rho2) || Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+  return list;
+}
+const pileCells = buildPile();
+const pileDayCells = pileCells.filter(c => !c.blank);
+const pileBlankCells = pileCells.filter(c => c.blank);
+const PILE_COURSES = Math.max(...pileCells.map(c => c.course));
+const cellGeo = geometryFromFaces(truncOctFaces(PILE_K * 0.97));   // 3% joint so each unit reads
+
+/* ============================================================
+   DAY NODES
+   Each day is a compound "Day-Shaft": a dodecahedron head with
+   the date on every face, and a shaft column below it.
+   Two head geometries (top pentagon point-up / point-down) let
+   each head match the pentagon of the month face it lands on.
+   ============================================================ */
+const headGeoUp = buildHeadGeometry(HEAD_R, false);
+const headGeoDown = buildHeadGeometry(HEAD_R, true);
+const shaftGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.8, 12);
+const blankTex = makeDayTexture(null, 0);
+const blankHeadMat = new THREE.MeshStandardMaterial({ map: blankTex, roughness: 0.5, metalness: 0.05 });
+const blankShaftMat = new THREE.MeshStandardMaterial({ color: BLANK_COLOR, roughness: 0.5, metalness: 0.15 });
+const shaftMats = QUARTER_COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.25 }));
+
+const dayNodes = [];
+const pickables = [];
+const cellPickables = [];
+
+function addNode(date, dayIndex, month, slot, pileCell) {
+  const blank = !date;
+  const nodeGrp = new THREE.Group();
+  const mat = blank ? blankHeadMat : new THREE.MeshStandardMaterial({ map: makeDayTexture(date, dayIndex), roughness: 0.35, metalness: 0.1 });
+  const dodeca = new THREE.Mesh(megaFaces[month].pointUp ? headGeoUp : headGeoDown, mat);
+  dodeca.castShadow = true;
+  dodeca.receiveShadow = true;
+  nodeGrp.add(dodeca);
+
+  const shaft = new THREE.Mesh(shaftGeo, blank ? blankShaftMat : shaftMats[Math.floor(month / 3)]);
+  shaft.position.y = -1.15;
+  shaft.castShadow = true;
+  nodeGrp.add(shaft);
+  // Truncated-octahedron body, shown only in the Gravity Dome form
+  const cell = new THREE.Mesh(cellGeo, mat);
+  cell.castShadow = true;
+  cell.receiveShadow = true;
+  cell.visible = false;
+  nodeGrp.add(cell);
+  manifoldGroup.add(nodeGrp);
+
+  const node = {
+    index: dayNodes.length, blank, date, month, slot, pileCell, mat,
+    hasMega: slot >= 0, hasPile: !!pileCell,
+    grp: nodeGrp, dodeca, shaft, cell,
+    pos: new THREE.Vector3(), fromPos: new THREE.Vector3(), toPos: new THREE.Vector3(),
+    quat: new THREE.Quaternion(), fromQuat: new THREE.Quaternion(), toQuat: new THREE.Quaternion(),
+    scaleY: 1.0, fromScaleY: 1.0, toScaleY: 1.0
+  };
+  if (!blank) {
+    dodeca.userData = { index: node.index, date };
+    cell.userData = { index: node.index, date };
+    pickables.push(dodeca);
+    cellPickables.push(cell);
+  } else {
+    nodeGrp.visible = false;
+  }
+  dayNodes.push(node);
+}
+
+// The 365 real days come first, so node index = day index.
+for (let i = 0; i < DAY_COUNT; i++) {
+  const d = new Date(START_DATE.getFullYear(), START_DATE.getMonth(), START_DATE.getDate() + i);
+  addNode(d, i, d.getMonth(), megaDaySlots[d.getMonth()][d.getDate() - 1], pileDayCells[i]);
+}
+// Then the blank fillers: 7 complete the 12 x 31 shell, 8 are the dome's footing units.
+{
+  const megaBlanks = [];
+  for (let m = 0; m < 12; m++) megaBlankSlots[m].forEach(s => megaBlanks.push([m, s]));
+  const count = Math.max(megaBlanks.length, pileBlankCells.length);
+  for (let b = 0; b < count; b++) {
+    const mb = megaBlanks[b];
+    addNode(null, -1, mb ? mb[0] : 0, mb ? mb[1] : -1, pileBlankCells[b] || null);
+  }
+}
+
+let currentMode = 'linear';
+let visibleDays = DAY_COUNT;
+let shaftLenMult = 1.0;
+let morphT = 1.0;
+let autoDrift = true;
+let selectedIdx = 0;
+let megaW = 0, megaFrom = 0, megaTo = 0;        // 0 = any other form, 1 = Mega Dodecahedron
+let pileW = 0, pileFrom = 0, pileTo = 0;        // 0 = any other form, 1 = Gravity Dome
+let spin = 0, spinFrom = 0, spinTo = 0;         // shared head spin angle
+
+function computeTarget(i, n, mode, outPos, outRot, outScaleY) {
+  const u = n > 1 ? i / (n - 1) : 0;
+  const angle = u * Math.PI * 2;
+  outRot.set(0, 0, 0);
+  outScaleY.val = 1.0;
+
+  switch (mode) {
+    case 'linear': {
+      const span = Math.min(48, n * 0.15);
+      outPos.set((u - 0.5) * span, Math.sin(u * Math.PI * 6) * 0.9, 0);
+      outScaleY.val = 0.75 + 0.55 * Math.abs(Math.cos(u * Math.PI * 4));
+      break;
+    }
+    case 'rect2d': {
+      const cols = Math.ceil(Math.sqrt(n * 1.45));
+      const rows = Math.ceil(n / cols);
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      outPos.set((c - cols / 2) * 1.35, (rows / 2 - r) * 1.35, 0);
+      outScaleY.val = 0.35;
+      break;
+    }
+    case 'sphere': {
+      const rad = 9.5;
+      const phi = Math.acos(1 - 2 * ((i + 0.5) / n));
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const x = rad * Math.sin(phi) * Math.cos(theta);
+      const y = rad * Math.cos(phi);
+      const z = rad * Math.sin(phi) * Math.sin(theta);
+      outPos.set(x, y, z);
+      const dir = new THREE.Vector3(x, y, z).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      outRot.setFromQuaternion(q);
+      break;
+    }
+    case 'vortex': {
+      const turns = 5.5;
+      const a = u * Math.PI * 2 * turns;
+      const r = 2.0 + u * 10.0;
+      outPos.set(Math.cos(a) * r, (0.5 - u) * 14, Math.sin(a) * r);
+      outRot.set(0, -a, Math.sin(u * Math.PI) * 0.4);
+      break;
+    }
+    case 'cube': {
+      const side = Math.ceil(Math.cbrt(n));
+      const spacing = 1.9;
+      const x = (i % side) - (side - 1) / 2;
+      const y = (Math.floor(i / side) % side) - (side - 1) / 2;
+      const z = Math.floor(i / (side * side)) - (side - 1) / 2;
+      outPos.set(x * spacing, y * spacing, z * spacing);
+      outScaleY.val = 0.6;
+      break;
+    }
+    case 'stairway': {
+      const steps = 4.0;
+      const a = u * Math.PI * 2 * steps;
+      const r = 8.0;
+      outPos.set(Math.cos(a) * r, (u - 0.5) * 16, Math.sin(a) * r);
+      outRot.set(0, -a, 0);
+      outScaleY.val = 0.55 + u * 1.1;
+      break;
+    }
+    case 'carousel': {
+      const r = 9.5;
+      outPos.set(Math.cos(angle) * r, Math.sin(angle * 3) * 0.8, Math.sin(angle) * r);
+      outRot.set(0, -angle, 0);
+      outScaleY.val = 1.2;
+      break;
+    }
+    case 'dome': {
+      const rad = 10.0;
+      const phi = u * (Math.PI * 0.48);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const x = rad * Math.sin(phi) * Math.cos(theta);
+      const y = rad * Math.cos(phi) - 3.5;
+      const z = rad * Math.sin(phi) * Math.sin(theta);
+      outPos.set(x, y, z);
+      const dir = new THREE.Vector3(x, y + 3.5, z).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      outRot.setFromQuaternion(q);
+      break;
+    }
+    case 'torus': {
+      const R = 9.0, r = 3.2;
+      const major = angle * 2;
+      const minor = i * 2.39996;
+      outPos.set(
+        (R + r * Math.cos(minor)) * Math.cos(major),
+        r * Math.sin(minor),
+        (R + r * Math.cos(minor)) * Math.sin(major)
+      );
+      outRot.set(minor, -major, 0);
+      outScaleY.val = 0.65;
+      break;
+    }
+    case 'wave': {
+      outPos.set((u - 0.5) * 34, Math.sin(u * Math.PI * 4) * 4.5, Math.cos(u * Math.PI * 2) * 3.5);
+      outRot.set(0, 0, Math.cos(u * Math.PI * 4) * 0.55);
+      break;
+    }
+  }
+}
+
+const tmpRot = new THREE.Euler();
+const tmpScale = { val: 1 };
+function setTarget(st, mode) {
+  const mf = megaFaces[st.month];
+  if (mode === 'pile' && st.hasPile) {
+    // Fixed cell in the dome; units keep one shared orientation so faces meet flush
+    st.toPos.copy(st.pileCell.pos);
+    st.toQuat.set(0, 0, 0, 1);
+    st.toScaleY = 1.0;
+  } else if (mode === 'mega' && st.hasMega) {
+    // Fixed slot on the month face, whatever the Active Days setting
+    st.toPos.copy(mf.slots[st.slot]);
+    st.toQuat.copy(mf.quat);
+    st.toScaleY = 1.0;
+  } else if (st.blank) {
+    // Fillers fold back into the centre and vanish when the form has no place for them
+    st.toPos.set(0, 0, 0);
+    st.toQuat.copy(mf.quat);
+    st.toScaleY = 1.0;
+  } else {
+    computeTarget(st.index, visibleDays, mode, st.toPos, tmpRot, tmpScale);
+    st.toQuat.setFromEuler(tmpRot);
+    st.toScaleY = tmpScale.val;
+  }
+}
+
+function triggerMorph(newMode) {
+  currentMode = newMode;
+  document.querySelectorAll('#mode-buttons .mbtn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === newMode);
+  });
+
+  for (const st of dayNodes) {
+    st.fromPos.copy(st.pos);
+    st.fromQuat.copy(st.quat);
+    st.fromScaleY = st.scaleY;
+    setTarget(st, newMode);
+  }
+  megaFrom = megaW;
+  megaTo = newMode === 'mega' ? 1 : 0;
+  pileFrom = pileW;
+  pileTo = newMode === 'pile' ? 1 : 0;
+  spinFrom = spin;
+  spinTo = Math.round(spin / (Math.PI * 2)) * Math.PI * 2;   // heads settle square to their face
+  morphT = 0;
+  document.getElementById('morph-slider').value = '0';
+  document.getElementById('morph-val').textContent = '0%';
+  updateInspector(selectedIdx);
+}
+
+function snapAllTargets() {
+  for (const st of dayNodes) {
+    setTarget(st, currentMode);
+    if (morphT >= 1) {
+      st.pos.copy(st.toPos);
+      st.quat.copy(st.toQuat);
+      st.scaleY = st.toScaleY;
+    }
+  }
+}
+
+function updateInspector(idx) {
+  const nd = dayNodes[idx];
+  const d = nd.date;
+  document.getElementById('insp-badge').textContent = `DAY ${String(idx + 1).padStart(3, '0')} · ${DOW_SHORT[d.getDay()]}`;
+  document.getElementById('insp-coord').textContent = `${MONTH_NAMES[d.getMonth()]} · ${d.getFullYear()}`;
+  document.getElementById('insp-date').textContent = `${DOW_LONG[d.getDay()]}, ${MONTH_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  const ring = ringOfSlot(nd.slot);
+  document.getElementById('insp-detail').textContent =
+    `Manifold: ${currentMode.toUpperCase()} | Pos (${nd.toPos.x.toFixed(1)}, ${nd.toPos.y.toFixed(1)}, ${nd.toPos.z.toFixed(1)})\n` +
+    `Face label: Day ${d.getDate()} · ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()} · ${DOW_SHORT[d.getDay()]}\n` +
+    `Mega face ${nd.month + 1}/12 (${MONTH_NAMES[nd.month]}) · ${ring === 0 ? 'centre' : 'ring ' + ring} · slot ${nd.slot + 1}/31\n` +
+    `Gravity dome course ${nd.pileCell.course}/${PILE_COURSES} · laid ${idx + 1} of ${DAY_COUNT}`;
+}
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(pileW > 0.5 ? cellPickables : pickables)[0];
+  if (hit && hit.object.userData && typeof hit.object.userData.index === 'number') {
+    selectedIdx = hit.object.userData.index;
+    updateInspector(selectedIdx);
+  }
+});
+
+document.querySelectorAll('#mode-buttons .mbtn').forEach(btn => {
+  btn.onclick = () => triggerMorph(btn.dataset.mode);
+});
+
+document.getElementById('morph-slider').oninput = e => {
+  morphT = parseFloat(e.target.value);
+  document.getElementById('morph-val').textContent = Math.round(morphT * 100) + '%';
+};
+
+document.getElementById('days-slider').oninput = e => {
+  visibleDays = parseInt(e.target.value, 10);
+  document.getElementById('days-val').textContent = visibleDays + ' d';
+  snapAllTargets();
+};
+
+document.getElementById('len-slider').oninput = e => {
+  shaftLenMult = parseFloat(e.target.value);
+  document.getElementById('len-val').textContent = shaftLenMult.toFixed(2) + 'x';
+};
+
+document.getElementById('chk-orbit').onchange = e => { autoDrift = e.target.checked; };
+document.getElementById('btn-reset-cam').onclick = () => { camera.position.set(22, 17, 26); controls.target.set(0, 0, 0); };
+
+document.querySelectorAll('[data-min]').forEach(btn => {
+  btn.onclick = () => {
+    const card = document.getElementById(btn.dataset.min);
+    const min = card.classList.toggle('min');
+    btn.textContent = min ? '+' : '–';
+  };
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+snapAllTargets();
+morphT = 1.0;
+for (const st of dayNodes) {
+  st.fromPos.copy(st.toPos);
+  st.fromQuat.copy(st.toQuat);
+  st.fromScaleY = st.toScaleY;
+}
+updateInspector(0);
+
+// Test hook: lets a script read the layout without touching the UI.
+window.__manifold = { dayNodes, megaFaces, pileCells, triggerMorph, MEGA_R, MEGA_PITCH, HEAD_R, PILE_K, state: () => ({ morphT, megaW, pileW, currentMode }) };
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (morphT < 1) {
+    morphT = Math.min(1, morphT + dt * 1.15);
+    document.getElementById('morph-slider').value = morphT.toFixed(2);
+    document.getElementById('morph-val').textContent = Math.round(morphT * 100) + '%';
+  }
+
+  const ease = morphT < 0.5 ? 4 * morphT * morphT * morphT : 1 - Math.pow(-2 * morphT + 2, 3) / 2;
+  megaW = THREE.MathUtils.lerp(megaFrom, megaTo, ease);
+  pileW = THREE.MathUtils.lerp(pileFrom, pileTo, ease);
+  const headS = Math.max(1 - pileW, 0.001);       // dodecahedron head + shaft fade out in the dome
+
+  // Heads spin freely, except in Mega mode where they lock flat to the month face.
+  if (megaTo === 1) spin = THREE.MathUtils.lerp(spinFrom, spinTo, ease);
+  else spin += dt * 0.45;
+
+  for (const nd of dayNodes) {
+    const blankW = nd.blank ? (nd.hasMega ? megaW : 0) + (nd.hasPile ? pileW : 0) : 1;
+    const hidden = nd.blank ? blankW < 0.01 : nd.index >= visibleDays;
+    if (hidden) { nd.grp.visible = false; continue; }
+    nd.grp.visible = true;
+
+    nd.pos.lerpVectors(nd.fromPos, nd.toPos, ease);
+    nd.quat.copy(nd.fromQuat).slerp(nd.toQuat, ease);
+    nd.scaleY = THREE.MathUtils.lerp(nd.fromScaleY, nd.toScaleY, ease);
+
+    nd.grp.position.copy(nd.pos);
+    nd.grp.quaternion.copy(nd.quat);
+    nd.grp.scale.setScalar(Math.max(blankW, 0.001));
+
+    // Selected day: enlarged; in Mega mode it lifts off the face instead of crowding its neighbours.
+    const sel = nd.index === selectedIdx;
+    const selBoost = sel ? 1.3 - 0.18 * megaW : 1.0;
+    nd.dodeca.scale.setScalar(selBoost * headS);
+    nd.dodeca.rotation.y = spin;
+    nd.dodeca.position.y = sel ? 0.4 * megaW : 0;
+    nd.shaft.scale.set(selBoost * headS, nd.scaleY * shaftLenMult * headS, selBoost * headS);
+    nd.shaft.position.y = (-0.25 - (0.9 * nd.scaleY * shaftLenMult)) * headS;
+    nd.dodeca.visible = nd.shaft.visible = pileW < 0.99;
+    nd.cell.visible = pileW > 0.01;
+    nd.cell.scale.setScalar(Math.max(pileW, 0.001));
+    // In the dome nothing can lift or grow without breaking the fit, so the selected unit glows instead.
+    if (!nd.blank) nd.mat.emissive.setHex(sel && pileW > 0.5 ? 0x5a4a12 : 0x000000);
+  }
+
+  megaWire.visible = megaW > 0.01;
+  megaWire.material.opacity = 0.55 * megaW;
+
+  if (autoDrift) {
+    manifoldGroup.rotation.y += dt * 0.1;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate(performance.now());
+}
+</script>
+</body>
+</html>

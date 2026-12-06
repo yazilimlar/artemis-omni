@@ -213,7 +213,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v7.3 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v8 — Octagon · İznik Cell · Dodeca · Dome patterns · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -234,6 +234,8 @@
       <span class="label">Pattern</span>
       <button type="button" id="modeOctagon" class="active" aria-pressed="true">Octagon</button>
       <button type="button" id="modeIznik" aria-pressed="false">İznik Cell</button>
+      <button type="button" id="modeDodeca" aria-pressed="false" title="Mega Dodecahedron — 12 pentagon faces, one flat art face per artwork">Dodeca</button>
+      <button type="button" id="modeDome" aria-pressed="false" title="Gravity Dome — interlocking truncated octahedra">Dome</button>
     </div>
     <div class="toggle-row">
       <span class="label">Drive</span>
@@ -618,23 +620,191 @@
           });
         })(cellSide);
       }
+
+      // ---- Dodeca + Gravity Dome modes. Face machinery adapted from the supplied
+      // Dodeca Day Shafts solution: convex solids -> ordered faces with a label frame,
+      // one flat UV island per face. Dodeca: Mega Dodecahedron (12 pentagon faces),
+      // the outward pentagon carries the painting. Dome: Kelvin cells (truncated
+      // octahedra, the Gravity Dome unit), the outward square carries the painting,
+      // plus a small gravity-stacked cluster of the same cells at the room centre.
+      var PHI8 = (1 + Math.sqrt(5)) / 2;
+      function facesFrom8(V, N) {
+        return N.map(function (n) {
+          var dmax = -Infinity;
+          V.forEach(function (v) { dmax = Math.max(dmax, v.dot(n)); });
+          var verts = V.filter(function (v) { return v.dot(n) > dmax - 1e-4 * Math.abs(dmax); });
+          var centre = new THREE.Vector3();
+          verts.forEach(function (v) { centre.add(v); });
+          centre.multiplyScalar(1 / verts.length);
+          var up = new THREE.Vector3(0, 1, 0).addScaledVector(n, -n.y);
+          if (up.lengthSq() < 1e-6) up.set(0, 0, -1).addScaledVector(n, n.z);
+          up.normalize();
+          var right = new THREE.Vector3().crossVectors(up, n).normalize();
+          verts.sort(function (a, b) {
+            var da = a.clone().sub(centre), db = b.clone().sub(centre);
+            return Math.atan2(da.dot(up), da.dot(right)) - Math.atan2(db.dot(up), db.dot(right));
+          });
+          var R = verts[0].distanceTo(centre);
+          return { normal: n, centre: centre, verts: verts, up: up, right: right, R: R, inr: R * Math.cos(Math.PI / verts.length) };
+        });
+      }
+      function dodecaFaces8(radius) {
+        var V = [], N = [];
+        for (var sx = -1; sx <= 1; sx += 2) for (var sy = -1; sy <= 1; sy += 2) for (var sz = -1; sz <= 1; sz += 2) V.push(new THREE.Vector3(sx, sy, sz));
+        [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+          V.push(new THREE.Vector3(0, a / PHI8, b * PHI8));
+          V.push(new THREE.Vector3(a / PHI8, b * PHI8, 0));
+          V.push(new THREE.Vector3(a * PHI8, 0, b / PHI8));
+          N.push(new THREE.Vector3(0, a * PHI8, b));
+          N.push(new THREE.Vector3(a, 0, b * PHI8));
+          N.push(new THREE.Vector3(a * PHI8, b, 0));
+        }); });
+        var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, PHI8, 1).normalize(), new THREE.Vector3(0, 1, 0));
+        V.forEach(function (v) { v.normalize().applyQuaternion(q); });
+        N.forEach(function (n) { n.normalize().applyQuaternion(q); });
+        var axisVert = V.filter(function (v) { return v.y > 0.7; }).find(function (v) { return Math.abs(v.x) < 1e-6; });
+        var yaw = axisVert && axisVert.z > 0 ? Math.PI : 0;
+        var qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        var qz = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1));
+        V.forEach(function (v) { v.applyQuaternion(qy).applyQuaternion(qz).multiplyScalar(radius); });
+        N.forEach(function (n) { n.applyQuaternion(qy).applyQuaternion(qz); });
+        return facesFrom8(V, N);
+      }
+      function truncOctFaces8(scale) {
+        var V = [], N = [];
+        for (var zero = 0; zero < 3; zero++) {
+          [[1, 2], [2, 1]].forEach(function (pr) {
+            [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+              var c = [0, 0, 0];
+              c[(zero + 1) % 3] = a * pr[0]; c[(zero + 2) % 3] = b * pr[1];
+              V.push(new THREE.Vector3(c[0], c[1], c[2]).multiplyScalar(scale));
+            }); });
+          });
+        }
+        [-1, 1].forEach(function (a) {
+          N.push(new THREE.Vector3(a, 0, 0), new THREE.Vector3(0, a, 0), new THREE.Vector3(0, 0, a));
+          [-1, 1].forEach(function (b) { [-1, 1].forEach(function (c2) { N.push(new THREE.Vector3(a, b, c2).normalize()); }); });
+        });
+        return facesFrom8(V, N);
+      }
+      function faceSolidGeometry(faces, keep) {
+        var posArr = [], norArr = [];
+        faces.forEach(function (f) {
+          if (!keep(f)) return;
+          for (var j = 1; j < f.verts.length - 1; j++) {
+            [0, j, j + 1].forEach(function (ii) {
+              var v = f.verts[ii];
+              posArr.push(v.x, v.y, v.z);
+              norArr.push(f.normal.x, f.normal.y, f.normal.z);
+            });
+          }
+        });
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(norArr, 3));
+        return g;
+      }
+      function faceEdgesGeometry(faces) {
+        var posArr = [];
+        faces.forEach(function (f) {
+          for (var j = 0; j < f.verts.length; j++) {
+            var a = f.verts[j], b = f.verts[(j + 1) % f.verts.length];
+            posArr.push(a.x, a.y, a.z, b.x, b.y, b.z);
+          }
+        });
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        return g;
+      }
+      function heroGeometry(face, item, uHalf) {
+        // Planar focal window on the hero face, mapped by the face inradius;
+        // vHalf = uHalf * (1280/2048) keeps texel density isotropic (undistorted).
+        var vHalf = uHalf * 0.625;
+        var uC = Math.max(uHalf, Math.min(1 - uHalf, item.fx));
+        var vC = Math.max(vHalf, Math.min(1 - vHalf, 1 - item.fy));
+        var posArr = [], norArr = [], uvArr = [];
+        function pushVert(v) {
+          var d = v.clone().sub(face.centre);
+          posArr.push(v.x, v.y, v.z);
+          norArr.push(face.normal.x, face.normal.y, face.normal.z);
+          uvArr.push(uC + d.dot(face.right) / face.inr * uHalf, vC + d.dot(face.up) / face.inr * vHalf);
+        }
+        for (var j = 1; j < face.verts.length - 1; j++) { pushVert(face.verts[0]); pushVert(face.verts[j]); pushVert(face.verts[j + 1]); }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(norArr, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+        return g;
+      }
+      var cellSolidMaterial = new THREE.MeshStandardMaterial({ color: darkMode ? 0x2c4a44 : 0x38635a, roughness: .62, metalness: .05, flatShading: true, side: THREE.DoubleSide });
+      var cellEdgeMaterial = new THREE.LineBasicMaterial({ color: darkMode ? 0xe8bd72 : 0x8a6a2f, transparent: true, opacity: .55 });
+      function buildFaceCells(group, facesFor, isHero, uHalf) {
+        for (var cs = 0; cs < 8; cs++) (function (sideIndex) {
+          var frame = sideFrame(sideIndex);
+          var faces = facesFor();
+          var hero = null;
+          faces.forEach(function (f) { if (isHero(f)) hero = f; });
+          var cell = new THREE.Group();
+          cell.position.copy(frame.normal).multiplyScalar(6.0);
+          cell.position.y = 3.6;
+          cell.quaternion.copy(frame.quat);
+          var solid = new THREE.Mesh(faceSolidGeometry(faces, function (f) { return f !== hero; }), cellSolidMaterial);
+          solid.castShadow = true;
+          cell.add(solid);
+          var art = new THREE.Mesh(heroGeometry(hero, artItems[sideIndex], uHalf), new THREE.MeshStandardMaterial({ color: 0xead3b5, roughness: .5, metalness: .02, side: THREE.DoubleSide }));
+          cell.add(art);
+          cell.add(new THREE.LineSegments(faceEdgesGeometry(faces), cellEdgeMaterial));
+          group.add(cell);
+          makeArtTexture(artItems[sideIndex], function (tex) {
+            art.material = new THREE.MeshStandardMaterial({ map: tex, roughness: .5, metalness: .02, side: THREE.DoubleSide });
+            art.material.needsUpdate = true;
+          });
+        })(cs);
+      }
+      var dodecaGroup = new THREE.Group();
+      dodecaGroup.visible = false;
+      model.add(dodecaGroup);
+      buildFaceCells(dodecaGroup, function () { return dodecaFaces8(1.4); }, function (f) { return f.normal.z > 0.999; }, 0.30);
+      var domeGroup = new THREE.Group();
+      domeGroup.visible = false;
+      model.add(domeGroup);
+      buildFaceCells(domeGroup, function () { return truncOctFaces8(0.85); }, function (f) { return f.verts.length === 4 && f.normal.z > 0.999; }, 0.20);
+      // Gravity stack: the same Kelvin cells piled at the room centre, dome-fashion.
+      var domeCluster = new THREE.Group();
+      [[-1.35, 1.7, -1.35], [1.35, 1.7, -1.35], [-1.35, 1.7, 1.35], [1.35, 1.7, 1.35], [0, 4.35, 0]].forEach(function (p) {
+        var cf = truncOctFaces8(0.85);
+        var cm = new THREE.Mesh(faceSolidGeometry(cf, function () { return true; }), cellSolidMaterial);
+        cm.position.set(p[0], p[1], p[2]);
+        cm.castShadow = true;
+        cm.add(new THREE.LineSegments(faceEdgesGeometry(cf), cellEdgeMaterial));
+        domeCluster.add(cm);
+      });
+      domeGroup.add(domeCluster);
+
       var patternMode = 'octagon';
       function setPatternMode(mode) {
         patternMode = mode;
-        var iznik = mode === 'iznik';
-        iznikGroup.visible = iznik;
-        shell.visible = !iznik;
-        panelGroup.visible = !iznik && document.getElementById('panelToggle').classList.contains('active');
-        edgeGroup.visible = !iznik && document.getElementById('frameToggle').classList.contains('active');
-        artGroup.visible = !iznik;
-        glowGroup.visible = !iznik;
-        document.getElementById('modeOctagon').classList.toggle('active', !iznik);
-        document.getElementById('modeOctagon').setAttribute('aria-pressed', iznik ? 'false' : 'true');
-        document.getElementById('modeIznik').classList.toggle('active', iznik);
-        document.getElementById('modeIznik').setAttribute('aria-pressed', iznik ? 'true' : 'false');
+        var cell = mode !== 'octagon';
+        iznikGroup.visible = mode === 'iznik';
+        dodecaGroup.visible = mode === 'dodeca';
+        domeGroup.visible = mode === 'dome';
+        shell.visible = !cell;
+        panelGroup.visible = !cell && document.getElementById('panelToggle').classList.contains('active');
+        edgeGroup.visible = !cell && document.getElementById('frameToggle').classList.contains('active');
+        artGroup.visible = !cell;
+        glowGroup.visible = !cell;
+        var btns = { octagon: 'modeOctagon', iznik: 'modeIznik', dodeca: 'modeDodeca', dome: 'modeDome' };
+        for (var key in btns) {
+          var b = document.getElementById(btns[key]);
+          var on = key === mode;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
       }
       document.getElementById('modeOctagon').addEventListener('click', function () { setPatternMode('octagon'); });
       document.getElementById('modeIznik').addEventListener('click', function () { setPatternMode('iznik'); });
+      document.getElementById('modeDodeca').addEventListener('click', function () { setPatternMode('dodeca'); });
+      document.getElementById('modeDome').addEventListener('click', function () { setPatternMode('dome'); });
 
       var roofPanelGeometry = new THREE.ExtrudeGeometry(octagonShape(.52, Math.PI / 8), {
         depth: .055,
