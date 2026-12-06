@@ -62,6 +62,12 @@ describe("Do · Read · Go · Leave", () => {
     const plan = weekPlan("2025-12-29", () => [], "2026-01-01");
     expect(plan[1].why).toContain("The Builders");
   });
+  it("reads Turkish occasion titles and treats a map link as a place to go", () => {
+    expect(upcomingDeadlines("2026-12-01", (d) => (d === "2026-12-03" ? [at("Ali’nin doğum günü", null)] : []), 14).map((x) => x.kind)).toEqual(["occasion"]);
+    expect(recommend("2026-12-08", [at("Site walk", "09:00", "10:00", "https://maps.google.com/?q=Pier+36")])[3].text).toContain("Leave by about 8:15 AM");
+    expect(recommend("2026-12-08", [at("Design review", "09:00", "10:00", "https://us02web.zoom.us/j/123")])[3].text).toMatch(/No departure needed/);
+    expect(upcomingDeadlines("2026-12-01", (d) => (d === "2026-12-02" ? [at("Payroll filing", null), at("Paying guests arrive", null)] : []), 3).map((x) => x.occ.title)).toEqual(["Payroll filing"]);
+  });
   it("puts a leave-by before midnight on the evening before", () => {
     expect(leaveFor([at("Night flight", "00:30", null, "JFK")]).text).toContain("11:45 PM the evening before");
     expect(weekPlan("2026-12-07", (d) => (d === "2026-12-10" ? [at("Night flight", "00:30", null, "JFK")] : []))[3].text).toContain("Wed 9 Dec, by about 11:45 PM");

@@ -148,12 +148,15 @@ const dur = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ?
 export const timed = (occ: GuideOcc[]) => occ.filter((o) => !o.allDay && toMin(o.time) !== null).sort((a, b) => toMin(a.time)! - toMin(b.time)!);
 export const allDay = (occ: GuideOcc[]) => occ.filter((o) => o.allDay);
 
-const DEADLINE = /\b(due|deadline|bid|bids|submit|submission|appeal|renew|renewal|expir\w*|pay|payment|invoice|file|filing|tax|taxes|closing|exam|interview|rsvp|hearing|inspection|freeze|gate)\b/i;
-const OCCASION = /\b(birthday|anniversary|doğum günü|dogum gunu)\b/i;
-const VIRTUAL = /\b(zoom|teams|webex|meet\.google|google meet|online|virtual|call|phone)\b|https?:\/\//i;
+// word edges that understand letters like ü and ş (JavaScript's \b does not)
+const W0 = "(?<![\\p{L}\\p{N}])", W1 = "(?![\\p{L}\\p{N}])";
+const DEADLINE = new RegExp(`${W0}(due|deadline|bid|bids|submit|submission|appeal|renew|renewal|expir\\p{L}*|pay|payment|invoice|file|filing|tax|taxes|closing|exam|interview|rsvp|hearing|inspection|freeze|gate)${W1}`, "iu");
+const OCCASION = new RegExp(`${W0}(birthday|anniversary|doğum günü|dogum gunu|yıldönümü|yildonumu)${W1}`, "iu");
+// online if the place names a meeting service or says so; a map or other link is still a place to go
+const VIRTUAL = new RegExp(`${W0}(zoom|teams|webex|google meet|whereby|gotomeeting|online|virtual|phone)${W1}|(zoom\\.us|meet\\.google\\.com|teams\\.microsoft\\.com|teams\\.live\\.com|webex\\.com|whereby\\.com|gotomeeting\\.com|chime\\.aws)`, "iu");
 export const isDeadline = (o: GuideOcc) => DEADLINE.test(o.title);
 export const isOccasion = (o: GuideOcc) => OCCASION.test(o.title);
-export const isVirtual = (o: GuideOcc) => VIRTUAL.test(o.location || "") || /\b(zoom|teams|webex|call)\b/i.test(o.title);
+export const isVirtual = (o: GuideOcc) => VIRTUAL.test(o.location || "") || new RegExp(`${W0}(zoom|teams|webex|call)${W1}`, "iu").test(o.title);
 
 /** Open stretches between timed entries inside the working day (default 08:00 to 20:00), longest first. */
 export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_END, minLen = 30): { from: number; to: number; minutes: number }[] {

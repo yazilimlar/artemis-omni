@@ -531,7 +531,18 @@ catch { wm = defaultLayout(); }
 const nodes = {};
 const save = () => store.set(LS.layout, wm.serialize());
 function openWin(id, source = 'forvm-ui') { wm.restore(id); emit('forvm.window.restore', { id }, { source }); paint(); save(); if (id === 'dodeca') dodecaDraw(); }
-function paint() {
+// Rebuilding a window, the dock or a panel replaces its buttons; put the keyboard back on the same control afterwards.
+const FOCUS_KEYS = ['data-dock', 'data-goal', 'data-date', 'data-open', 'data-week', 'data-session', 'data-preset', 'data-group', 'data-ctl', 'data-reveal', 'data-min', 'data-spin', 'aria-label'];
+function keepFocus(fn) {
+  const a = document.activeElement; let sel = null;
+  if (a && a !== document.body && a.closest) { const k = FOCUS_KEYS.find((x) => a.hasAttribute(x)); const box = a.closest('.win,#taskbar,#plan,#sport');
+    if (k && box) sel = (box.id ? '#' + box.id + ' ' : '') + `[${k}="${CSS && CSS.escape ? CSS.escape(a.getAttribute(k)) : a.getAttribute(k)}"]`; }
+  const r = fn();
+  if (sel && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) { const t = document.querySelector(sel); if (t && t.focus) t.focus(); }
+  return r;
+}
+function paint() { return keepFocus(paint0); }
+function paint0() {
   const top = wm.list().filter((w) => !w.minimized).at(-1);
   for (const w of wm.list()) { const n = nodes[w.id]; Object.assign(n.style, { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px', zIndex: String(w.z) }); n.classList.toggle('min', w.minimized); n.classList.toggle('focused', !!top && top.id === w.id); }
   const tb = $('#taskbar'); tb.replaceChildren();
@@ -583,7 +594,8 @@ $('#plan-toggle').onclick = () => setPlan(planEl.classList.contains('closed'));
 setPlan(store.get(LS.plan) !== '0' && innerWidth > 900);
 function footBasis(id) { const live = hasCal();
   return { sky: 'computed', dodeca: live ? 'computed · live dots' : 'computed', chronos: live ? 'live calendar' : CAL ? 'declared' : 'calendar', edition: live ? 'live · rule-written' : 'synthetic', goals: live ? 'guidance' : 'synthetic', mentor: live ? 'guidance · live' : 'guidance', morning: live ? 'generated · live' : 'generated', log: 'event log', provenance: 'provenance' }[id] || 'synthetic'; }
-function renderAll() { const d = bus.date; for (const [id, app] of Object.entries(APPS)) { app.render(nodes[id].querySelector('.body'), d); const fb = nodes[id].querySelector('.fb'); if (fb) fb.textContent = footBasis(id); } renderPlan(d);
+function renderAll() { return keepFocus(renderAll0); }
+function renderAll0() { const d = bus.date; for (const [id, app] of Object.entries(APPS)) { app.render(nodes[id].querySelector('.body'), d); const fb = nodes[id].querySelector('.fb'); if (fb) fb.textContent = footBasis(id); } renderPlan(d);
   $('#ribbon').textContent = LIVE ? (hasCal() ? 'Live calendar · mentor guidance generated · scene illustrative' : LD.feeds ? 'Calendar not read · see the plan panel' : 'Reading your calendar…') : CAL ? 'Your .ics calendar · edition synthetic · scene illustrative' : 'Synthetic data · illustrative scene · not live'; }
 
 // ---------- Header controls ----------
@@ -889,10 +901,12 @@ const scene = (() => {
 bus.subscribe((d) => { dateInput.value = d; store.set(LS.date, d); W.loadDay(log, d); loadCalDay(d); renderAll(); scene.setDate(d); scene.touch(); });
 
 // ---------- SPORT panel ----------
+if (scene.opt.reduce) scene.setPaused(true); // reduced motion: start still; Play resumes
 const SP = scene.sport;
 $('#pause').onclick = () => scene.setPaused(!scene.opt.paused);
 const GROUP = Object.fromEntries(W.MUSCLE_GROUPS.map((g) => [g.id, g]));
-function renderSport() {
+function renderSport() { return keepFocus(renderSport0); }
+function renderSport0() {
   scene.touch();
   $('#chips').replaceChildren(...W.MUSCLE_GROUPS.map((g) => el('button', { class: 'chip' + (SP.selected.has(g.id) ? ' on' : ''), 'data-group': g.id, style: `color:${g.color}`, 'aria-pressed': String(SP.selected.has(g.id)), onclick: () => toggleGroup(g.id) }, el('i', { style: `background:${g.color}` }), el('span', { style: 'color:var(--ink)' }, g.name))),
     el('button', { class: 'chip cardio' + (SP.cardio ? ' on' : ''), 'data-group': 'cardio', 'aria-pressed': String(SP.cardio), onclick: () => setCardio(!SP.cardio) }, '♥ Cardio · Running'));
