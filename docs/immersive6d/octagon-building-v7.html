@@ -213,7 +213,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v7.1 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v7.2 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -286,9 +286,11 @@
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = darkMode ? 1.12 : 1.02;
 
+      // Default pivot = mass centre of the octagon prism; recomputed from the shell geometry below.
+      var prismCenter = new THREE.Vector3(0, 3.825, 0);
       var controls = window.THREE.OrbitControls ? new THREE.OrbitControls(camera, canvas) : null;
       if (controls) {
-        controls.target.set(0, 3.7, 0);
+        controls.target.copy(prismCenter);
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
         controls.rotateSpeed = 1.0;
@@ -376,6 +378,9 @@
         metalness: .05,
         flatShading: true
       });
+      solidGeometry.computeBoundingBox();
+      solidGeometry.boundingBox.getCenter(prismCenter);
+      if (controls) controls.target.copy(prismCenter);
       var shell = new THREE.Mesh(solidGeometry, shellMaterial);
       shell.castShadow = true;
       shell.receiveShadow = true;
@@ -664,8 +669,8 @@
       scene.add(grid);
 
       var viewTargets = {
-        axon: { p: new THREE.Vector3(12.8, 10.1, 14.2), t: new THREE.Vector3(0, 3.7, 0) },
-        front: { p: new THREE.Vector3(0, 4.25, 19.5), t: new THREE.Vector3(0, 3.7, 0) },
+        axon: { p: new THREE.Vector3(12.8, 10.1, 14.2), t: prismCenter.clone() },
+        front: { p: new THREE.Vector3(0, 4.25, 19.5), t: prismCenter.clone() },
         top: { p: new THREE.Vector3(.01, 22.5, .01), t: new THREE.Vector3(0, 2.7, 0) }
       };
       function chapterView(index) {
@@ -677,7 +682,7 @@
         };
       }
       var cameraGoal = camera.position.clone();
-      var targetGoal = controls ? controls.target.clone() : new THREE.Vector3(0, 3.7, 0);
+      var targetGoal = controls ? controls.target.clone() : prismCenter.clone();
       var easing = false;
       var lastInputAt = performance.now();
       var userOrbited = false;
