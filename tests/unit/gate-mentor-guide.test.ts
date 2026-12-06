@@ -55,6 +55,13 @@ describe("Do · Read · Go · Leave", () => {
     const blocks = freeBlocks([at("A", "09:00", "10:00"), at("B", "13:00", "14:30"), at("C", "18:00")]);
     expect(blocks.map((b) => [b.from, b.to])).toEqual([[870, 1080], [600, 780], [480, 540], [1140, 1200]]);
   });
+  it("counts an entry that ends at or before its start as running past midnight", () => {
+    expect(freeBlocks([at("Night shift", "09:00", "00:00")])).toEqual([{ from: 480, to: 540, minutes: 60 }]);
+  });
+  it("gives a week that crosses New Year the selected date's school", () => {
+    const plan = weekPlan("2025-12-29", () => [], "2026-01-01");
+    expect(plan[1].why).toContain("The Builders");
+  });
   it("plans the week from its first dated entry and first departure", () => {
     const occFor = (d: string) => (d === "2026-12-10" ? [at("Site walk", "08:30", "10:00", "Pier 36")] : []);
     const plan = weekPlan("2026-12-07", occFor);
@@ -83,6 +90,10 @@ describe("Start the day: the morning deck", () => {
     expect(c.find((x) => x.id === "schedule")!.lines[0].text).toMatch(/Connect your calendar/);
     expect(briefing("2026-12-07", () => [], { hasCalendar: false }).headline).toBe("No calendar connected");
   });
+  it("names the nearest deadline, not a birthday, in the briefing", () => {
+    const b = briefing("2026-12-01", (d) => (d === "2026-12-02" ? [at("Ali birthday", null)] : d === "2026-12-09" ? [at("Tax filing", null)] : []), { hasCalendar: true });
+    expect(b.text).toContain("Nearest deadline-like entry: Tax filing");
+  });
   it("lists deadlines up to 14 days ahead and occasions up to 7", () => {
     const list = upcomingDeadlines("2026-12-01", (d) => (d === "2026-12-15" ? [at("Tax filing", null)] : d === "2026-12-12" ? [at("Ali birthday", null)] : []), 14);
     expect(list.map((x) => [x.kind, x.days])).toEqual([["deadline", 14]]);
@@ -95,6 +106,8 @@ describe("Start the day: the morning deck", () => {
       for (const x of [m, g, q]) { expect(x.q.length).toBeGreaterThan(10); expect(x.a.length).toBeGreaterThan(3); }
       const trench = /runs (\d+) ft long, ([\d.]+) ft wide and (\d+) ft deep/.exec(m.q);
       if (trench) expect(m.a).toContain(`${((+trench[1] * +trench[2] * +trench[3]) / 27).toFixed(1)} CY`);
+      const wall = /wall is (\d+) ft long with vertical bars at no more than (\d+) in/.exec(m.q);
+      if (wall) expect(m.a).toContain(`= ${Math.ceil((+wall[1] * 12) / +wall[2]) + 1} bars`);
     }
   });
 });

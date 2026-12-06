@@ -156,7 +156,7 @@ export const isVirtual = (o: GuideOcc) => VIRTUAL.test(o.location || "") || /\b(
 /** Open stretches between timed entries inside the working day (default 08:00 to 20:00), longest first. */
 export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_END, minLen = 30): { from: number; to: number; minutes: number }[] {
   const lo = toMin(dayStart)!, hi = toMin(dayEnd)!;
-  const busy = timed(occ).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = e0 !== null && e0 > s ? e0 : s + ASSUMED_EVENT_MIN; return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
+  const busy = timed(occ).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; /* an end at or before the start runs past midnight */ return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
     .filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
   const out: { from: number; to: number; minutes: number }[] = [];
   let cur = lo;
@@ -203,7 +203,7 @@ export function recommend(date: string, occ: GuideOcc[], opts: { hasCalendar?: b
 }
 
 /** The week's plan: the first dated entry, the first departure, and the school's standing reading and place. */
-export function weekPlan(monday: string, occFor: (d: string) => GuideOcc[]): RecLine[] {
+export function weekPlan(monday: string, occFor: (d: string) => GuideOcc[], refDate: string = gAddDays(monday, 3)): RecLine[] {
   let first: [string, GuideOcc] | null = null, firstOut: [string, GuideOcc] | null = null, dlCount = 0;
   for (let i = 0; i < 7; i++) {
     const d = gAddDays(monday, i), xs = occFor(d);
@@ -211,7 +211,7 @@ export function weekPlan(monday: string, occFor: (d: string) => GuideOcc[]): Rec
     if (!first && xs.length) first = [d, timed(xs)[0] || xs[0]];
     const out = timed(xs).find((o) => !isVirtual(o)); if (!firstOut && out) firstOut = [d, out];
   }
-  const rec = recommend(gAddDays(monday, 2), []);
+  const rec = recommend(refDate, []); // the selected date's school, so a week that crosses New Year matches the station shown
   return [
     first ? { label: "DO", text: `${first[1].title} · ${shortDate(first[0])}${first[1].allDay ? "" : `, ${fmt12(toMin(first[1].time)!)}`}`, why: `The week’s first fixed point${dlCount ? `; ${dlCount} deadline-like ${dlCount === 1 ? "entry" : "entries"} this week` : ""}.`, basis: "observed" }
       : { label: "DO", text: rec[0].text, why: "Nothing is dated this week on your calendars.", basis: "guidance" },
@@ -300,8 +300,8 @@ export function tradeMath(date: string): { q: string; a: string } {
     return { q: `A slab is ${L} ft × ${Wd} ft, ${t} in thick. With 5% waste, how much concrete do you order (to the next half yard)?`, a: `${L} × ${Wd} × ${t}/12 = ${(L * Wd * t / 12).toFixed(1)} cu ft = ${cy.toFixed(2)} CY; × 1.05 = ${(cy * 1.05).toFixed(2)} CY; order ${order.toFixed(1)} CY.` };
   }
   const L = 12 + Math.floor(r() * 49), s = pickOf(r, [12, 16, 18]);
-  const n = Math.floor((L * 12) / s) + 1;
-  return { q: `A wall is ${L} ft long with vertical bars at ${s} in on centre, one at each end. How many bars?`, a: `${L} ft = ${L * 12} in; ${L * 12} ÷ ${s} = ${Math.floor((L * 12) / s)} spaces (rounded down); + 1 = ${n} bars.` };
+  const spaces = Math.ceil((L * 12) / s), n = spaces + 1;
+  return { q: `A wall is ${L} ft long with vertical bars at no more than ${s} in on centre, one at each end. How many bars?`, a: `${L} ft = ${L * 12} in; ${L * 12} ÷ ${s} = ${((L * 12) / s).toFixed(2)}, rounded up to ${spaces} spaces so no gap exceeds ${s} in; + 1 = ${n} bars.` };
 }
 
 export const SOLIDS: [string, number, number, number][] = [ // name, V, E, F (V − E + F = 2)
@@ -337,7 +337,7 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
     for (let i = 1; i <= 7; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) ahead.push([d, o]); }
     if (ahead.length) { const [d, o] = ahead[0]; parts.push(`The next seven days hold ${ahead.length} more ${ahead.length === 1 ? "entry" : "entries"}; next is ${o.title} on ${shortDate(d)}${o.allDay ? "" : ` at ${fmt12(toMin(o.time)!)}`}.`); }
     else parts.push("The next seven days are clear on your calendars.");
-    const dl = upcomingDeadlines(date, occFor, 14)[0];
+    const dl = upcomingDeadlines(date, occFor, 14).find((x) => x.kind === "deadline");
     if (dl) parts.push(`Nearest deadline-like entry: ${dl.occ.title}, ${dl.days === 0 ? "today" : dl.days === 1 ? "tomorrow" : `in ${dl.days} days (${shortDate(dl.date)})`}.`);
   }
   parts.push(`The week is held by ${mentor.name}, ${school.name}.`);

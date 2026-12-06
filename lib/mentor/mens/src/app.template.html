@@ -180,6 +180,7 @@ body.pure .brand,body.pure .hero,body.pure aside#plan,body.pure #labels{opacity:
 .deck .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.deck .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block;cursor:pointer}.deck .dots i.on{background:var(--gold)}
 .deck .reveal{margin-top:6px;padding:7px 9px;border-left:2px solid var(--gold);font-size:13px}
 .livebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sessbtn{all:unset;display:block;width:100%;cursor:pointer;border-radius:6px}.sessbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .linkbtn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:inherit;text-decoration:none}
 </style>
 </head>
@@ -266,7 +267,7 @@ const deviceToday = () => { const d = new Date(); return `${d.getFullYear()}-${S
 const longDate = (s) => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 const params = new URLSearchParams(location.search);
-let start = params.get('date') || store.get(LS.date) || deviceToday();
+let start = params.get('date') || (LIVE ? deviceToday() : store.get(LS.date)) || deviceToday(); // the live page opens on today unless a date is asked for
 try { W.civilDate(start); } catch { start = deviceToday(); }
 const bus = new W.DateBus(start);
 const log = new W.EventLog();
@@ -283,7 +284,8 @@ let calYears = {}, calNote = '';
 // v0.6 live page: the server reads your Google calendars after the password check and sends one year at a time.
 // Nothing is stored in this browser; entries are observed (read live), not typed in.
 const LD = { years: {}, loading: {}, failed: {}, readAt: null, readAtIso: null, feeds: null, note: '' };
-const hasCal = () => (LIVE ? !!(LD.feeds && LD.feeds.some((f) => f.ok)) : !!CAL);
+// with a date: only true once that date's year has been read, so an unread year is never reported as empty
+const hasCal = (d) => (LIVE ? !!(LD.feeds && LD.feeds.some((f) => f.ok)) && (!d || !!LD.years[d.slice(0, 4)]) : !!CAL);
 async function fetchYear(y, force = false) {
   if (!LIVE || LD.loading[y] || (!force && (LD.years[y] || LD.failed[y]))) return;
   LD.loading[y] = true;
@@ -355,14 +357,14 @@ const APPS = {
     for (let r = 0; r < 6; r++) t.append(el('tr', {}, g.cells.slice(r * 7, r * 7 + 7).map((c, i) =>
       el('td', { class: [c.inMonth ? '' : 'out', c.selected ? 'sel' : '', i === 6 ? 'sun' : '', calFor(c.date).length ? 'has' : ''].join(' ') }, el('button', { 'data-date': c.date, onclick: () => bus.set(c.date), title: calFor(c.date).map((o) => o.title).join(', ') }, String(Number(c.date.slice(8))))))));
     body.replaceChildren(head, t, el('div', { class: 'meta' }, `Day ${W.dayOfYear(date)} of ${W.isLeap(g.year) ? 366 : 365} · ISO week ${iw.week} (${iw.year}) · ${W.isLeap(g.year) ? 'leap year' : 'common year'}`),
-      calList(date) || el('div', { class: 'meta' }, hasCal() ? 'Your calendar: nothing on this date.' : LIVE ? (LD.feeds ? 'No calendar could be read; see the plan panel.' : 'Reading your calendars…') : 'Import your calendar (.ics) from the plan panel to see it here.'),
+      calList(date) || el('div', { class: 'meta' }, hasCal(date) ? 'Your calendar: nothing on this date.' : LIVE && LD.feeds && LD.loading[date.slice(0, 4)] ? `Reading ${date.slice(0, 4)} from your calendars…` : LIVE ? (LD.feeds ? 'No calendar could be read; see the plan panel.' : 'Reading your calendars…') : 'Import your calendar (.ics) from the plan panel to see it here.'),
       el('div', { class: 'row' }, el('button', { 'data-open': 'dodeca', onclick: () => openWin('dodeca') }, 'Year view · DODECA')));
   } },
   edition: { title: 'Daily Edition', dock: 'EDITION', rect: (b) => ({ x: Math.max(24, Math.round(b.w / 2 - 290)), y: 90, w: Math.min(580, b.w - 48), h: Math.max(320, b.h - 150) }), render(body, date) {
     const day = W.synthDay(date); const long = longDate(date);
     let items = day.events.map((e) => el('li', {}, `${e.timestamp.slice(11, 16)} — ${e.title} (${e.lane}, simulated)`));
     let node;
-    if (hasCal()) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
+    if (hasCal(date)) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
       const b = G.briefing(date, calFor, { hasCalendar: true }), mine = calFor(date), mw = G.mentorWeek(date);
       items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
       const recs = el('ul', { class: 'recs' }, G.recommend(date, mine, { hasCalendar: true }).map((r) => el('li', {}, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, el('small', {}, r.why)))));
@@ -394,11 +396,11 @@ const APPS = {
   } },
   goals: { title: 'LVDVS · Goals', dock: 'LVDVS', rect: (b) => ({ x: 360, y: 300, w: 310, h: 260 }), render(body, date) {
     const day = W.synthDay(date); const mine = goals[date] || {};
-    if (hasCal()) day.goals = G.recommend(date, calFor(date), { hasCalendar: true }).slice(0, 3).map((r, i) => ({ key: 'r' + i, text: `${r.label}: ${r.text}`, basis: 'simulated' }));
+    if (hasCal(date)) day.goals = G.recommend(date, calFor(date), { hasCalendar: true }).slice(0, 3).map((r) => ({ key: 'r-' + W.hash32(r.label + '|' + r.text), text: `${r.label}: ${r.text}`, basis: 'simulated' }));
     const rows = day.goals.map((g) => el('label', {}, Object.assign(el('input', { type: 'checkbox', 'data-goal': g.key, onchange: (ev) => toggleGoal(date, g, ev.target.checked) }), { checked: !!mine[g.key] }),
       el('span', {}, g.text), el('span', { class: 'badge ' + (mine[g.key] ? 'b-declared' : 'b-simulated') }, mine[g.key] ? 'declared' : 'suggested')));
     const done = day.goals.filter((g) => mine[g.key]).length;
-    body.replaceChildren(el('div', { class: 'goals' }, rows), el('div', { class: 'meta' }, `${done}/${day.goals.length} ticked${day.restDay ? ' · rest day: one is enough' : ''}. ${hasCal() ? 'Suggestions come from the mentor\'s Do · Read · Go for this date' : 'Suggestions are synthetic'}; your ticks are declared and stay in this browser only.`));
+    body.replaceChildren(el('div', { class: 'goals' }, rows), el('div', { class: 'meta' }, `${done}/${day.goals.length} ticked${day.restDay ? ' · rest day: one is enough' : ''}. ${hasCal(date) ? 'Suggestions come from the mentor\'s Do · Read · Go for this date' : 'Suggestions are synthetic'}; your ticks are declared and stay in this browser only.`));
   } },
   provenance: { title: 'MEMORIA · Provenance', dock: 'MEMORIA', rect: (b) => ({ x: 24, y: Math.max(96, b.h - 330), w: 330, h: 290 }), render(body) {
     body.replaceChildren(el('div', { class: 'prov' }, el('p', {}, el('strong', {}, 'Build '), W.VERSION, ' · ', W.NEXVS_PROTOCOL, ' · ', W.LAYOUT_SCHEMA),
@@ -435,9 +437,9 @@ function mentorRender(body, date) {
       el('p', { class: 'counsel' }, m.counsel), el('div', { class: 'meta', style: 'margin:0' }, 'Counsel is a distilled teaching in our words, not a quotation.')));
   const occ = calFor(date);
   body.replaceChildren(road, card,
-    el('div', { class: 'sec' }, `The mentor recommends · ${G.shortDate(date)}`), recList(G.recommend(date, occ, { hasCalendar: hasCal() })),
-    el('div', { class: 'sec' }, `This week's plan · ${m.name}`), recList(G.weekPlan(mw.monday, calFor)),
-    el('div', { class: 'meta' }, `${hasCal() ? 'Worked out from your live calendar' : LIVE ? 'Waiting for your calendar' : 'No calendar connected'}. Recommendations are standing guidance, not facts about your life; leave-by times assume ${G.TRAVEL_MIN} minutes of travel.`));
+    el('div', { class: 'sec' }, `The mentor recommends · ${G.shortDate(date)}`), recList(G.recommend(date, occ, { hasCalendar: hasCal(date) })),
+    el('div', { class: 'sec' }, `This week's plan · ${m.name}`), recList(G.weekPlan(mw.monday, calFor, date)),
+    el('div', { class: 'meta' }, `${hasCal(date) ? 'Worked out from your live calendar' : LIVE ? 'Waiting for your calendar' : 'No calendar connected'}. Recommendations are standing guidance, not facts about your life; leave-by times assume ${G.TRAVEL_MIN} minutes of travel.`));
   const cur = road.querySelector('.cur'); if (cur && cur.scrollIntoView) try { cur.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch {}
 }
 // ---------- v0.6 · MANE: "Start the day", a deck generated from the date and your calendar ----------
@@ -446,7 +448,7 @@ function goSport(sp) { setView('sport'); if (sp.cardio !== undefined) { SP.sessi
 function morningRender(body, date) {
   if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.open = {}; }
   const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
-  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
+  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
   MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx];
   const go = (i) => { MORN.idx = i; morningRender(body, date); };
   const lines = c.lines.map((l) => el('ul', { class: 'recs' }, el('li', {}, l.label ? el('span', { class: 'rl' }, l.label) : '', el('span', {}, l.text, l.why ? el('small', {}, l.why) : ''))));
@@ -594,7 +596,7 @@ if (LIVE) { const lk = $('#lock'); lk.hidden = false; lk.onclick = () => { const
 $('#cta-all').onclick = () => { for (const id of Object.keys(APPS)) wm.restore(id); emit('forvm.window.restore', { id: '*' }); paint(); save(); };
 document.addEventListener('keydown', (e) => {
   if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); bus.step(e.key === 'ArrowLeft' ? -1 : 1); return; }
-  if (e.target.closest && e.target.closest('input,select,textarea,.win')) return;
+  if (e.target.closest && e.target.closest('input,select,textarea,button,a,.win')) return; // a focused control keeps Space and arrows
   if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('pure');
   if (e.key === 'n' || e.key === 'N') setTheme(!document.body.classList.contains('day'));
   if (e.key === 'p' || e.key === 'P' || e.key === ' ') { e.preventDefault(); scene.setPaused(!scene.opt.paused); }
@@ -895,7 +897,7 @@ function renderSport() {
   const out = $('#sport-out');
   if (SP.cardio) {
     const zoneRows = W.HR_ZONES.map((z) => el('div', { class: 'zr' + (z.z === SP.zone ? ' on' : '') }, el('span', {}, 'Z' + z.z), el('div', { class: 'bar' }, Object.assign(el('span'), { style: `left:${z.lo - 50}%;width:${(z.hi - z.lo) * 2}%` })), el('span', {}, `${z.lo}–${z.hi}% max`)));
-    const sess = W.CARDIO.map((c, i) => el('li', { class: i === SP.session ? 'on' : '', 'data-session': String(i), onclick: () => { SP.session = i; SP.zone = c.zone; emit('sport.select', { cardio: true, session: c.name }); renderSport(); } }, el('b', {}, c.name), el('span', { class: 'dose' }, c.dose), el('small', {}, `Zone ${c.zone} · ${c.note}`)));
+    const sess = W.CARDIO.map((c, i) => el('li', { class: i === SP.session ? 'on' : '' }, el('button', { type: 'button', class: 'sessbtn', 'data-session': String(i), 'aria-pressed': String(i === SP.session), onclick: () => { SP.session = i; SP.zone = c.zone; emit('sport.select', { cardio: true, session: c.name }); renderSport(); } }, el('b', {}, c.name), el('span', { class: 'dose' }, c.dose), el('small', {}, `Zone ${c.zone} · ${c.note}`))));
     out.replaceChildren(el('div', { class: 'sec' }, 'Heart-rate zones (% of your maximum)'), el('div', { class: 'zones' }, zoneRows), el('div', { class: 'sec' }, 'Cardio and running sessions'), el('div', { class: 'wk sess' }, el('ul', {}, sess)));
     const z = W.HR_ZONES.find((x) => x.z === SP.zone); $('#gc-bpm').firstChild.textContent = String(W.illustrativeBpm(SP.zone)); $('#gc-lbl').innerHTML = '';
     $('#gc-lbl').append(`Zone ${z.z} · ${z.name} · ${W.CARDIO[SP.session].name}`, el('br'), 'illustrative tempo, not measured');
