@@ -90,6 +90,11 @@ describe("calendar days for the page", () => {
     const long = livePayload({ events: ev("20261201T140000Z", "20270115T150000Z"), fetchedAt: new Date(), feeds: [] }, "2027-01-01", "2027-12-31");
     expect(Object.keys(long.days).sort()).toEqual(Array.from({ length: 15 }, (_, i) => `2027-01-${String(i + 1).padStart(2, "0")}`)); // a booking longer than a month blocks every day it covers
     expect(long.days["2027-01-15"][0]).toMatchObject({ time: "00:00", end: "10:00", continued: true });
+    const both = parseIcs(["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:c1", "SUMMARY:Archive", "DTSTART:20200101T140000Z", "DTEND:20231231T150000Z", "END:VEVENT",
+      "BEGIN:VEVENT", "UID:c2", "SUMMARY:Standup", "DTSTART:20240101T140000Z", "DTEND:20240101T143000Z", "RRULE:FREQ=DAILY", "END:VEVENT", "END:VCALENDAR"].join("\r\n")).events;
+    const y27 = livePayload({ events: both, fetchedAt: new Date(), feeds: [] }, "2027-01-01", "2027-12-31");
+    expect(Object.keys(y27.days)).toHaveLength(365); // an old long booking does not use up the daily series' budget
+    expect(y27.days["2027-06-15"]).toEqual([expect.objectContaining({ title: "Standup", time: "10:00" })]);
     const fallback = livePayload({ events: ev("20261101T053000Z", "20261101T061500Z"), fetchedAt: new Date(), feeds: [] }, "2026-11-01", "2026-11-30");
     expect(fallback.days["2026-11-01"][0]).toMatchObject({ time: "01:30", end: "01:15", mins: 45 }); // the autumn hour repeats: the real length travels with it
     expect(fallback.days["2026-11-01"][0].endDate).toBeUndefined();

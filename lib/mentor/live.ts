@@ -40,12 +40,10 @@ export type LivePayload = {
 };
 const ampm = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
 
-const MAX_LOOKBACK_DAYS = 3660; // a timed booking longer than ten years is treated as data error, not looked back to
 /** The page's payload: occurrences by New York date, without ids, plus one line per feed. Addresses never appear. */
 export function livePayload(load: { events: IcsEvent[]; feeds: FeedStatus[]; fetchedAt: Date }, from: string, to: string): LivePayload {
-  // index from as far back as the longest timed booking reaches, so bookings already under way when the range starts still block their days; put() clips to the range
-  const longest = load.events.reduce((m, e) => (e.start.time && e.end ? Math.max(m, dayDiff(e.start.date, e.end.date)) : m), 0);
-  const idx = calendarIndex(load.events, addDays(from, -Math.min(longest + 2, MAX_LOOKBACK_DAYS)), to), days: Record<string, LiveDay[]> = {};
+  // keep bookings already under way when the range starts, so they still block their days; put() clips to the range
+  const idx = calendarIndex(load.events, from, to, { overlapping: true }), days: Record<string, LiveDay[]> = {};
   const put = (d: string, x: LiveDay) => { if (d >= from && d <= to) (days[d] ||= []).push(x); };
   for (const [d, list] of Object.entries(idx)) for (const o of list) {
     const base = { title: o.title, ...(o.location ? { location: o.location } : {}), ...(o.source ? { source: o.source } : {}) };
