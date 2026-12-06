@@ -136,6 +136,9 @@
     button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .view-row button { flex: 1 1 auto; }
     .toggle-row button { min-width: 82px; }
+    .dots { display: flex; gap: 7px; margin-top: 9px; }
+    .dots button { width: 10px; height: 10px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: transparent; }
+    .dots button.active { background: var(--accent); }
     .hint {
       margin-left: auto;
       color: var(--muted);
@@ -207,7 +210,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v5 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v6 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -230,14 +233,19 @@
       <button type="button" id="modeIznik" aria-pressed="false">İznik Cell</button>
     </div>
     <div class="toggle-row">
+      <span class="label">Drive</span>
+      <button type="button" id="driveCarousel" class="active" aria-pressed="true">Carousel</button>
+      <button type="button" id="driveFree" aria-pressed="false">Free orbit</button>
+    </div>
+    <div class="toggle-row">
       <span class="label">Layer</span>
       <button type="button" id="panelToggle" class="active" aria-pressed="true">Panels</button>
       <button type="button" id="frameToggle" class="active" aria-pressed="true">Edges</button>
-      <span class="hint">scroll · drift<br>swipe · orbit</span>
+      <span class="hint" id="driveHint">scroll · browse<br>drag · orbit</span>
     </div>
   </nav>
 
-  <aside class="chapter-card" id="chapterCard" aria-live="polite"><span id="chapterIndex">01 / 08</span><strong id="chapterTitle">Reclining Venus</strong><small>The camera glides from face to face; each artwork is centered on its octagonal wall panel.</small></aside>
+  <aside class="chapter-card" id="chapterCard" aria-live="polite"><span id="chapterIndex">01 / 08</span><strong id="chapterTitle">Reclining Venus</strong><nav class="dots" id="chapterDots" aria-label="Choose artwork"></nav><small>The camera glides from face to face; each artwork is centered on its octagonal wall panel.</small></aside>
 
   <div class="status" id="status">Assembling geometry</div>
 
@@ -664,6 +672,7 @@
       var easing = false;
       var lastInputAt = performance.now();
       var userOrbited = false;
+      var driveMode = 'carousel';
 
       function setView(name) {
         userOrbited = false;
@@ -681,6 +690,40 @@
       document.querySelectorAll('[data-view]').forEach(function (button) {
         button.addEventListener('click', function () { setView(button.getAttribute('data-view')); });
       });
+      var driveHint = document.getElementById('driveHint');
+      function updateDriveHint() {
+        if (!driveHint) return;
+        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (driveMode === 'carousel') driveHint.innerHTML = coarse ? 'swipe · browse<br>drag · orbit' : 'scroll · browse<br>drag · orbit';
+        else driveHint.innerHTML = coarse ? 'drag · orbit<br>pinch · zoom' : 'drag · orbit<br>scroll · zoom';
+      }
+      function applyDriveMode(mode, glide) {
+        driveMode = mode;
+        var cBtn = document.getElementById('driveCarousel');
+        var fBtn = document.getElementById('driveFree');
+        if (cBtn) { cBtn.classList.toggle('active', mode === 'carousel'); cBtn.setAttribute('aria-pressed', mode === 'carousel' ? 'true' : 'false'); }
+        if (fBtn) { fBtn.classList.toggle('active', mode === 'free'); fBtn.setAttribute('aria-pressed', mode === 'free' ? 'true' : 'false'); }
+        if (controls) controls.enableZoom = (mode === 'free');
+        updateDriveHint();
+        if (glide && mode === 'carousel') setChapter(activeChapter);
+      }
+      var driveCBtn = document.getElementById('driveCarousel');
+      var driveFBtn = document.getElementById('driveFree');
+      if (driveCBtn) driveCBtn.addEventListener('click', function () { applyDriveMode('carousel', true); });
+      if (driveFBtn) driveFBtn.addEventListener('click', function () { applyDriveMode('free', false); });
+      applyDriveMode('carousel', false);
+      var dotsNav = document.getElementById('chapterDots');
+      if (dotsNav) {
+        for (var di = 0; di < artItems.length; di++) {
+          var dot = document.createElement('button');
+          dot.type = 'button';
+          dot.setAttribute('aria-label', 'Artwork ' + (di + 1) + ': ' + artItems[di].title);
+          dot.setAttribute('aria-pressed', di === 0 ? 'true' : 'false');
+          if (di === 0) dot.classList.add('active');
+          (function (idx) { dot.addEventListener('click', function () { setChapter(idx); }); })(di);
+          dotsNav.appendChild(dot);
+        }
+      }
 
       function setChapter(index) {
         userOrbited = false;
@@ -691,11 +734,19 @@
         easing = true;
         lastInputAt = performance.now();
         chapterIndex.textContent = String(activeChapter + 1).padStart(2, '0') + ' / 08';
+        var dotBtns = document.querySelectorAll('#chapterDots button');
+        for (var d = 0; d < dotBtns.length; d++) {
+          var on = d === activeChapter;
+          dotBtns[d].classList.toggle('active', on);
+          dotBtns[d].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
         chapterTitle.textContent = artItems[activeChapter].title;
       }
       var wheelLock = 0;
       canvas.addEventListener('pointerdown', function () { easing = false; userOrbited = true; lastInputAt = performance.now(); }, { passive: true });
       window.addEventListener('wheel', function (event) {
+        if (driveMode !== 'carousel') return;
+        if (event.target && event.target.closest && event.target.closest('.control-deck, .chapter-card, header')) return;
         var now = performance.now();
         if (now - wheelLock < 620 || Math.abs(event.deltaY) < 16) return;
         wheelLock = now;
@@ -709,6 +760,7 @@
         touchStartY = event.touches[0].clientY;
       }, { passive: true });
       window.addEventListener('touchend', function (event) {
+        if (driveMode !== 'carousel') return;
         if (!event.changedTouches.length) return;
         var dx = event.changedTouches[0].clientX - touchStartX;
         var dy = event.changedTouches[0].clientY - touchStartY;
