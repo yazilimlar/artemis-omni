@@ -6,8 +6,9 @@ export type IcsTime = { date: string; time: string | null; tz: string | null };
 export type IcsEvent = {
   uid: string; title: string; location: string; start: IcsTime; end: IcsTime | null;
   rrule: Record<string, string> | null; exdates: IcsTime[]; recurrenceId: IcsTime | null; cancelled: boolean;
+  source?: string; // which calendar the event came from, when several are shown
 };
-export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean };
+export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean; source?: string };
 
 export const ICS_MAX_BYTES = 5 * 1024 * 1024;
 export const TIME_ZONE = "America/New_York";
@@ -222,14 +223,14 @@ export function calendarIndex(events: IcsEvent[], from: string, to: string): Rec
       if (skip && skip.has(d0)) continue;
       if (allDay) {
         const k0 = Math.max(0, dayDiff(d0, from)), k1 = Math.min(span - 1, dayDiff(d0, to));
-        for (let k = k0; k <= k1; k++) (idx[addDays(d0, k)] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: addDays(d0, k), time: null, end: null, allDay: true });
+        for (let k = k0; k <= k1; k++) (idx[addDays(d0, k)] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: addDays(d0, k), time: null, end: null, allDay: true, source: e.source });
         continue;
       }
       const ny = nyOf(d0, e.start.time, tz);
       if (ny.date < from || ny.date > to) continue;
       let endTime: string | null = null;
       if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); endTime = startMs !== null ? toNewYork(new Date(startMs + durMin * 60000)).time : e.end?.time ?? null; }
-      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false });
+      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source });
     }
   }
   for (const d in idx) idx[d].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
