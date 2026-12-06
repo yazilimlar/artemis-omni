@@ -1,11 +1,11 @@
 {
   "_meta": {
     "generated_by": "scripts/extract-evolution.mjs",
-    "generated_at": "2026-11-29T16:17:53.000Z",
+    "generated_at": "2026-12-06T02:57:46.000Z",
     "do_not_edit": true
   },
   "version": 1,
-  "generated_at": "2026-11-29T16:17:53.000Z",
+  "generated_at": "2026-12-06T02:57:46.000Z",
   "events": [
     {
       "id": "EVT-adr-001",
@@ -6167,6 +6167,823 @@
       "division": null,
       "product": null,
       "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-442",
+      "type": "pr_merged",
+      "date": "2026-11-29T16:23:54.000Z",
+      "title": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot",
+      "summary": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot (1 files changed).",
+      "references": [
+        "PR#442",
+        "3d9dfb3"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-443",
+      "type": "pr_merged",
+      "date": "2026-11-29T16:24:08.000Z",
+      "title": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot",
+      "summary": "feat(labs): rig-simulator v5.2 zoom, drawings, sound, forces plot (2 files changed).",
+      "references": [
+        "PR#443",
+        "6a358b4"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-450",
+      "type": "pr_merged",
+      "date": "2026-11-30T18:54:39.000Z",
+      "title": "Publish gated GO-W006 page and update GO-GO board",
+      "summary": "Publish gated GO-W006 page and update GO-GO board (2 files changed).",
+      "references": [
+        "PR#450",
+        "b314159"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-452",
+      "type": "pr_merged",
+      "date": "2026-11-30T19:16:22.000Z",
+      "title": "Republish gated GO-GO board (Bid Analysis Board redesign)",
+      "summary": "Republish gated GO-GO board (Bid Analysis Board redesign) (1 files changed).",
+      "references": [
+        "PR#452",
+        "3c6ae0e"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-454",
+      "type": "pr_merged",
+      "date": "2026-12-01T02:47:49.000Z",
+      "title": "Publish gated GO-W007 (C547B) page + GO-GO board card",
+      "summary": "Publish gated GO-W007 (C547B) page + GO-GO board card (2 files changed).",
+      "references": [
+        "PR#454",
+        "7ebd426"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-456",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:01:51.000Z",
+      "title": "Upgrade gated GO-W007 (C547B) page — feature parity",
+      "summary": "Upgrade gated GO-W007 (C547B) page — feature parity (1 files changed).",
+      "references": [
+        "PR#456",
+        "ce7f428"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-458",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:12:01.000Z",
+      "title": "GO-GO board: mobile presentation repair (timeline + magnitude)",
+      "summary": "GO-GO board: mobile presentation repair (timeline + magnitude) (1 files changed).",
+      "references": [
+        "PR#458",
+        "207a340"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-460",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:19:50.000Z",
+      "title": "GO-GO board: add Bid opportunities by month plot",
+      "summary": "GO-GO board: add Bid opportunities by month plot (1 files changed).",
+      "references": [
+        "PR#460",
+        "d7d626e"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-462",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:23:41.000Z",
+      "title": "GO-GO board: add VC-02 Strategic Opportunity Timeline + Landscape",
+      "summary": "GO-GO board: add VC-02 Strategic Opportunity Timeline + Landscape (1 files changed).",
+      "references": [
+        "PR#462",
+        "b739aac"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-464",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:27:38.000Z",
+      "title": "GO-GO board: register-locked reconciliation banner",
+      "summary": "GO-GO board: register-locked reconciliation banner (1 files changed).",
+      "references": [
+        "PR#464",
+        "abef74f"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-466",
+      "type": "pr_merged",
+      "date": "2026-12-01T03:57:11.000Z",
+      "title": "Correct gated GO-W007 (C547B) decision log — 22:54 rulings + banner",
+      "summary": "Correct gated GO-W007 (C547B) decision log — 22:54 rulings + banner (1 files changed).",
+      "references": [
+        "PR#466",
+        "702c85c"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-468",
+      "type": "pr_merged",
+      "date": "2026-12-01T12:12:55.000Z",
+      "title": "Integrate Grok C547B model v0.5 (all-shafts layer) into gated GO-W007",
+      "summary": "Integrate Grok C547B model v0.5 (all-shafts layer) into gated GO-W007 (1 files changed).",
+      "references": [
+        "PR#468",
+        "b6e5ed0"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-470",
+      "type": "pr_merged",
+      "date": "2026-12-01T13:10:12.000Z",
+      "title": "Add map grounding to gated GO-W007 (C547B) — Site Map, all shafts",
+      "summary": "Add map grounding to gated GO-W007 (C547B) — Site Map, all shafts (1 files changed).",
+      "references": [
+        "PR#470",
+        "be3b4a8"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-472",
+      "type": "pr_merged",
+      "date": "2026-12-01T13:30:04.000Z",
+      "title": "Add Drawings & Takeoff Backup to gated GO-W007 (C547B) — annotated sheets, register trace, full drawing index",
+      "summary": "Add Drawings & Takeoff Backup to gated GO-W007 (C547B) — annotated sheets, register trace, full drawing index (1 files changed).",
+      "references": [
+        "PR#472",
+        "bcde3ae"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-474",
+      "type": "pr_merged",
+      "date": "2026-12-01T13:39:38.000Z",
+      "title": "feat(labs): publish Gokhan's Model — Türkiye → New York spice business model",
+      "summary": "feat(labs): publish Gokhan's Model — Türkiye → New York spice business model (5 files changed).",
+      "references": [
+        "PR#474",
+        "0346f84"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-0346f84-labs-gokhans-model",
+      "type": "route_added",
+      "date": "2026-12-01T13:39:38.000Z",
+      "title": "Route added: /labs/gokhans-model",
+      "summary": "app/labs/gokhans-model/page.tsx added in 0346f84.",
+      "references": [
+        "0346f84",
+        "app/labs/gokhans-model/page.tsx",
+        "PR#474"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-476",
+      "type": "pr_merged",
+      "date": "2026-12-01T14:28:40.000Z",
+      "title": "Wire SHEET-LINK-MAP into gated GO-W007 (C547B) drawing index — 2,318 native-PDF links",
+      "summary": "Wire SHEET-LINK-MAP into gated GO-W007 (C547B) drawing index — 2,318 native-PDF links (1 files changed).",
+      "references": [
+        "PR#476",
+        "220bc34"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-478",
+      "type": "pr_merged",
+      "date": "2026-12-01T14:34:06.000Z",
+      "title": "Rebuild GO-W007 (C547B) as a menu-driven bid-estimate-analysis app",
+      "summary": "Rebuild GO-W007 (C547B) as a menu-driven bid-estimate-analysis app (1 files changed).",
+      "references": [
+        "PR#478",
+        "1c17771"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-480",
+      "type": "pr_merged",
+      "date": "2026-12-01T14:44:29.000Z",
+      "title": "Add C5-CTX-01 city-context layer to GO-W007",
+      "summary": "Add C5-CTX-01 city-context layer to GO-W007 (1 files changed).",
+      "references": [
+        "PR#480",
+        "17b41ac"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-482",
+      "type": "pr_merged",
+      "date": "2026-12-01T14:49:38.000Z",
+      "title": "GO-W007 Site Map: NYC Open Data building footprints",
+      "summary": "GO-W007 Site Map: NYC Open Data building footprints (1 files changed).",
+      "references": [
+        "PR#482",
+        "fbd7048"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-484",
+      "type": "pr_merged",
+      "date": "2026-12-01T15:01:58.000Z",
+      "title": "GO-W007 Analysis: consolidated Materials Breakdown, workbook Rev 7",
+      "summary": "GO-W007 Analysis: consolidated Materials Breakdown, workbook Rev 7 (1 files changed).",
+      "references": [
+        "PR#484",
+        "f7aa33a"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-486",
+      "type": "pr_merged",
+      "date": "2026-12-01T20:51:28.000Z",
+      "title": "Upgrade gated GO-W002 to full 350 Park HAC Final Round analysis + GO-GO entry update",
+      "summary": "Upgrade gated GO-W002 to full 350 Park HAC Final Round analysis + GO-GO entry update (2 files changed).",
+      "references": [
+        "PR#486",
+        "94d4b94"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-488",
+      "type": "pr_merged",
+      "date": "2026-12-02T13:56:14.000Z",
+      "title": "Publish gated Ozel pages (/ozel and /ozel/gunler)",
+      "summary": "Publish gated Ozel pages (/ozel and /ozel/gunler) (2 files changed).",
+      "references": [
+        "PR#488",
+        "65a380b"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-490",
+      "type": "pr_merged",
+      "date": "2026-12-02T14:17:55.000Z",
+      "title": "Add gated GO-W002-REPORT (350 Park full report Rev 2) + links from GO-W002 and GO-GO",
+      "summary": "Add gated GO-W002-REPORT (350 Park full report Rev 2) + links from GO-W002 and GO-GO (3 files changed).",
+      "references": [
+        "PR#490",
+        "3c9ae43"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-492",
+      "type": "pr_merged",
+      "date": "2026-12-02T15:19:09.000Z",
+      "title": "Set Kairos image as background on the gated Ozel page",
+      "summary": "Set Kairos image as background on the gated Ozel page (1 files changed).",
+      "references": [
+        "PR#492",
+        "5109cd3"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-494",
+      "type": "pr_merged",
+      "date": "2026-12-02T15:24:09.000Z",
+      "title": "350 Park: report Rev 3, takeoff backup page, protected drawing viewer",
+      "summary": "350 Park: report Rev 3, takeoff backup page, protected drawing viewer (12 files changed).",
+      "references": [
+        "PR#494",
+        "353d47b"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-496",
+      "type": "pr_merged",
+      "date": "2026-12-02T15:29:40.000Z",
+      "title": "Update the gated Ozel page background image",
+      "summary": "Update the gated Ozel page background image (1 files changed).",
+      "references": [
+        "PR#496",
+        "2973604"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-498",
+      "type": "pr_merged",
+      "date": "2026-12-02T15:48:25.000Z",
+      "title": "350 Park drawing viewer: fix sheet fetch 404, absolute sheets path",
+      "summary": "350 Park drawing viewer: fix sheet fetch 404, absolute sheets path (1 files changed).",
+      "references": [
+        "PR#498",
+        "19afa18"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-500",
+      "type": "pr_merged",
+      "date": "2026-12-02T15:53:49.000Z",
+      "title": "Sync gated Gunler page from Google Sheets",
+      "summary": "Sync gated Gunler page from Google Sheets (1 files changed).",
+      "references": [
+        "PR#500",
+        "c75f556"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-502",
+      "type": "pr_merged",
+      "date": "2026-12-02T16:16:54.000Z",
+      "title": "Make Gunler live-connected to Google Sheets",
+      "summary": "Make Gunler live-connected to Google Sheets (1 files changed).",
+      "references": [
+        "PR#502",
+        "f665591"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-504",
+      "type": "pr_merged",
+      "date": "2026-12-02T16:45:27.000Z",
+      "title": "350 Park: December 2 position layer + protected downloads on GO-W002",
+      "summary": "350 Park: December 2 position layer + protected downloads on GO-W002 (7 files changed).",
+      "references": [
+        "PR#504",
+        "1093acb"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-506",
+      "type": "pr_merged",
+      "date": "2026-12-02T18:13:15.000Z",
+      "title": "350 Park: status correction — SUBMITTED $77,950,000 Dec 2 (GO-W002 + GO-GO)",
+      "summary": "350 Park: status correction — SUBMITTED $77,950,000 Dec 2 (GO-W002 + GO-GO) (2 files changed).",
+      "references": [
+        "PR#506",
+        "b6e2fc3"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-508",
+      "type": "pr_merged",
+      "date": "2026-12-02T18:55:32.000Z",
+      "title": "feat(labs): publish GEOMAST-RCS v9.6 at /labs/rig-simulator-2",
+      "summary": "feat(labs): publish GEOMAST-RCS v9.6 at /labs/rig-simulator-2 (3 files changed).",
+      "references": [
+        "PR#508",
+        "149e7a1"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-149e7a1-labs-rig-simulator-2",
+      "type": "route_added",
+      "date": "2026-12-02T18:55:32.000Z",
+      "title": "Route added: /labs/rig-simulator-2",
+      "summary": "app/labs/rig-simulator-2/page.tsx added in 149e7a1.",
+      "references": [
+        "149e7a1",
+        "app/labs/rig-simulator-2/page.tsx",
+        "PR#508"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-510",
+      "type": "pr_merged",
+      "date": "2026-12-02T19:40:39.000Z",
+      "title": "feat(labs): publish GEOMAST-RCS v9.7 at /labs/rig-simulator-3 and v9.8 at /labs/rig-simulator-4",
+      "summary": "feat(labs): publish GEOMAST-RCS v9.7 at /labs/rig-simulator-3 and v9.8 at /labs/rig-simulator-4 (5 files changed).",
+      "references": [
+        "PR#510",
+        "289ec81"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-289ec81-labs-rig-simulator-3",
+      "type": "route_added",
+      "date": "2026-12-02T19:40:39.000Z",
+      "title": "Route added: /labs/rig-simulator-3",
+      "summary": "app/labs/rig-simulator-3/page.tsx added in 289ec81.",
+      "references": [
+        "289ec81",
+        "app/labs/rig-simulator-3/page.tsx",
+        "PR#510"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-route-added-289ec81-labs-rig-simulator-4",
+      "type": "route_added",
+      "date": "2026-12-02T19:40:39.000Z",
+      "title": "Route added: /labs/rig-simulator-4",
+      "summary": "app/labs/rig-simulator-4/page.tsx added in 289ec81.",
+      "references": [
+        "289ec81",
+        "app/labs/rig-simulator-4/page.tsx",
+        "PR#510"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-512",
+      "type": "pr_merged",
+      "date": "2026-12-02T20:23:34.000Z",
+      "title": "GO-W007 Drawings: sequential sheet viewer",
+      "summary": "GO-W007 Drawings: sequential sheet viewer (1 files changed).",
+      "references": [
+        "PR#512",
+        "add7140"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-514",
+      "type": "pr_merged",
+      "date": "2026-12-02T20:37:40.000Z",
+      "title": "350 Park GO-W002 downloads: cleaned breakdown export, unit-labelled",
+      "summary": "350 Park GO-W002 downloads: cleaned breakdown export, unit-labelled (3 files changed).",
+      "references": [
+        "PR#514",
+        "8ccb139"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-516",
+      "type": "pr_merged",
+      "date": "2026-12-02T22:26:17.000Z",
+      "title": "350 Park GO-W002 downloads: CSI MasterFormat codes in breakdown CSV + workbook",
+      "summary": "350 Park GO-W002 downloads: CSI MasterFormat codes in breakdown CSV + workbook (3 files changed).",
+      "references": [
+        "PR#516",
+        "7b3d5f7"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-518",
+      "type": "pr_merged",
+      "date": "2026-12-02T22:32:23.000Z",
+      "title": "350 Park Pivot Studio (F11) — dynamic pivot page + board links",
+      "summary": "350 Park Pivot Studio (F11) — dynamic pivot page + board links (3 files changed).",
+      "references": [
+        "PR#518",
+        "ecbf5f0"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-520",
+      "type": "pr_merged",
+      "date": "2026-12-02T22:35:18.000Z",
+      "title": "GO-W007 Drawings viewer v2: sheet images",
+      "summary": "GO-W007 Drawings viewer v2: sheet images (1 files changed).",
+      "references": [
+        "PR#520",
+        "688f36b"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-522",
+      "type": "pr_merged",
+      "date": "2026-12-03T00:32:10.000Z",
+      "title": "feat: publish ARCHÆON NOÖSPHERE at /brain",
+      "summary": "feat: publish ARCHÆON NOÖSPHERE at /brain (4 files changed).",
+      "references": [
+        "PR#522",
+        "f8a3020"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-route-added-f8a3020-brain",
+      "type": "route_added",
+      "date": "2026-12-03T00:32:10.000Z",
+      "title": "Route added: /brain",
+      "summary": "app/brain/page.tsx added in f8a3020.",
+      "references": [
+        "f8a3020",
+        "app/brain/page.tsx",
+        "PR#522"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "added"
+    },
+    {
+      "id": "EVT-pr-524",
+      "type": "pr_merged",
+      "date": "2026-12-03T19:44:03.000Z",
+      "title": "350 Park: go-w002-report Dec 3 spec-linked Rev 3",
+      "summary": "350 Park: go-w002-report Dec 3 spec-linked Rev 3 (1 files changed).",
+      "references": [
+        "PR#524",
+        "a7f5246"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-526",
+      "type": "pr_merged",
+      "date": "2026-12-05T15:42:32.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 0 shell under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 0 shell under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#526",
+        "d14e059"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-528",
+      "type": "pr_merged",
+      "date": "2026-12-05T16:28:15.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 1 data layer under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 1 data layer under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#528",
+        "4a8ac15"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-530",
+      "type": "pr_merged",
+      "date": "2026-12-05T16:50:35.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 provisional public data layer under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 provisional public data layer under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#530",
+        "173ce7a"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-532",
+      "type": "pr_merged",
+      "date": "2026-12-05T17:04:42.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 addendum (C547B PASSPort EPV) under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 addendum (C547B PASSPort EPV) under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#532",
+        "9bf1c39"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-534",
+      "type": "pr_merged",
+      "date": "2026-12-05T17:52:56.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 FIX (potentials status + timeline labels) under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 FIX (potentials status + timeline labels) under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#534",
+        "1650bbe"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-536",
+      "type": "pr_merged",
+      "date": "2026-12-05T18:18:25.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 THEME (dates + theme system) under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 THEME (dates + theme system) under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#536",
+        "c836915"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-538",
+      "type": "pr_merged",
+      "date": "2026-12-05T18:41:51.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 CAPTURE (Oakwood step-2 + Gowanus resolved) under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 CAPTURE (Oakwood step-2 + Gowanus resolved) under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#538",
+        "62d7414"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-540",
+      "type": "pr_merged",
+      "date": "2026-12-05T18:57:25.000Z",
+      "title": "Publish gated GO-WDF BidRadar Phase 2 CAPTURE (Oakwood step-2 + Gowanus resolved) under /gowdf/bidradar",
+      "summary": "Publish gated GO-WDF BidRadar Phase 2 CAPTURE (Oakwood step-2 + Gowanus resolved) under /gowdf/bidradar (1 files changed).",
+      "references": [
+        "PR#540",
+        "0f556c9"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-544",
+      "type": "pr_merged",
+      "date": "2026-12-05T20:38:48.000Z",
+      "title": "Brain: 04 Unified concentric view + Pro spin controls",
+      "summary": "Brain: 04 Unified concentric view + Pro spin controls (1 files changed).",
+      "references": [
+        "PR#544",
+        "940bb94"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-546",
+      "type": "pr_merged",
+      "date": "2026-12-05T20:59:49.000Z",
+      "title": "Brain: Pure View master toggle — remove all layers & axes",
+      "summary": "Brain: Pure View master toggle — remove all layers & axes (1 files changed).",
+      "references": [
+        "PR#546",
+        "14375e4"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-542",
+      "type": "pr_merged",
+      "date": "2026-12-06T02:51:04.000Z",
+      "title": "test: integrity guard for encrypted gate pages (GO-WDF BidRadar follow-up)",
+      "summary": "test: integrity guard for encrypted gate pages (GO-WDF BidRadar follow-up) (3 files changed).",
+      "references": [
+        "PR#542",
+        "12f4c8e"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-543",
+      "type": "pr_merged",
+      "date": "2026-12-06T02:51:07.000Z",
+      "title": "feat: gate re-key tool to move GO-W pages from a PIN to a long passphrase",
+      "summary": "feat: gate re-key tool to move GO-W pages from a PIN to a long passphrase (2 files changed).",
+      "references": [
+        "PR#543",
+        "3bffc39"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
+    },
+    {
+      "id": "EVT-pr-551",
+      "type": "pr_merged",
+      "date": "2026-12-06T02:57:46.000Z",
+      "title": "Re-key gated GO-WDF BidRadar under /gowdf/bidradar: PIN to long passphrase, 600k PBKDF2 iterations, content unchanged",
+      "summary": "Re-key gated GO-WDF BidRadar under /gowdf/bidradar: PIN to long passphrase, 600k PBKDF2 iterations, content unchanged (1 files changed).",
+      "references": [
+        "PR#551",
+        "b8ff7df"
+      ],
+      "division": null,
+      "product": null,
+      "outcome": "merged"
     }
   ],
   "stats": {
@@ -6181,7 +6998,7 @@
     },
     "scenes_total": 9,
     "milestones_shipped": 7,
-    "prs_merged": 212,
+    "prs_merged": 265,
     "verified_capabilities": 8
   }
 }
