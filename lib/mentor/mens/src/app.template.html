@@ -443,14 +443,15 @@ function mentorRender(body, date) {
   const cur = road.querySelector('.cur'); if (cur && cur.scrollIntoView) try { cur.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch {}
 }
 // ---------- v0.6 · MANE: "Start the day", a deck generated from the date and your calendar ----------
-const MORN = { date: '', idx: 0, open: {} };
+const MORN = { date: '', idx: 0, id: null, open: {} }; // the card is kept by id, so a card added when the calendar arrives doesn't move you
 function goSport(sp) { setView('sport'); if (sp.cardio !== undefined) { SP.session = sp.cardio; SP.zone = W.CARDIO[sp.cardio].zone; setCardio(true); } else if (sp.preset && W.PRESETS[sp.preset]) { setCardio(false); SP.selected = new Set(W.PRESETS[sp.preset]); faceSelection(); renderSport(); } }
 function morningRender(body, date) {
-  if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.open = {}; }
+  if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.id = null; MORN.open = {}; }
   const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
   const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
-  MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx];
-  const go = (i) => { MORN.idx = i; morningRender(body, date); };
+  if (MORN.id) { const k = cards.findIndex((x) => x.id === MORN.id); if (k >= 0) MORN.idx = k; }
+  MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx]; MORN.id = c.id;
+  const go = (i) => { MORN.idx = i; MORN.id = cards[Math.max(0, Math.min(cards.length - 1, i))].id; morningRender(body, date); };
   const lines = c.lines.map((l) => el('ul', { class: 'recs' }, el('li', {}, l.label ? el('span', { class: 'rl' }, l.label) : '', el('span', {}, l.text, l.why ? el('small', {}, l.why) : ''))));
   const extra = [];
   if (c.reveal) { const open = !!MORN.open[c.id]; extra.push(el('button', { 'data-reveal': c.id, onclick: () => { MORN.open[c.id] = !open; morningRender(body, date); } }, open ? 'Hide answer' : 'Reveal answer')); if (open) extra.push(el('div', { class: 'reveal' }, c.reveal)); }
@@ -687,7 +688,7 @@ const scene = (() => {
         ctx.lineWidth = 0.7; for (const r in groups) { const over = r.endsWith('~'); ctx.strokeStyle = C[r.replace('~', '')]; ctx.globalAlpha = front ? (over ? 0.12 : (day ? 0.4 : 0.42)) : 0.12; ctx.stroke(groups[r]); } }
       const dots = {}; for (let i = 0; i < brain.length; i++) { const q = bp[i]; if ((q.z >= 0) !== front) continue; const over = front && Math.hypot(q.x - cx, q.y - cy) < rimR * 0.96; const r = brain[i].region + (over ? '~' : ''), s = 1.3 + q.k * 1.0; (dots[r] ||= new Path2D()).rect(q.x - s / 2, q.y - s / 2, s, s); }
       for (const r in dots) { const over = r.endsWith('~'); ctx.fillStyle = C[r.replace('~', '')]; ctx.globalAlpha = front ? (over ? 0.45 : 0.95) : 0.35; ctx.fill(dots[r]); }
-      if (opt.net && front) { ctx.fillStyle = day ? '#111' : '#fff'; ctx.globalAlpha = 0.9; for (const p of pulses) { p.t = (p.t + 0.006 * opt.speed) % 1; const A = bp[p.e[0]], B = bp[p.e[1]]; if (A.z < 0 || Math.hypot(A.x - cx, A.y - cy) < rimR) continue; ctx.fillRect(A.x + (B.x - A.x) * p.t - 1.2, A.y + (B.y - A.y) * p.t - 1.2, 2.4, 2.4); } }
+      if (opt.net && front) { ctx.fillStyle = day ? '#111' : '#fff'; ctx.globalAlpha = 0.9; for (const p of pulses) { p.t = (p.t + (opt.paused ? 0 : 0.006 * opt.speed)) % 1; const A = bp[p.e[0]], B = bp[p.e[1]]; if (A.z < 0 || Math.hypot(A.x - cx, A.y - cy) < rimR) continue; ctx.fillRect(A.x + (B.x - A.x) * p.t - 1.2, A.y + (B.y - A.y) * p.t - 1.2, 2.4, 2.4); } }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     };
     const ring = (r, tiltX, tiltZ, a0 = 0, a1 = Math.PI * 2, steps = 160) => { const pts = []; for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * (i / steps); let p = [Math.cos(a) * r, 0, Math.sin(a) * r]; p = [p[0], p[1] * Math.cos(tiltX) - p[2] * Math.sin(tiltX), p[1] * Math.sin(tiltX) + p[2] * Math.cos(tiltX)]; p = [p[0] * Math.cos(tiltZ) - p[1] * Math.sin(tiltZ), p[0] * Math.sin(tiltZ) + p[1] * Math.cos(tiltZ), p[2]]; pts.push(p); } return pts; };
@@ -710,7 +711,7 @@ const scene = (() => {
     // routes between places (world ↔ ideas)
     ctx.lineWidth = 1.1; ctx.strokeStyle = C.route;
     for (const r of routes) { ctx.beginPath(); let pen = false; for (const p of r.pts) { const c = W.rotateYP(W.spinTilt(p, earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); if (c[2] < 0) { pen = false; continue; } const q = W.perspective(c, D, S, cx, cy); pen ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); pen = true; } ctx.globalAlpha = 0.7; ctx.stroke();
-      r.t = (r.t + 0.004 * opt.speed) % 1; const i = Math.floor(r.t * 40); const c = W.rotateYP(W.spinTilt(r.pts[i], earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); if (c[2] > 0) { const q = W.perspective(c, D, S, cx, cy); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 7); ctx.fill(); } }
+      r.t = (r.t + (opt.paused ? 0 : 0.004 * opt.speed)) % 1; const i = Math.floor(r.t * 40); const c = W.rotateYP(W.spinTilt(r.pts[i], earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); if (c[2] > 0) { const q = W.perspective(c, D, S, cx, cy); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 7); ctx.fill(); } }
     ctx.globalAlpha = 1;
     const taken = [];
     W.PLACES.forEach((p, i) => { const c = W.rotateYP(W.spinTilt(W.latLonToVec(p.lat, p.lon, 1.01), earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); const q = W.perspective(c, D, S, cx, cy); const vis = c[2] > 0.15;

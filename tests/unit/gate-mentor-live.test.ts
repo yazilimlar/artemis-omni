@@ -56,6 +56,7 @@ describe("MENS live page gate", () => {
   it("frames MENS only after the password check on /go/mentor", () => {
     const page = fs.readFileSync("app/go/mentor/page.tsx", "utf8");
     expect(page.indexOf("verifySession(")).toBeLessThan(page.indexOf("<MensFrame"));
+    expect(page).toContain("body:has(#mens-frame) > :not(main)"); // site header and footer leave the keyboard order behind the frame
   });
 });
 

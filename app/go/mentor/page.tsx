@@ -44,7 +44,9 @@ function Gate({ configured, error }: { configured: boolean; error: boolean }) {
 
 function MensFrame({ date }: { date: string | null }) {
   return (
-    <div className="fixed inset-0 z-[100] bg-[#05080d]">
+    <div id="mens-frame" className="fixed inset-0 z-[100] bg-[#05080d]">
+      {/* the site header and footer sit behind the full-screen frame: take them out of view and out of the keyboard order */}
+      <style>{"body:has(#mens-frame) > :not(main):not(script){display:none !important}"}</style>
       <iframe src={`/go/mentor/app${date ? `?date=${date}` : ""}`} title="MENS · Mentor" className="h-full w-full border-0" allow="fullscreen" />
     </div>
   );
