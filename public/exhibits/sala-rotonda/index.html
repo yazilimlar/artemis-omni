@@ -207,7 +207,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v4.1 — Octagon + İznik Cell pattern modes · free orbit.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v5 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -328,11 +328,15 @@
         var a2 = footprint[sideIndex];
         var b2 = footprint[(sideIndex + 1) % footprint.length];
         var center2 = a2.clone().add(b2).multiplyScalar(.5);
-        var edge2 = b2.clone().sub(a2).normalize();
         var normal = new THREE.Vector3(center2.x, 0, center2.y).normalize();
-        var axisX = new THREE.Vector3(edge2.x, 0, edge2.y).normalize();
         var axisY = new THREE.Vector3(0, 1, 0);
+        // axisX = axisY x normal (right-handed, det = +1). Deriving axisX from the
+        // footprint edge direction instead gives det = -1 (a reflection), and
+        // setFromRotationMatrix then mounts art/panels 0-180 deg off the wall
+        // normal - the long-standing slivered-art defect fixed in v5.
+        var axisX = new THREE.Vector3(normal.z, 0, -normal.x).normalize();
         var basis = new THREE.Matrix4().makeBasis(axisX, axisY, normal);
+        console.assert(Math.abs(basis.determinant() - 1) < 1e-6, 'sideFrame: basis determinant != +1');
         return {
           center: new THREE.Vector3(center2.x, 0, center2.y),
           normal: normal,
