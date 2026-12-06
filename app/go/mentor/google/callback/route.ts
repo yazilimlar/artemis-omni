@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
   }
   const res = back(request, null);
   res.cookies.set(COOKIE_NAME, issueGoogleSession(config), cookieOptions(SESSION_MS / 1000));
+  // the token always belongs to this sign-in: a sign-in without one clears any token left from an earlier account
   if (tokens.refreshToken) res.cookies.set(TOKEN_COOKIE, sealToken(config, tokens.refreshToken), cookieOptions(SESSION_MS / 1000));
+  else res.cookies.set(TOKEN_COOKIE, "", cookieOptions(0));
   return res;
 }

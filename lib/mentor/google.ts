@@ -153,12 +153,27 @@ const get = async <T>(url: string, token: string): Promise<{ ok: true; data: T }
   try { return { ok: true, data: (await res.json()) as T }; } catch { return { ok: false, status: 0 }; } // a body cut off by the timeout, or not JSON
 };
 
-export type GoogleLoad = { events: IcsEvent[]; calendars: { id: string; label: string; ok: boolean; events: number; status?: number; incomplete?: boolean }[]; problem?: "expired" | "denied" | "unreachable" };
+export type GoogleLoad = {
+  events: IcsEvent[]; // each uid starts "g<i>|", i being the calendar's place in `calendars`
+  calendars: { id: string; label: string; ok: boolean; events: number; status?: number; incomplete?: boolean }[];
+  problem?: "expired" | "denied" | "unreachable";
+  tooMany?: boolean; // more calendars are ticked than are read, or the list ran past its pages
+};
+export const LIST_PAGES = 4;
 /** The calendars shown in the owner's Google Calendar (the primary one and any ticked in the side list), for [from, to]. */
 export async function loadGoogle(accessToken: string, from: string, to: string): Promise<GoogleLoad> {
-  const list = await get<{ items?: GCal[] }>(`${API}/users/me/calendarList?minAccessRole=reader&maxResults=250`, accessToken);
-  if (!list.ok) return { events: [], calendars: [], problem: list.status === 401 ? "expired" : list.status === 403 ? "denied" : "unreachable" };
-  const cals = (list.data.items ?? []).filter((c) => !c.hidden && (c.primary || c.selected)).slice(0, MAX_CALENDARS);
+  const all: GCal[] = [];
+  let listPage: string | undefined, listMore = false;
+  for (let n = 0; n < LIST_PAGES; n++) {
+    const list = await get<{ items?: GCal[]; nextPageToken?: string }>(`${API}/users/me/calendarList?minAccessRole=reader&maxResults=250${listPage ? `&pageToken=${encodeURIComponent(listPage)}` : ""}`, accessToken);
+    if (!list.ok) return { events: [], calendars: [], problem: list.status === 401 ? "expired" : list.status === 403 ? "denied" : "unreachable" };
+    all.push(...(list.data.items ?? []));
+    listPage = list.data.nextPageToken;
+    if (!listPage) break;
+  }
+  if (listPage) listMore = true;
+  const shown = all.filter((c) => !c.hidden && (c.primary || c.selected));
+  const cals = shown.slice(0, MAX_CALENDARS);
   // overlapping entries are returned too: Google matches on the end being after timeMin
   const timeMin = `${addDays(from, -1)}T00:00:00Z`, timeMax = `${addDays(to, 2)}T00:00:00Z`;
   const got = await Promise.all(cals.map(async (c, i) => {
@@ -178,7 +193,8 @@ export async function loadGoogle(accessToken: string, from: string, to: string):
   }));
   const many = got.length > 1, events: IcsEvent[] = [];
   got.forEach((g, i) => events.push(...fromGoogle(g.items, i, many ? g.label : undefined)));
-  return { events, calendars: got.map((g) => ({ id: g.id, label: g.label, ok: g.ok, events: fromGoogle(g.items, 0).length, ...(g.incomplete ? { incomplete: true } : g.ok ? {} : { status: g.status }) })) };
+  return { events, calendars: got.map((g) => ({ id: g.id, label: g.label, ok: g.ok, events: fromGoogle(g.items, 0).length, ...(g.incomplete ? { incomplete: true } : g.ok ? {} : { status: g.status }) })),
+    ...(listMore || shown.length > cals.length ? { tooMany: true } : {}) };
 }
 
 /** The calendar an iCal address belongs to, for a Google address (…/calendar/ical/<calendar id>/private-…/basic.ics); else null. */

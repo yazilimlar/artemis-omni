@@ -33,7 +33,7 @@ export type CalendarOptions = { env?: Record<string, string | undefined>; google
 export async function loadCalendar(opts: CalendarOptions = {}): Promise<CalendarLoad> {
   const env = opts.env ?? process.env;
   const listed = feedList(env[ICS_URL_ENV]), bad = listed.bad;
-  const readViaApi = new Set<string>();
+  const readViaApi = new Set<string>(), apiIndex = new Map<string, number>();
   const feeds: FeedStatus[] = [];
   const events: IcsEvent[] = [];
   const g = opts.google && opts.from && opts.to ? opts.google : null;
@@ -43,14 +43,19 @@ export async function loadCalendar(opts: CalendarOptions = {}): Promise<Calendar
     if (got.problem) feeds.push({ ok: false, label: "Google Calendar", kind: "google-api", problem: got.problem === "denied" ? "google_denied" : got.problem === "expired" ? "google_expired" : "unreachable" });
     for (const c of got.calendars) feeds.push(c.ok ? { ok: true, label: c.label, kind: "google-api", events: c.events }
       : { ok: false, label: c.label, kind: "google-api", problem: c.incomplete ? "google_incomplete" : c.status === 403 ? "google_denied" : c.status === 401 ? "google_expired" : "http_error", ...(c.status ? { status: c.status } : {}) });
+    if (got.tooMany) feeds.push({ ok: false, label: "Google Calendar", kind: "google-api", problem: "google_too_many" });
     events.push(...got.events);
-    // a Google calendar already read through the API is not read again from its iCal address; a failed one still falls back to it
-    for (const c of got.calendars) if (c.ok) readViaApi.add(c.id.toLowerCase());
+    // a Google calendar already read through the API is not read again from its iCal address; a failed or cut-off one still falls back to it
+    got.calendars.forEach((c, i) => { if (c.ok) readViaApi.add(c.id.toLowerCase()); else apiIndex.set(c.id.toLowerCase(), i); });
   }
   if (!listed.urls.length && !g) feeds.push({ ok: false, label: "calendar", kind: null, problem: bad ? "bad_address" : "not_configured" });
   else if (bad) feeds.push({ ok: false, label: "one entry", kind: null, problem: "bad_address" });
   const urls = listed.urls.filter((u) => { const id = icalCalendarId(u); return !id || !readViaApi.has(id); });
   const got = await Promise.all(urls.map((u, i) => loadOne(u, i)));
+  // where the iCal fallback for a cut-off Google calendar worked, it replaces that calendar's partial API entries
+  const replaced = new Set<string>();
+  urls.forEach((u, i) => { const id = icalCalendarId(u), k = id === null ? undefined : apiIndex.get(id); if (k !== undefined && got[i].status.ok) replaced.add(`g${k}|`); });
+  if (replaced.size) for (let k = events.length - 1; k >= 0; k--) if (replaced.has(events[k].uid.slice(0, events[k].uid.indexOf("|") + 1))) events.splice(k, 1);
   const many = feeds.filter((f) => f.ok).length + got.filter((x) => x.status.ok).length > 1;
   // with more than one calendar, every entry names the calendar it came from
   if (many) { const one = feeds.find((f) => f.ok)?.label; for (let k = 0; k < events.length; k++) if (!events[k].source && one) events[k] = { ...events[k], source: one }; }

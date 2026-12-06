@@ -137,6 +137,13 @@ describe("calendars read through Google", () => {
     expect(r.calendars.find((c) => c.label === "Odd")).toMatchObject({ ok: false, status: 0 });
     expect(r.events).toHaveLength(MAX_PAGES);
   });
+  it("warns when more calendars are ticked than are read", async () => {
+    const cals = Array.from({ length: 14 }, (_, i) => ({ id: `c${i}@example.com`, summary: `Cal ${i}`, selected: true }));
+    vi.stubGlobal("fetch", async (url: string) => url.includes("/calendarList") ? new Response(JSON.stringify({ items: cals })) : new Response(JSON.stringify({ items: [] })));
+    const r = await loadGoogle("token", "2026-12-01", "2026-12-31");
+    expect(r.calendars).toHaveLength(12);
+    expect(r.tooMany).toBe(true);
+  });
   it("keeps the client secret and tokens out of the code and the browser", () => {
     for (const f of ["lib/mentor/google.ts", "app/go/mentor/google/route.ts", "app/go/mentor/google/callback/route.ts", "app/go/mentor/page.tsx"]) {
       const src = fs.readFileSync(f, "utf8");
