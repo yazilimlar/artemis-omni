@@ -63,9 +63,11 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
   const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
   const cal = await loadCalendar();
-  const from = grid[0].date < today ? grid[0].date : today, to = [grid[41].date, addDays(today, 14)].sort()[1];
-  const idx = cal.ok ? calendarIndex(cal.events, from, to) : {};
-  const upcoming = Array.from({ length: 14 }, (_, i) => addDays(today, i)).filter((d) => idx[d]?.length);
+  // each panel gets its own small window, so browsing far back or ahead never crowds out another panel
+  const gridIdx = cal.ok ? calendarIndex(cal.events, grid[0].date, grid[41].date) : {};
+  const upIdx = cal.ok ? calendarIndex(cal.events, today, addDays(today, 13)) : {};
+  const selIdx = cal.ok ? calendarIndex(cal.events, sel, sel) : {};
+  const upcoming = Array.from({ length: 14 }, (_, i) => addDays(today, i)).filter((d) => upIdx[d]?.length);
 
   return (
     <main className={shell}>
@@ -86,7 +88,7 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
           <div className="mt-4 grid grid-cols-7 gap-1 text-center font-mono text-[11px] text-white/50">{WD.map((w) => <div key={w}>{w}</div>)}</div>
           <div className="mt-1 grid grid-cols-7 gap-1">
             {grid.map((c) => {
-              const items = idx[c.date] ?? [];
+              const items = gridIdx[c.date] ?? [];
               return (
                 <Link prefetch={false} key={c.date} href={`/go/mentor?m=${month}&d=${c.date}`}
                   className={`min-h-[86px] rounded-lg border p-1.5 text-left text-xs transition ${c.date === sel ? "border-sky-400 bg-sky-400/10" : "border-white/10 hover:border-white/30"} ${c.inMonth ? "" : "opacity-40"}`}>
@@ -103,12 +105,12 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
         <aside className="space-y-4">
           <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <h2 className="font-serif text-xl">{longDate(sel)}</h2>
-            {(idx[sel] ?? []).length ? <ul className="mt-2">{idx[sel].map((o, i) => <Item key={i} o={o} />)}</ul> : <p className="mt-2 text-sm text-white/60">Nothing on this day.</p>}
+            {(selIdx[sel] ?? []).length ? <ul className="mt-2">{selIdx[sel].map((o, i) => <Item key={i} o={o} />)}</ul> : <p className="mt-2 text-sm text-white/60">Nothing on this day.</p>}
           </section>
           <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
             <h2 className="font-serif text-xl">Next 14 days</h2>
             {upcoming.length ? upcoming.map((d) => (
-              <div key={d} className="mt-3"><p className="font-mono text-[11px] uppercase tracking-wider text-white/50">{longDate(d)}</p><ul>{idx[d].map((o, i) => <Item key={i} o={o} />)}</ul></div>
+              <div key={d} className="mt-3"><p className="font-mono text-[11px] uppercase tracking-wider text-white/50">{longDate(d)}</p><ul>{upIdx[d].map((o, i) => <Item key={i} o={o} />)}</ul></div>
             )) : <p className="mt-2 text-sm text-white/60">Nothing in the next two weeks.</p>}
           </section>
           <p className="text-xs text-white/50">
