@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MENS · Atrium</title>
+<style>
+/* VOICE  observatory at night: one striking object, quiet instruments around it
+   IDEA   the /brain "04 Unified" concentric system, used as the front door of MENS
+   PICTURE Earth (Natural Earth land dots, sun-lit for the shared date) inside a lobed brain shell, a unity halo carrying
+          the six subsystems, and an outer ring of gates G0 to G6: world, ideas and the plan in one orbit
+   COLOUR night #05080d with lobe colours (orange, blue, violet, pink, gold); daylight atelier #eee8dc as on /brain
+   TYPE   Georgia display serif, system sans, monospace instrument labels; LAYOUT scene full-bleed, brand top-left,
+          title bottom-left, plan panel right, windows float above, dock at the bottom */
+:root{--bg:#05080d;--glass:rgba(10,15,22,.74);--line:rgba(255,255,255,.12);--ink:rgba(244,248,255,.94);--ink2:rgba(176,194,214,.72);
+  --acc:#b46cff;--gold:#f2c14e;--syn:#ff8a5c;--win:rgba(12,17,25,.92);--winbar:rgba(255,255,255,.05);
+  --serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+body.day{--bg:#eee8dc;--glass:rgba(255,255,255,.78);--line:rgba(15,23,42,.12);--ink:#0f172a;--ink2:#475569;--acc:#7c3aed;--gold:#9d642e;--syn:#b4421f;--win:rgba(250,247,240,.95);--winbar:rgba(15,23,42,.04)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);overflow:hidden;transition:background .5s}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#atrium{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.node-label{position:absolute;left:0;top:0;pointer-events:auto;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px);border-radius:999px;padding:4px 11px;font:600 11px/1.2 var(--mono);letter-spacing:.12em;cursor:pointer;white-space:nowrap;transform:translate(-50%,-50%);transition:opacity .25s}
+.node-label small{display:block;font:400 10px var(--sans);letter-spacing:0;color:var(--ink2)}
+.node-label:hover{border-color:var(--acc)}
+.place-label,.gate-label{position:absolute;left:0;top:0;font:500 10.5px var(--mono);color:var(--ink2);white-space:nowrap;transform:translate(8px,-50%);transition:opacity .25s}
+.gate-label{color:var(--gold);font-weight:700}
+header{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);border-radius:14px;padding:6px 8px;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+header button,header select,header input{background:transparent;border:1px solid var(--line);border-radius:9px;padding:6px 10px;cursor:pointer;min-height:34px}
+header input[type=date]{cursor:text;color-scheme:dark}body.day header input[type=date]{color-scheme:light}
+header select option{color:#111}
+.pill{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:19;font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--syn);border:1px solid color-mix(in srgb,var(--syn) 45%,transparent);background:var(--glass);border-radius:999px;padding:4px 12px;white-space:nowrap}
+.brand{position:fixed;top:12px;left:12px;z-index:10;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 16px;backdrop-filter:blur(10px)}
+.brand h2{margin:0;font:400 21px var(--serif);letter-spacing:.14em}.brand h2 i{color:var(--acc);font-style:normal}
+.brand .sub{font:500 10px var(--mono);letter-spacing:.2em;color:var(--ink2);text-transform:uppercase}
+.brand .stats{font:500 10.5px var(--mono);color:var(--ink2);margin-top:8px;display:flex;gap:12px}.brand .stats b{color:var(--acc);font-weight:600}
+.hero{position:fixed;left:16px;bottom:64px;z-index:10;max-width:min(470px,calc(100vw - 32px));pointer-events:none}
+.hero .idx{font:500 11px var(--mono);letter-spacing:.14em;color:var(--ink2)}
+.hero h1{font:400 clamp(36px,5.2vw,58px)/1.02 var(--serif);margin:6px 0 8px;text-wrap:balance}
+.hero p{font:12.5px/1.6 var(--mono);color:var(--ink2);margin:0 0 10px}
+.hero .sig{font:15px/1.4 var(--serif)}
+.hero .cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;pointer-events:auto}
+.hero .cta button{border:1px solid var(--line);background:var(--glass);border-radius:10px;padding:9px 14px;cursor:pointer;min-height:40px}
+.hero .cta button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+aside#plan{position:fixed;right:12px;top:12px;bottom:56px;width:330px;z-index:11;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(12px);display:flex;flex-direction:column;overflow:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+aside#plan.closed{transform:translateX(calc(100% + 20px))}
+aside#plan .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font:700 11.5px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+aside#plan .ph button{border:1px solid var(--line);background:transparent;border-radius:8px;cursor:pointer;width:32px;height:30px}
+aside#plan .pb{overflow:auto;padding:4px 14px 14px}
+.sec{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin:14px 0 6px}
+.today{font:16px/1.35 var(--serif)}.today small{display:block;font:12px var(--sans);color:var(--ink2);margin-top:3px}
+.gates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.gate{border:1px solid var(--line);border-radius:8px;padding:6px 2px;text-align:center;font:700 11px var(--mono)}
+.gate small{display:block;font:400 9px var(--sans);color:var(--ink2);margin-top:2px}
+.gate.started{border-color:var(--gold);color:var(--gold)}.gate.candidate{border-color:var(--acc);color:var(--acc)}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.lane{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px}.lane b{display:block;font-size:12.5px}
+.lane .st{font:600 10px var(--mono);text-transform:uppercase;letter-spacing:.06em}.st.pending{color:var(--ink2)}.st.ok{color:#5ee0a0}
+.seg{display:flex;gap:4px}.seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:8px;padding:7px 4px;cursor:pointer;font-size:12px;min-height:34px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin:7px 0;gap:8px}
+.row input[type=range]{flex:1;accent-color:var(--acc)}
+.chk{display:flex;gap:7px;align-items:center;font-size:12.5px}.chk input{accent-color:var(--acc);width:16px;height:16px}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cal td.has button{position:relative}.cal td.has button::after{content:'';position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#ffc94d}
+ul.mycal{list-style:none;margin:6px 0;padding:0;font-size:12.5px}ul.mycal li{padding:3px 0;border-bottom:1px dashed var(--line)}ul.mycal time{font:600 11px var(--mono);color:var(--acc);margin-right:4px}ul.mycal small{color:var(--ink2)}
+.ed-cal{margin-top:14px;padding-top:8px;border-top:1px solid var(--line)}
+.slot .row{display:flex;gap:6px;margin:8px 0 4px;flex-wrap:wrap}.slot .warn{color:#e8590c;font-size:12px}
+.rooms .room{margin:4px 0 8px}.rooms .room b{display:block;font:600 10.5px var(--mono);letter-spacing:.08em;color:var(--ink2);margin-bottom:2px}.rooms a{display:inline-block;margin:0 10px 3px 0;font-size:12.5px;color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--line)}.rooms a:hover{color:var(--acc)}
+.dodeca-cv{display:block;touch-action:none;cursor:grab}.dodeca-info{margin-top:4px}
+.slot{border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:12.5px;color:var(--ink2)}
+.foot-note{font:10.5px/1.5 var(--mono);color:var(--ink2);margin-top:12px}
+#desk{position:fixed;top:0;left:0;right:0;bottom:46px;pointer-events:none;z-index:30}
+#taskbar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);height:40px;z-index:40;display:flex;align-items:center;gap:4px;padding:0 6px;background:var(--glass);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);max-width:calc(100vw - 16px);overflow-x:auto}
+#taskbar button{border:0;background:transparent;border-radius:8px;padding:6px 10px;cursor:pointer;font:600 11px var(--mono);letter-spacing:.08em;white-space:nowrap;min-height:30px}
+#taskbar button.open{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden;pointer-events:auto;color:var(--ink)}
+body.day .win{box-shadow:0 14px 36px rgba(30,20,10,.2)}
+.win.focused{border-color:var(--acc)}.win.min{display:none}
+.win .bar{height:32px;flex:0 0 32px;display:flex;align-items:center;gap:6px;padding:0 6px 0 12px;background:var(--winbar);border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none}
+.win .bar .t{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .bar button{border:0;background:transparent;cursor:pointer;font-size:15px;width:28px;height:26px;border-radius:6px}
+.win .bar button:hover{background:var(--line)}
+.win .body{flex:1;overflow:auto;padding:10px 12px}
+.win .foot{flex:0 0 22px;font:10.5px var(--mono);color:var(--ink2);padding:3px 10px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between}
+.win .grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--ink2) 55%,var(--ink2) 62%,transparent 62%,transparent 74%,var(--ink2) 74%,var(--ink2) 81%,transparent 81%);opacity:.6}
+.badge{display:inline-block;font:700 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;border-radius:4px;padding:1px 5px;vertical-align:1px}
+.b-simulated{background:rgba(255,138,92,.18);color:var(--syn)}.b-declared{background:rgba(120,160,255,.18);color:#7aa2ff}.b-observed{background:rgba(94,224,160,.16);color:#3fbf80}.b-estimated{background:rgba(242,193,78,.18);color:var(--gold)}
+.cal{width:100%;border-collapse:collapse;font-size:12.5px}.cal th{color:var(--ink2);font-weight:600;padding:3px}
+.cal td{text-align:center;padding:0}.cal td button{width:100%;padding:6px 0;border:0;background:transparent;border-radius:6px;cursor:pointer}
+.cal td.out button{opacity:.38}.cal td.sel button{background:var(--acc);color:#fff}.cal td.sun button{color:var(--syn)}.cal td.sel.sun button{color:#fff}
+.calhead{display:flex;align-items:center;justify-content:space-between;font-family:var(--serif);margin-bottom:6px}
+.calhead button{border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer;padding:2px 9px}
+.meta{font-size:12px;color:var(--ink2);margin-top:8px;line-height:1.5}
+/* Editorial modes (MENS-05) keep their own paper, so they read the same by day and night */
+.ed{font-family:var(--serif);color:#1d1b18}
+.ed .kicker{font:700 10.5px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:#b4421f}
+.ed.newspaper{background:#f6f2ea;margin:-10px -12px;padding:14px 16px;min-height:calc(100% + 20px)}
+.ed.newspaper .mast{text-align:center;border-bottom:3px double #1d1b18;padding-bottom:6px;margin-bottom:8px}
+.ed.newspaper .mast h1{font-size:30px;margin:2px 0;font-weight:900}
+.ed.newspaper .dateline{display:flex;justify-content:space-between;font:11px var(--sans);border-bottom:1px solid #1d1b18;padding:3px 0;margin-bottom:8px}
+.ed.newspaper h2{font-size:21px;line-height:1.15;margin:4px 0}
+.ed.newspaper .cols{column-width:190px;column-gap:16px;column-rule:1px solid #cfc5b2;font-size:13.5px;line-height:1.45}
+.ed.magazine{background:linear-gradient(160deg,#23407a,#6b2737);color:#fff;margin:-10px -12px;padding:20px 18px;min-height:calc(100% + 20px)}
+.ed.magazine .kicker{color:#f5c99a}.ed.magazine h1{font:600 13px var(--sans);letter-spacing:.4em;text-transform:uppercase;margin:0 0 14px}
+.ed.magazine h2{font-size:30px;line-height:1.05;margin:6px 0 10px;font-style:italic}.ed.magazine .cols{font-size:14px;line-height:1.55}
+.ed.tablet{background:repeating-linear-gradient(0deg,#cfc8bb 0,#d8d2c6 3px,#cdc6b8 5px),#d5cfc2;margin:-10px -12px;padding:22px 16px;min-height:calc(100% + 20px);text-align:center;color:#3b352c;text-shadow:0 1px 0 #eee,0 -1px 0 #9a9284}
+.ed.tablet h1{font-size:15px;letter-spacing:.35em;margin:0 0 6px}.ed.tablet .roman{font-size:20px;letter-spacing:.18em;margin:6px 0 14px}
+.ed.tablet h2{font-size:17px;letter-spacing:.12em;text-transform:uppercase;margin:6px 0 12px}.ed.tablet ul{list-style:none;padding:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.ed.tablet .kicker{color:#7a3a22;text-shadow:none}
+.log{font-size:12.5px;list-style:none;padding:0;margin:0}.log li{padding:5px 0;border-bottom:1px dashed var(--line)}
+.log time{font:11.5px var(--mono);color:var(--ink2);margin-right:6px}
+.goals label{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.prov{font-size:12.5px;line-height:1.5}.prov table{border-collapse:collapse;width:100%}.prov td{border-bottom:1px solid var(--line);padding:4px;vertical-align:top}
+.moon{display:flex;gap:14px;align-items:center}.moon svg{flex:0 0 72px}
+@media (max-width:900px){aside#plan{top:auto;bottom:56px;height:52vh;width:auto;left:12px}.hero{bottom:auto;top:110px}.hero h1{font-size:38px}.brand{display:none}}
+@media (max-width:600px){.hero p,.hero .sig{display:none}.pill{top:auto;bottom:54px}header{top:8px}}
+
+/* SPORT view */
+.viewsw{display:flex;gap:2px;border:1px solid var(--line);border-radius:10px;padding:2px}
+header .viewsw button{border:0;min-height:30px;padding:4px 12px;border-radius:8px}
+header .viewsw button.on{background:var(--acc);color:#fff}
+aside#sport{position:fixed;right:12px;top:12px;bottom:56px;width:350px;z-index:11;display:none;flex-direction:column;overflow:hidden;border-radius:18px;
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+body.day aside#sport{background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.55));border-color:rgba(15,23,42,.12)}
+body.sport aside#sport{display:flex}body.sport aside#plan{display:none}
+aside#sport .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);font:700 11.5px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+aside#sport .pb{overflow:auto;padding:4px 14px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:6px 11px;cursor:pointer;font-size:12.5px;min-height:34px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip.on{border-color:currentColor;background:rgba(255,255,255,.14);font-weight:600}
+.chip.cardio{color:#ff6b8b}.chip.cardio.on{background:rgba(255,77,109,.2)}
+.presets{display:flex;gap:5px;flex-wrap:wrap}.presets button{border:1px dashed var(--line);background:transparent;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;min-height:32px}
+.wk h4{margin:12px 0 4px;font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.wk h4 i{width:9px;height:9px;border-radius:50%}
+.wk ul{list-style:none;margin:0;padding:0}.wk li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wk li b{font-weight:600}.wk li .dose{font:600 12px var(--mono);white-space:nowrap;text-align:right}.wk li small{grid-column:1/-1;color:var(--ink2);font-size:11.5px}
+.empty{color:var(--ink2);font-size:13px;padding:10px 0}
+.zones .zr{display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:12px;margin:5px 0}
+.zones .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.zones .bar span{position:absolute;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#ff8fa3,#ff4d6d)}
+.zones .zr.on{font-weight:700}.zones .zr.on .bar{outline:1px solid #ff4d6d}
+.sess li{cursor:pointer}.sess li.on{background:rgba(255,77,109,.12)}
+.addplan{margin-top:12px;width:100%;border:0;border-radius:10px;padding:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;min-height:42px}
+.glasscard{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:12;display:none;gap:14px;align-items:center;padding:10px 18px;border-radius:16px;
+  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(16px) saturate(150%);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+body.sport.cardio .glasscard{display:flex}
+.glasscard .bpm{font:400 34px/1 var(--serif)}.glasscard .bpm small{font:600 11px var(--mono);letter-spacing:.1em;margin-left:4px}
+.skin-toggle{display:flex;gap:8px;align-items:center;font:11px var(--mono);color:var(--ink2);margin:8px 0 2px}
+.foot-note.credit{opacity:.85}
+.sport-pick{font-weight:500;letter-spacing:.02em;text-transform:none}
+.glasscard .lbl{font:11px/1.4 var(--mono);color:var(--ink2)}
+.sport-label{position:absolute;left:0;top:0;font:600 11px var(--mono);letter-spacing:.06em;white-space:nowrap;padding:3px 8px;border-radius:999px;background:var(--glass);border:1px solid var(--line);transform:translate(-50%,-50%);transition:opacity .2s}
+body.sport .node-label,body.sport .place-label,body.sport .gate-label,body.sport .brand{opacity:0!important;pointer-events:none}
+body:not(.sport) .sport-label{opacity:0!important}
+@media (max-width:900px){aside#sport{top:auto;bottom:56px;height:50vh;width:auto;left:12px}.glasscard{top:auto;bottom:calc(50vh + 64px)}body.sport .hero{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body.pure .brand,body.pure .hero,body.pure aside#plan,body.pure #labels{opacity:0;pointer-events:none}
+/* v0.6: mentor road, morning deck, live calendar */
+.b-guidance{background:rgba(232,179,75,.16);color:var(--gold)}.b-computed{background:rgba(124,196,255,.16);color:#7cc4ff}.b-curated{background:rgba(200,160,255,.16);color:#b48cff}.b-assumption{background:rgba(255,190,90,.16);color:#f0a030}
+.road{display:flex;gap:2px;overflow-x:auto;padding:6px 2px 8px;scrollbar-width:thin}
+.road button{flex:0 0 auto;width:15px;height:15px;border-radius:50%;border:2px solid var(--c,#888);background:transparent;padding:0;cursor:pointer}
+.road button.cur{background:var(--c);box-shadow:0 0 10px var(--c);transform:scale(1.25)}
+.road button.past{opacity:.55}
+.station{display:flex;gap:12px;align-items:flex-start;margin:6px 0 4px}
+.medal{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font:500 19px var(--serif,Georgia,serif);color:var(--c)}
+.station h3{margin:0;font:500 21px var(--serif,Georgia,serif)}.station .sch{font:700 10px var(--mono);letter-spacing:.12em;color:var(--gold);margin-left:6px}
+.station .dom{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2);margin-top:2px}
+.counsel{font:italic 15px/1.45 var(--serif,Georgia,serif);margin:6px 0 2px}
+.recs{list-style:none;margin:8px 0 0;padding:0}.recs li{display:flex;gap:8px;padding:5px 0;border-top:1px dashed var(--line);font-size:13px;line-height:1.4}
+.recs .rl{flex:none;width:48px;text-align:center;font:700 10px var(--mono);letter-spacing:.1em;background:var(--gold);color:#14101f;border-radius:5px;padding:2px 0;height:fit-content}
+.recs small{display:block;color:var(--ink2);font-size:11.5px;margin-top:1px}
+.deck .kick{font:700 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.deck h3{margin:4px 0 6px;font:500 23px/1.15 var(--serif,Georgia,serif)}
+.deck .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.deck .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.deck .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);display:block;cursor:pointer}.deck .dots i.on{background:var(--gold)}
+.deck .reveal{margin-top:6px;padding:7px 9px;border-left:2px solid var(--gold);font-size:13px}
+.livebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.linkbtn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<canvas id="atrium" aria-label="One Mind, One World: the Earth inside a brain network, circled by the six MENS subsystems and the project gates"></canvas>
+<div id="labels"></div>
+<div class="brand"><h2><i>●</i> MENS · ATRIUM</h2><div class="sub">World · Ideas · Future / Vol. 01</div>
+  <div class="stats"><span>NODES <b id="st-nodes">0</b></span><span>LINKS <b id="st-links">0</b></span><span>FPS <b id="st-fps">–</b></span></div></div>
+<header>
+  <div class="viewsw" role="group" aria-label="View"><button data-view="atrium" class="on">Atrium</button><button data-view="sport">Sport</button></div>
+  <button id="prev" aria-label="Previous day">‹</button>
+  <input type="date" id="date" aria-label="Shared date">
+  <button id="next" aria-label="Next day">›</button>
+  <button id="today" title="Uses this device's clock">Today</button>
+  <select id="mode" aria-label="Editorial mode"><option value="newspaper">Newspaper</option><option value="magazine">Magazine</option><option value="tablet">Stone tablet</option></select>
+  <button id="daynight" aria-label="Toggle daylight or night">☾ Night</button>
+  <button id="pause" aria-label="Pause motion" aria-pressed="false" title="Pause or resume motion (P or Space). Arrow keys turn the view.">❚❚</button>
+  <button id="pure" aria-label="Pure view: hide the interface" title="Pure view (H)">◎</button>
+  <button id="reset" title="Close all windows and restore their default places">Reset</button>
+  <button id="lock" title="Sign out of this private page" hidden>Lock</button>
+</header>
+<div class="pill ribbon" id="ribbon" role="status">Synthetic data · illustrative scene · not live</div>
+<section class="hero">
+  <div class="idx" id="hero-idx">00 / 06 · ATRIUM · CONCENTRIC SYSTEM</div>
+  <h1 id="hero-title">One Mind, One World</h1>
+  <p id="hero-desc">Our world and our ideas in one orbit. The six MENS subsystems ride the halo; the gates of the plan circle outside it. Click any of them to open it.</p>
+  <div class="sig">George Oktem, New York<br><span id="clock"></span></div>
+  <div class="cta" id="cta-atrium"><button class="primary" id="cta-morning">Start the day</button><button id="cta-edition">Today's edition</button><button id="cta-plan">Plan the future</button><button id="cta-all">Open workspace</button></div>
+</section>
+<aside id="plan" aria-label="Planning the future together">
+  <div class="ph"><span>Planning the future · together</span><button id="plan-toggle" aria-label="Collapse panel">›</button></div>
+  <div class="pb">
+    <div class="sec">The shared date</div><div class="today" id="today-box"></div>
+    <div class="sec">Gates · MENS-001</div><div class="gates" id="gates"></div>
+    <div class="sec">Council lanes</div><div class="lanes" id="lanes"></div>
+    <div class="sec">Your calendar</div><div class="slot" id="cal-slot"></div>
+    <div class="sec">Rooms · real Artemis pages</div><div class="rooms" id="rooms"></div>
+    <div class="sec">Observatory</div>
+    <div class="seg" id="spin"><button data-spin="synced" class="on">Synced</button><button data-spin="independent">Independent</button><button data-spin="counter">Counter</button></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="opt-halo" checked> Unity halo</label><label class="chk"><input type="checkbox" id="opt-net" checked> Network</label><label class="chk"><input type="checkbox" id="opt-auto" checked> Rotate</label></div>
+    <div class="row"><span>Speed</span><input type="range" id="opt-speed" min="0" max="3" step="0.1" value="1"><span id="opt-speed-v">1.0×</span></div>
+    <div class="row"><span>Shell</span><input type="range" id="opt-nest" min="1.15" max="1.8" step="0.01" value="1.38"><span id="opt-nest-v">1.38×</span></div>
+    <div class="foot-note" id="plan-note"></div>
+  </div>
+</aside>
+<aside id="sport" aria-label="Sport: muscle groups and workouts">
+  <div class="ph"><span>Body &amp; motion</span><span id="sport-count"></span></div>
+  <div class="pb">
+    <div class="sec">Muscle groups · tap the body or a chip</div><div class="chips" id="chips"></div>
+    <div class="sec">Quick picks</div><div class="presets" id="presets"></div>
+    <div id="sport-out"></div>
+    <button class="addplan" id="addplan">Add to today's plan</button>
+    <label class="skin-toggle"><input type="checkbox" id="opt-skin" checked> Glass skin</label>
+    <div class="foot-note">General fitness guidance, not medical advice. Check with a clinician before starting hard training.</div>
+    <div class="foot-note credit">Body and heart: real anatomy meshes from <b>Z-Anatomy</b> (CC BY-SA 4.0), derived from <b>BodyParts3D</b> © DBCLS; simplified here and shared under the same licence. One adult male model. For education, not clinical use.</div>
+  </div>
+</aside>
+<div class="glasscard" role="status"><div class="bpm" id="gc-bpm">117<small>BPM</small></div><div class="lbl" id="gc-lbl">Zone 2 · Endurance<br>illustrative tempo, not measured</div></div>
+<main id="desk" aria-label="Windows"></main>
+<nav id="taskbar" aria-label="Open a window"></nav>
+<script type="module">
+// ==== core.mjs · GPT UIE-001 · from MENS-001-kickoff.zip (sha256 9c3d56a3…b40b4) · only "export " keywords stripped at build ====
+/*CORE*/
+// ==== landmask.mjs · generated from world-atlas@2.0.2 land-50m (Natural Earth, public domain) ====
+/*LAND*/
+// ==== anatomy-data · generated by tools/anatomy/bake.py from Z-Anatomy / BodyParts3D (CC BY-SA 4.0); null on the live page, which fetches it when Sport opens ====
+/*ANAT*/
+// ==== guide · lib/mentor/guide.ts (artemis-omni), transpiled at build and kept in its own scope as G ====
+/*GUIDE*/
+// ==== live page settings: null in the standalone file ====
+/*LIVE*/
+// ==== workspace.mjs · Claude UIE-002 · only the import lines and "export " keywords stripped at build ====
+/*WORKSPACE*/
+const W = /*WEXPORTS*/;
+if (ANATOMY_INLINE) W.setAnatomy(ANATOMY_INLINE);
+// ==== FORVM UI ====
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } for (const c of kids.flat()) n.append(c && c.nodeType ? c : document.createTextNode(c ?? '')); return n; };
+const LS = { layout: 'mens001.forvm.layout.v2', date: 'mens001.chronos.date', mode: 'mens001.editorial.mode', goals: 'mens001.lvdvs.goals', theme: 'mens001.atrium.theme', plan: 'mens001.atrium.plan', view: 'mens001.view', cal: 'mens001.chronos.ics.v1', morning: 'mens001.mane.lastopen' };
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const desk = $('#desk');
+const bounds = () => ({ w: desk.clientWidth, h: desk.clientHeight });
+const deviceToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const longDate = (s) => new Date(s + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+const params = new URLSearchParams(location.search);
+let start = params.get('date') || store.get(LS.date) || deviceToday();
+try { W.civilDate(start); } catch { start = deviceToday(); }
+const bus = new W.DateBus(start);
+const log = new W.EventLog();
+const nexvs = [];
+let mode = W.MODES.includes(params.get('mode')) ? params.get('mode') : (W.MODES.includes(store.get(LS.mode)) ? store.get(LS.mode) : 'newspaper');
+let goals = {}; try { goals = JSON.parse(store.get(LS.goals) || '{}') || {}; } catch { goals = {}; }
+const emit = (type, payload, opts) => { const m = W.nexvsMessage(type, payload, opts); nexvs.push(m); return m; };
+
+// ---------- Windows (each renders from the one shared date) ----------
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+// ---------- Calendar import: your own .ics, read and kept in this browser only ----------
+let CAL = null; try { CAL = JSON.parse(store.get(LS.cal) || 'null'); } catch { CAL = null; }
+let calYears = {}, calNote = '';
+// v0.6 live page: the server reads your Google calendars after the password check and sends one year at a time.
+// Nothing is stored in this browser; entries are observed (read live), not typed in.
+const LD = { years: {}, loading: {}, failed: {}, readAt: null, readAtIso: null, feeds: null, note: '' };
+const hasCal = () => (LIVE ? !!(LD.feeds && LD.feeds.some((f) => f.ok)) : !!CAL);
+async function fetchYear(y, force = false) {
+  if (!LIVE || LD.loading[y] || (!force && (LD.years[y] || LD.failed[y]))) return;
+  LD.loading[y] = true;
+  try {
+    const r = await fetch(`${LIVE.days}?from=${y}-01-01&to=${y}-12-31`, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (r.status === 401) { LD.note = 'Your session ended. Open the page again to sign in.'; LD.failed[y] = true; try { window.top.location.assign(LIVE.home); } catch {} return; }
+    if (!r.ok) throw Error('HTTP ' + r.status);
+    const j = await r.json();
+    LD.years[y] = j.days || {}; LD.feeds = j.feeds || []; LD.readAt = j.readAt || null; LD.readAtIso = j.fetchedAt || null; LD.note = ''; delete LD.failed[y];
+    emit('chronos.calendar.live', { year: y, days: Object.keys(LD.years[y]).length, feeds: LD.feeds.length }, { basis: 'observed', source: 'google-calendar-live' });
+    loadCalDay(bus.date); renderAll();
+  } catch (err) { LD.failed[y] = true; LD.note = 'Could not read your calendar just now (' + err.message + '). Use Refresh to try again.'; renderAll(); }
+  finally { LD.loading[y] = false; }
+}
+function refreshLive() { if (!LIVE) return; for (const y of Object.keys(LD.years).concat(Object.keys(LD.failed))) { delete LD.failed[y]; fetchYear(y, true); } if (!Object.keys(LD.years).length) fetchYear(bus.date.slice(0, 4), true); }
+function calYear(y) {
+  if (LIVE) { if (!LD.years[y]) fetchYear(y); return LD.years[y] || {}; }
+  if (!CAL) return {}; return (calYears[y] ||= W.calendarIndex(CAL.events, `${y}-01-01`, `${y}-12-31`));
+}
+const calFor = (d) => (calYear(d.slice(0, 4))[d] || []);
+function loadCalDay(d) { if (LIVE) { for (const o of calFor(d)) { try { log.append(W.liveEvent({ ...o, date: d }, LD.readAtIso)); } catch { /* already logged */ } } return; }
+  if (!CAL) return; for (const o of calFor(d)) { try { log.append(W.calendarEvent(o, CAL.at)); } catch { /* same id already logged */ } } }
+function importICS(file) {
+  if (!file) return; if (file.size > 5 * 1024 * 1024) { calNote = 'That file is over 5 MB; export a shorter range.'; renderAll(); return; }
+  const r = new FileReader();
+  r.onload = () => { try {
+    const P = W.parseICS(String(r.result)); if (!P.events.length) throw Error('no events found');
+    CAL = { name: file.name, at: new Date().toISOString(), skipped: P.skipped, events: P.events }; calYears = {};
+    store.set(LS.cal, JSON.stringify(CAL)); calNote = store.get(LS.cal) ? '' : 'Too large to keep in this browser; it lasts until you close the page.';
+    emit('chronos.calendar.import', { events: P.events.length, skipped: P.skipped }, { source: 'director-local-input' }); loadCalDay(bus.date); renderAll();
+  } catch (err) { calNote = 'Could not read that calendar: ' + err.message; renderAll(); } };
+  r.onerror = () => { calNote = 'Could not read that file.'; renderAll(); }; r.readAsText(file);
+}
+function clearCal() { CAL = null; calYears = {}; try { localStorage.removeItem(LS.cal); } catch {} emit('chronos.calendar.clear', {}, { source: 'director-local-input' }); renderAll(); }
+const icsPicker = () => { const i = el('input', { type: 'file', accept: '.ics,text/calendar', class: 'visually-hidden', 'aria-label': 'Choose a calendar file (.ics)' }); i.onchange = () => importICS(i.files && i.files[0]); return i; };
+function calList(date, max = 6) { const xs = calFor(date); if (!xs.length) return null;
+  return el('ul', { class: 'mycal' }, xs.slice(0, max).map((o) => el('li', {}, el('time', {}, o.allDay ? 'all day' : o.time), ' ', o.title, o.location ? el('small', {}, ' · ' + o.location) : '')), xs.length > max ? el('li', { class: 'more' }, `+${xs.length - max} more`) : ''); }
+function renderCalSlot(date) {
+  if (LIVE) {
+    const feeds = LD.feeds || [], ok = feeds.filter((f) => f.ok), n = Object.values(LD.years[date.slice(0, 4)] || {}).reduce((s, a) => s + a.length, 0);
+    const head = !LD.feeds ? el('div', {}, LD.note || 'Reading your calendars…')
+      : ok.length ? el('div', {}, el('span', { class: 'badge b-observed' }, 'live'), ` ${ok.length} ${ok.length === 1 ? 'calendar' : 'calendars'} · ${n} entries in ${date.slice(0, 4)}`, LD.readAt ? el('small', {}, ` · read ${LD.readAt}`) : '')
+      : el('div', { class: 'warn' }, 'No calendar could be read.');
+    $('#cal-slot').replaceChildren(head, LD.feeds ? (calList(date, 5) || el('div', { class: 'meta' }, 'Nothing on this date.')) : '',
+      ...feeds.filter((f) => !f.ok).map((f) => el('div', { class: 'warn' }, `${f.label}: ${f.advice || 'could not be read.'}`)),
+      el('div', { class: 'row livebar' }, el('button', { class: 'primary', onclick: refreshLive }, 'Refresh'), el('button', { onclick: () => openWin('morning') }, 'Start the day'), el('a', { href: LIVE.classic, target: '_top', class: 'linkbtn' }, 'List view')),
+      el('div', { class: 'meta' }, ok.length ? `Read on the server from ${ok.map((f) => f.label).join(', ')} after your password. Nothing is kept in this browser. Times are New York time.` : 'Calendars are read on the server after your password; nothing is kept in this browser.'),
+      LD.note && LD.feeds ? el('div', { class: 'warn' }, LD.note) : '');
+    return;
+  }
+  const pick = icsPicker(), btn = el('button', { class: 'primary', onclick: () => pick.click() }, CAL ? 'Replace' : 'Import calendar (.ics)');
+  const note = el('div', { class: 'meta' }, 'Read in this browser only; nothing is uploaded. Recurring events are expanded. Marked declared.');
+  if (!CAL) { $('#cal-slot').replaceChildren(el('div', {}, 'Bring in your own calendar: export an .ics file from Google, Outlook or Apple Calendar.'), el('div', { class: 'row' }, btn, pick), note, calNote ? el('div', { class: 'warn' }, calNote) : ''); return; }
+  const yr = calYear(date.slice(0, 4)), nYr = Object.values(yr).reduce((s, a) => s + a.length, 0);
+  $('#cal-slot').replaceChildren(el('div', {}, el('b', {}, CAL.name), ` · ${CAL.events.length} events · ${nYr} in ${date.slice(0, 4)}`),
+    calList(date, 4) || el('div', { class: 'meta' }, 'Nothing on this date.'), el('div', { class: 'row' }, btn, pick, el('button', { onclick: clearCal }, 'Clear')), note, calNote ? el('div', { class: 'warn' }, calNote) : '');
+}
+function renderRooms() {
+  const groups = {}; for (const r of W.ROOMS) (groups[r.sub] ||= []).push(r);
+  $('#rooms').replaceChildren(...Object.entries(groups).map(([sub, rs]) => el('div', { class: 'room' }, el('b', {}, sub === 'LABS' ? 'LABS' : sub), ...rs.map((r) => el('a', { href: W.ARTEMIS_BASE + r.path, target: '_blank', rel: 'noopener', 'data-room': r.path }, r.name + ' ↗')))),
+    el('div', { class: 'meta' }, `Declared. Each page loaded on ${W.ROOMS_CHECKED}; opens artemis.agoraxai.com in a new tab. /ozel stays private and is not linked.`));
+}
+const APPS = {
+  chronos: { title: 'CHRONOS · Calendar', dock: 'CHRONOS', rect: (b) => ({ x: 24, y: 96, w: 310, h: 360 }), render(body, date) {
+    const g = W.monthGrid(date); const iw = W.isoWeek(date);
+    const head = el('div', { class: 'calhead' }, el('button', { onclick: () => bus.set(W.addMonths(date, -1)), 'aria-label': 'Previous month' }, '‹'),
+      el('strong', {}, `${MONTHS[g.month - 1]} ${g.year}`), el('button', { onclick: () => bus.set(W.addMonths(date, 1)), 'aria-label': 'Next month' }, '›'));
+    const t = el('table', { class: 'cal' }, el('tr', {}, ['Mo','Tu','We','Th','Fr','Sa','Su'].map((d) => el('th', {}, d))));
+    for (let r = 0; r < 6; r++) t.append(el('tr', {}, g.cells.slice(r * 7, r * 7 + 7).map((c, i) =>
+      el('td', { class: [c.inMonth ? '' : 'out', c.selected ? 'sel' : '', i === 6 ? 'sun' : '', calFor(c.date).length ? 'has' : ''].join(' ') }, el('button', { 'data-date': c.date, onclick: () => bus.set(c.date), title: calFor(c.date).map((o) => o.title).join(', ') }, String(Number(c.date.slice(8))))))));
+    body.replaceChildren(head, t, el('div', { class: 'meta' }, `Day ${W.dayOfYear(date)} of ${W.isLeap(g.year) ? 366 : 365} · ISO week ${iw.week} (${iw.year}) · ${W.isLeap(g.year) ? 'leap year' : 'common year'}`),
+      calList(date) || el('div', { class: 'meta' }, hasCal() ? 'Your calendar: nothing on this date.' : LIVE ? (LD.feeds ? 'No calendar could be read; see the plan panel.' : 'Reading your calendars…') : 'Import your calendar (.ics) from the plan panel to see it here.'),
+      el('div', { class: 'row' }, el('button', { 'data-open': 'dodeca', onclick: () => openWin('dodeca') }, 'Year view · DODECA')));
+  } },
+  edition: { title: 'Daily Edition', dock: 'EDITION', rect: (b) => ({ x: Math.max(24, Math.round(b.w / 2 - 290)), y: 90, w: Math.min(580, b.w - 48), h: Math.max(320, b.h - 150) }), render(body, date) {
+    const day = W.synthDay(date); const long = longDate(date);
+    let items = day.events.map((e) => el('li', {}, `${e.timestamp.slice(11, 16)} — ${e.title} (${e.lane}, simulated)`));
+    let node;
+    if (hasCal()) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
+      const b = G.briefing(date, calFor, { hasCalendar: true }), mine = calFor(date), mw = G.mentorWeek(date);
+      items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
+      const recs = el('ul', { class: 'recs' }, G.recommend(date, mine, { hasCalendar: true }).map((r) => el('li', {}, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, el('small', {}, r.why)))));
+      if (mode === 'tablet') node = el('article', { class: 'ed tablet' }, el('div', { class: 'kicker' }, 'Inscriptio · ex calendario'), el('h1', {}, 'MENS'), el('div', { class: 'roman' }, W.tabletDate(date)), el('h2', {}, b.headline), el('ul', {}, items), el('div', { class: 'kicker' }, `sub ${mw.mentor.name}`));
+      else node = el('article', { class: 'ed ' + mode },
+        el('div', { class: 'mast' }, el('div', { class: 'kicker' }, LIVE ? 'Live edition · from your calendars' : 'Edition · from your imported calendar'), el('h1', {}, mode === 'magazine' ? 'MENS Quarterly' : 'The MENS Chronicle')),
+        el('div', { class: 'dateline' }, el('span', {}, long), el('span', {}, `Vol. I · No. ${W.dayOfYear(date)} · under ${mw.mentor.name}`)),
+        el('h2', {}, b.headline), el('p', {}, el('em', {}, b.text)), el('div', { class: 'cols' }, el('ul', {}, items), recs),
+        el('p', { class: 'meta' }, `Written by rule from your ${LIVE ? 'calendar' : 'imported calendar (declared)'}${LIVE && LD.readAt ? ', read ' + LD.readAt : ''}. Recommendations are the mentor's standing guidance; leave-by times are planning assumptions.`));
+      node.dataset.mode = mode; body.replaceChildren(node); return;
+    }
+    if (mode === 'newspaper') node = el('article', { class: 'ed newspaper' },
+      el('div', { class: 'mast' }, el('div', { class: 'kicker' }, 'Synthetic edition · not live'), el('h1', {}, 'The MENS Chronicle')),
+      el('div', { class: 'dateline' }, el('span', {}, long), el('span', {}, `Vol. I · No. ${W.dayOfYear(date)}`)),
+      el('h2', {}, day.headline), el('p', {}, el('em', {}, day.standfirst)), el('div', { class: 'cols' }, el('ul', {}, items),
+        el('p', {}, day.restDay ? 'Sunday: the edition marks a rest day. Goals are lighter by design.' : 'Every line above is generated from the date as a seed. No document, inbox or agent was read.')));
+    else if (mode === 'magazine') node = el('article', { class: 'ed magazine' }, el('h1', {}, 'MENS Quarterly'), el('div', { class: 'kicker' }, `Synthetic feature · ${long}`),
+      el('h2', {}, day.headline), el('div', { class: 'cols' }, el('p', {}, day.standfirst), el('ul', {}, items)));
+    else node = el('article', { class: 'ed tablet' }, el('div', { class: 'kicker' }, 'Synthetic inscription'), el('h1', {}, 'MENS'),
+      el('div', { class: 'roman' }, W.tabletDate(date)), el('h2', {}, day.headline.replace(' (synthetic)', '')),
+      el('ul', {}, day.events.map((e) => el('li', {}, e.title))), el('div', { class: 'kicker' }, 'simulated · non vivum'));
+    const mine = calList(date, 8); if (mine) node.append(el('section', { class: 'ed-cal' }, el('div', { class: 'kicker' }, 'From your calendar · declared'), mine));
+    node.dataset.mode = mode; body.replaceChildren(node);
+  } },
+  log: { title: 'NEXVS · Event log', dock: 'NEXVS', rect: (b) => ({ x: Math.max(24, b.w - 360 - 350), y: 96, w: 330, h: 380 }), render(body, date) {
+    const list = log.list().filter((e) => e.date === date).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    body.replaceChildren(el('ul', { class: 'log' }, list.map((e) => el('li', {}, el('time', {}, e.timestamp.slice(11, 16)), el('span', { class: 'badge b-' + e.basis }, e.basis), ' ', e.title || e.id, el('div', { class: 'meta' }, `${e.source}${e.lane ? ' · lane ' + e.lane : ''}`)))),
+      el('div', { class: 'meta' }, `${nexvs.length} NEXVS ${W.NEXVS_PROTOCOL} UI messages this session · ${log.list().length} events in the log across all dates`));
+  } },
+  goals: { title: 'LVDVS · Goals', dock: 'LVDVS', rect: (b) => ({ x: 360, y: 300, w: 310, h: 260 }), render(body, date) {
+    const day = W.synthDay(date); const mine = goals[date] || {};
+    if (hasCal()) day.goals = G.recommend(date, calFor(date), { hasCalendar: true }).slice(0, 3).map((r, i) => ({ key: 'r' + i, text: `${r.label}: ${r.text}`, basis: 'simulated' }));
+    const rows = day.goals.map((g) => el('label', {}, Object.assign(el('input', { type: 'checkbox', 'data-goal': g.key, onchange: (ev) => toggleGoal(date, g, ev.target.checked) }), { checked: !!mine[g.key] }),
+      el('span', {}, g.text), el('span', { class: 'badge ' + (mine[g.key] ? 'b-declared' : 'b-simulated') }, mine[g.key] ? 'declared' : 'suggested')));
+    const done = day.goals.filter((g) => mine[g.key]).length;
+    body.replaceChildren(el('div', { class: 'goals' }, rows), el('div', { class: 'meta' }, `${done}/${day.goals.length} ticked${day.restDay ? ' · rest day: one is enough' : ''}. ${hasCal() ? 'Suggestions come from the mentor\'s Do · Read · Go for this date' : 'Suggestions are synthetic'}; your ticks are declared and stay in this browser only.`));
+  } },
+  provenance: { title: 'MEMORIA · Provenance', dock: 'MEMORIA', rect: (b) => ({ x: 24, y: Math.max(96, b.h - 330), w: 330, h: 290 }), render(body) {
+    body.replaceChildren(el('div', { class: 'prov' }, el('p', {}, el('strong', {}, 'Build '), W.VERSION, ' · ', W.NEXVS_PROTOCOL, ' · ', W.LAYOUT_SCHEMA),
+      el('table', {}, [['Scene', 'concept of /brain 04 Unified (artemis-omni #544, #546); geometry generated here'], ['Land', 'Natural Earth 1:50m via world-atlas 2.0.2, rasterized to 1° cells'], ['GPT contract', 'core.mjs embedded unmodified; EventLog validates every event'], ['Sport anatomy', W.ANATOMY_INFO.attribution], ['/ozel, /ozel/gunler', 'encrypted in repo; not recovered, not used'], ['Calendar', LIVE ? 'your Google calendars, read on the server after the password, one year at a time; nothing kept in this browser' : 'your own .ics file, read in this browser only'], ['Mentor road', 'Mentor Calendar 2026 v2 (George Oktem): 52 mentors in four schools; counsel is a distilled teaching in our words, not a quotation'], ['Morning cards', 'generated by rule from the date and your calendar (' + G.GUIDE_VERSION + '); puzzle answers computed; leave-by times are planning assumptions'], ['Data', (hasCal() ? 'edition and goals from your calendar and the mentor guide' : 'events synthetic, seeded by the date') + '; sky values computed; plan statuses a dated snapshot']].map(([a, b2]) => el('tr', {}, el('td', {}, el('strong', {}, a)), el('td', {}, b2))))));
+  } },
+  mentor: { title: 'VIA MENTORVM · Mentor road', dock: 'MENTOR', rect: (b) => ({ x: Math.max(24, Math.round(b.w / 2 - 240)), y: 110, w: Math.min(480, b.w - 48), h: Math.max(340, Math.min(600, b.h - 170)) }), render(body, date) { mentorRender(body, date); } },
+  morning: { title: 'MANE · Start the day', dock: 'MORNING', rect: (b) => ({ x: Math.max(24, Math.round(b.w / 2 - 220)), y: 96, w: Math.min(440, b.w - 48), h: Math.max(360, Math.min(560, b.h - 150)) }), render(body, date) { morningRender(body, date); } },
+  dodeca: { title: 'DODECA · Year', dock: 'DODECA', rect: (b) => ({ x: Math.max(24, b.w - 380 - 420), y: Math.max(96, b.h - 470), w: 380, h: 420 }), render(body, date) { dodecaRender(body, date); } },
+  sky: { title: 'SPECVLA · Sky', dock: 'SPECVLA', rect: (b) => ({ x: Math.max(24, b.w - 360 - 340), y: Math.max(96, b.h - 320), w: 320, h: 270 }), render(body, date) {
+    const m = W.moonPhase(date), dec = W.solarDeclination(date), dl = W.dayLengthHours(40.71, date);
+    const lit = m.illum, waxing = m.age < W.SYNODIC / 2, rx = Math.abs(1 - 2 * lit) * 30;
+    const svg = `<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="#1b2230"/><path d="M36 6 A30 30 0 0 ${waxing ? 1 : 0} 36 66 A${rx.toFixed(1)} 30 0 0 ${(lit > .5) === waxing ? 0 : 1} 36 6Z" fill="#f1e6c8"/></svg>`;
+    const box = el('div', { class: 'moon' }); box.innerHTML = svg;
+    box.append(el('div', {}, el('strong', {}, m.name), el('div', { class: 'meta' }, `${Math.round(lit * 100)}% lit · age ${m.age.toFixed(1)} days`)));
+    body.replaceChildren(box, el('div', { class: 'meta' }, `Sun declination ${dec.toFixed(1)}° · New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min`),
+      el('div', { class: 'meta' }, el('span', { class: 'badge b-estimated' }, 'computed'), ' from the date with standard approximations (about ±1 day for phase, ±15 min for daylight). The Earth in the scene is lit for this date.'));
+  } },
+};
+
+// ---------- v0.6 · VIA MENTORVM: the year as a road, one mentor per week; Do · Read · Go · Leave from your calendar ----------
+const initials = (n) => n.split(/\s+/).filter((w) => /[A-Za-zÀ-ž]/.test(w[0])).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const basisBadge = (b) => el('span', { class: 'badge b-' + b, title: { observed: 'read from your calendar', guidance: 'the mentor\'s standing guidance', computed: 'worked out from the date or times', curated: 'from a fixed, hand-chosen list', assumption: 'a labelled planning assumption' }[b] || b }, b);
+function recList(lines) { return el('ul', { class: 'recs' }, lines.map((r) => el('li', { 'data-rec': r.label }, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, ' ', basisBadge(r.basis), el('small', {}, r.why))))); }
+function mentorRender(body, date) {
+  const y = +date.slice(0, 4), mw = G.mentorWeek(date), start = G.roadStart(y), today = deviceToday();
+  const road = el('div', { class: 'road', role: 'list', 'aria-label': 'The road of the year: one station per week' });
+  for (let w = 0; w < 52; w++) { const m = G.MENTORS[w], mon = W.addDays(start, w * 7);
+    road.append(el('button', { role: 'listitem', class: (w === Math.min(mw.week - 1, 51) ? 'cur' : '') + (mon < today ? ' past' : ''), style: `--c:${m.color}`, title: `Week ${w + 1} · ${m.name}`, 'data-week': String(w + 1),
+      onclick: () => { let d = W.addDays(mon, 3); if (+d.slice(0, 4) !== y) d = d < `${y}-01-01` ? `${y}-01-01` : `${y}-12-31`; bus.set(d); } })); }
+  const m = mw.mentor;
+  const card = el('div', { class: 'station', style: `--c:${m.color}` }, el('div', { class: 'medal' }, initials(m.name)),
+    el('div', {}, el('div', { class: 'meta', style: 'margin:0' }, `Station ${Math.min(mw.week, 52)} of 52 · week ${mw.week}${mw.closing ? ' · closing days: the last mentor holds the gate' : ''} · ${G.shortDate(mw.monday)} – ${G.shortDate(mw.sunday)}`),
+      el('h3', {}, m.name, el('span', { class: 'sch' }, mw.school.name.toUpperCase())), el('div', { class: 'dom' }, `${m.domain} · ${mw.school.tag}`),
+      el('p', { class: 'counsel' }, m.counsel), el('div', { class: 'meta', style: 'margin:0' }, 'Counsel is a distilled teaching in our words, not a quotation.')));
+  const occ = calFor(date);
+  body.replaceChildren(road, card,
+    el('div', { class: 'sec' }, `The mentor recommends · ${G.shortDate(date)}`), recList(G.recommend(date, occ, { hasCalendar: hasCal() })),
+    el('div', { class: 'sec' }, `This week's plan · ${m.name}`), recList(G.weekPlan(mw.monday, calFor)),
+    el('div', { class: 'meta' }, `${hasCal() ? 'Worked out from your live calendar' : LIVE ? 'Waiting for your calendar' : 'No calendar connected'}. Recommendations are standing guidance, not facts about your life; leave-by times assume ${G.TRAVEL_MIN} minutes of travel.`));
+  const cur = road.querySelector('.cur'); if (cur && cur.scrollIntoView) try { cur.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch {}
+}
+// ---------- v0.6 · MANE: "Start the day", a deck generated from the date and your calendar ----------
+const MORN = { date: '', idx: 0, open: {} };
+function goSport(sp) { setView('sport'); if (sp.cardio !== undefined) { SP.session = sp.cardio; SP.zone = W.CARDIO[sp.cardio].zone; setCardio(true); } else if (sp.preset && W.PRESETS[sp.preset]) { setCardio(false); SP.selected = new Set(W.PRESETS[sp.preset]); faceSelection(); renderSport(); } }
+function morningRender(body, date) {
+  if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.open = {}; }
+  const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
+  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
+  MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx];
+  const go = (i) => { MORN.idx = i; morningRender(body, date); };
+  const lines = c.lines.map((l) => el('ul', { class: 'recs' }, el('li', {}, l.label ? el('span', { class: 'rl' }, l.label) : '', el('span', {}, l.text, l.why ? el('small', {}, l.why) : ''))));
+  const extra = [];
+  if (c.reveal) { const open = !!MORN.open[c.id]; extra.push(el('button', { 'data-reveal': c.id, onclick: () => { MORN.open[c.id] = !open; morningRender(body, date); } }, open ? 'Hide answer' : 'Reveal answer')); if (open) extra.push(el('div', { class: 'reveal' }, c.reveal)); }
+  if (c.sport) extra.push(el('button', { class: 'primary', 'data-sport': '1', onclick: () => goSport(c.sport) }, 'Open in Sport'));
+  body.replaceChildren(el('article', { class: 'deck', 'data-card': c.id },
+    el('div', { class: 'kick' }, c.kicker, ' ', basisBadge(c.basis)), el('h3', {}, c.title), ...lines, ...extra, c.note ? el('div', { class: 'meta' }, c.note) : '',
+    el('div', { class: 'nav' }, el('button', { 'aria-label': 'Previous card', ...(MORN.idx === 0 ? { disabled: '' } : {}), onclick: () => go(MORN.idx - 1) }, '‹'),
+      el('div', { class: 'dots' }, cards.map((k, i) => el('i', { class: i === MORN.idx ? 'on' : '', title: k.kicker, onclick: () => go(i) }))),
+      el('span', { class: 'meta', style: 'margin:0' }, `${MORN.idx + 1} / ${cards.length}`),
+      el('button', { 'aria-label': 'Next card', ...(MORN.idx === cards.length - 1 ? { disabled: '' } : {}), onclick: () => go(MORN.idx + 1) }, '›'))));
+}
+
+// ---------- DODECA year view: 12 faces = 12 months, days spiral from each face's centre; follows the shared date ----------
+const DZ = { year: 0, solid: null, yaw: 0, pitch: 0, ty: null, tp: null, proj: [], cv: null, info: null, raf: 0, date: '', drag: null };
+const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function dodecaRender(body, date) {
+  if (!DZ.cv || !body.contains(DZ.cv)) {
+    DZ.cv = el('canvas', { class: 'dodeca-cv', 'aria-label': 'Year on a dodecahedron: drag to turn, tap a day to set the date' }); DZ.info = el('div', { class: 'meta dodeca-info' });
+    body.replaceChildren(DZ.cv, DZ.info);
+    DZ.cv.addEventListener('pointerdown', (e) => { DZ.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }; DZ.cv.setPointerCapture && DZ.cv.setPointerCapture(e.pointerId); e.stopPropagation(); });
+    DZ.cv.addEventListener('pointermove', (e) => { if (!DZ.drag) return; DZ.ty = DZ.tp = null; DZ.yaw += (e.clientX - DZ.drag.x) * 0.01; DZ.pitch = Math.max(-1.4, Math.min(1.4, DZ.pitch + (e.clientY - DZ.drag.y) * 0.01)); DZ.drag.x = e.clientX; DZ.drag.y = e.clientY; dodecaDraw(); });
+    DZ.cv.addEventListener('pointerup', (e) => { const d = DZ.drag; DZ.drag = null; if (!d || Math.hypot(e.clientX - d.x0, e.clientY - d.y0) >= 5) return;
+      const r = DZ.cv.getBoundingClientRect ? DZ.cv.getBoundingClientRect() : { left: 0, top: 0 }, x = e.clientX - (r.left || 0), y = e.clientY - (r.top || 0);
+      let best = null, bd = 13; for (const q of DZ.proj) { const dd = Math.hypot(q.x - x, q.y - y); if (dd < bd) { bd = dd; best = q; } }
+      if (best) { emit('dodeca.day.pick', { date: best.date }); bus.set(best.date); } });
+    if (window.ResizeObserver) new ResizeObserver(() => dodecaDraw()).observe(body);
+  }
+  const y = +date.slice(0, 4); if (y !== DZ.year) { DZ.year = y; DZ.solid = W.yearDodeca(y); }
+  if (date !== DZ.date) { DZ.date = date; const f = DZ.solid.faces[+date.slice(5, 7) - 1], a = W.faceAngles(f.n); DZ.ty = a.yaw; DZ.tp = a.pitch - 0.18; if (!DZ.raf) dodecaAnim(); }
+  const n = W.isLeap(y) ? 366 : 365;
+  DZ.info.textContent = `${longDate(date)} · day ${W.dayOfYear(date)} of ${n} · ${MONTHS[+date.slice(5, 7) - 1]} face, ${W.daysInMonth(y, +date.slice(5, 7))} days${hasCal() ? ' · gold dots: your calendar' : ''} · drag to turn, tap a day`;
+  dodecaDraw();
+}
+function dodecaAnim() {
+  if (DZ.ty == null) { DZ.raf = 0; return; }
+  const dy = (((DZ.ty - DZ.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, dp = DZ.tp - DZ.pitch;
+  const k = scene.opt.paused || scene.opt.reduce ? 1 : 0.16; DZ.yaw += dy * k; DZ.pitch += dp * k; dodecaDraw();
+  if (Math.abs(dy) < 0.002 && Math.abs(dp) < 0.002) { DZ.ty = DZ.tp = null; DZ.raf = 0; return; }
+  DZ.raf = requestAnimationFrame(dodecaAnim);
+}
+function dodecaDraw() {
+  const cv = DZ.cv, S = DZ.solid; if (!cv || !S) return; DZ.proj = [];
+  const wd = typeof wm !== 'undefined' && wm && wm.get('dodeca'); if (wd && wd.minimized) return; // docked: nothing to draw
+  let c2 = null; try { c2 = cv.getContext && cv.getContext('2d'); } catch { c2 = null; }
+  const box = cv.parentElement, W0 = (box && box.clientWidth) || 340, H0 = Math.max(200, ((box && box.clientHeight) || 360) - 40), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = W0 + 'px'; cv.style.height = H0 + 'px'; if (!c2) return;
+  if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); }
+  c2.setTransform(dpr, 0, 0, dpr, 0, 0); c2.clearRect(0, 0, W0, H0);
+  const day = document.body.classList.contains('day'), R = Math.min(W0, H0) * 0.36, cx = W0 / 2, cy = H0 / 2, D = 5;
+  const P = (v) => W.perspective(W.rotateYP(v, DZ.yaw, DZ.pitch), D, R, cx, cy);
+  const order = S.faces.map((f, i) => ({ f, i, z: W.rotateYP(f.n, DZ.yaw, DZ.pitch)[2] })).sort((a, b) => a.z - b.z);
+  const selM = +DZ.date.slice(5, 7) - 1, yr = calYear(String(DZ.year));
+  for (const { f, i, z } of order) {
+    const pts = f.ids.map((id) => P(S.verts[id])); c2.beginPath(); pts.forEach((p, k) => (k ? c2.lineTo(p.x, p.y) : c2.moveTo(p.x, p.y))); c2.closePath();
+    const front = z > 0, tint = W.SEASON_TINT[i];
+    c2.globalAlpha = front ? (i === selM ? 0.32 : 0.14) : 0.04; c2.fillStyle = tint; c2.fill();
+    c2.globalAlpha = front ? 0.85 : 0.18; c2.strokeStyle = i === selM ? (day ? '#0f172a' : '#ffffff') : tint; c2.lineWidth = i === selM ? 1.6 : 1; c2.stroke();
+    if (!front) continue;
+    for (const d of S.days) { if (d.face !== i) continue; const p = P(d.p), sel = d.date === DZ.date, has = !!(yr[d.date] && yr[d.date].length), sun = W.weekdayMon0(d.date) === 6;
+      c2.globalAlpha = 0.35 + 0.65 * z; c2.fillStyle = sel ? (day ? '#0f172a' : '#ffffff') : has ? '#ffc94d' : sun ? (day ? '#7c5c9a' : '#b9a6e8') : (day ? '#334155' : '#dbe7ff');
+      c2.beginPath(); c2.arc(p.x, p.y, sel ? 5 : has ? 3.4 : 2.4, 0, 7); c2.fill();
+      if (sel) { c2.globalAlpha = 1; c2.strokeStyle = tint; c2.lineWidth = 2; c2.beginPath(); c2.arc(p.x, p.y, 8, 0, 7); c2.stroke(); }
+      DZ.proj.push({ x: p.x, y: p.y, date: d.date }); }
+    c2.globalAlpha = 0.9 * z; c2.fillStyle = day ? '#0f172a' : '#e8eefc'; c2.font = '600 10px ui-monospace, monospace'; c2.textAlign = 'center';
+    const off = P(f.c); c2.fillText(MON3[i], off.x, off.y - R * 0.32 * z);
+  }
+  c2.globalAlpha = 1; c2.textAlign = 'start';
+}
+// ---------- Window engine wiring ----------
+let wm;
+const defaultLayout = () => { const m = new W.WindowManager(bounds()); for (const [id, a] of Object.entries(APPS)) { m.open(id, id, a.rect(bounds())); m.minimize(id); } return m; };
+try { const saved = store.get(LS.layout); wm = saved ? W.WindowManager.deserialize(saved, bounds()) : defaultLayout(); for (const id of Object.keys(APPS)) if (!wm.list().some((w) => w.id === id)) { wm.open(id, id, APPS[id].rect(bounds())); wm.minimize(id); } }
+catch { wm = defaultLayout(); }
+const nodes = {};
+const save = () => store.set(LS.layout, wm.serialize());
+function openWin(id, source = 'forvm-ui') { wm.restore(id); emit('forvm.window.restore', { id }, { source }); paint(); save(); if (id === 'dodeca') dodecaDraw(); }
+function paint() {
+  const top = wm.list().filter((w) => !w.minimized).at(-1);
+  for (const w of wm.list()) { const n = nodes[w.id]; Object.assign(n.style, { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px', zIndex: String(w.z) }); n.classList.toggle('min', w.minimized); n.classList.toggle('focused', !!top && top.id === w.id); }
+  const tb = $('#taskbar'); tb.replaceChildren();
+  for (const id of Object.keys(APPS)) { const w = wm.get(id);
+    tb.append(el('button', { class: w.minimized ? '' : 'open', 'data-dock': id, ...(w.minimized ? { 'data-restore': id } : {}), title: APPS[id].title,
+      onclick: () => { if (wm.get(id).minimized) openWin(id); else { wm.minimize(id); emit('forvm.window.minimize', { id }); paint(); save(); } } }, APPS[id].dock)); }
+}
+function drag(handle, id, kind) {
+  handle.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button') && kind === 'move') return;
+    ev.preventDefault(); ev.stopPropagation(); handle.setPointerCapture(ev.pointerId); wm.focus(id); paint();
+    const s = wm.get(id), sx = ev.clientX, sy = ev.clientY;
+    const mv = (e) => { kind === 'move' ? wm.move(id, s.x + e.clientX - sx, s.y + e.clientY - sy) : wm.resize(id, s.w + e.clientX - sx, s.h + e.clientY - sy); paint(); };
+    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); const w = wm.get(id); emit(kind === 'move' ? 'forvm.window.move' : 'forvm.window.resize', { id, x: w.x, y: w.y, w: w.w, h: w.h }); save(); };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up);
+  });
+}
+for (const [id, app] of Object.entries(APPS)) {
+  const body = el('div', { class: 'body' }); const foot = el('div', { class: 'foot' }, el('span', { class: 'fd' }), el('span', { class: 'fb' }, footBasis(id)));
+  const bar = el('div', { class: 'bar' }, el('span', { class: 't' }, app.title), el('button', { title: 'Minimize', 'aria-label': 'Minimize ' + app.title, 'data-min': id, onclick: () => { wm.minimize(id); emit('forvm.window.minimize', { id }); paint(); save(); } }, '–'));
+  const grip = el('div', { class: 'grip', 'aria-hidden': 'true' });
+  const n = el('section', { class: 'win', id: 'win-' + id, 'data-app': id, role: 'dialog', 'aria-label': app.title, tabindex: '0' }, bar, body, foot, grip);
+  n.addEventListener('pointerdown', () => { wm.focus(id); paint(); });
+  n.addEventListener('keydown', (e) => { if (e.target !== n) return; const w = wm.get(id), st = e.shiftKey ? 40 : 10; const k = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!k || e.altKey) return; e.preventDefault(); e.ctrlKey ? wm.resize(id, w.w + k[0], w.h + k[1]) : wm.move(id, w.x + k[0], w.y + k[1]); paint(); save(); });
+  drag(bar, id, 'move'); drag(grip, id, 'resize');
+  nodes[id] = n; desk.append(n);
+  bus.subscribe((date) => { n.dataset.date = date; foot.querySelector('.fd').textContent = 'date ' + date; });
+}
+function toggleGoal(date, g, on) {
+  goals[date] = goals[date] || {}; if (on) goals[date][g.key] = true; else delete goals[date][g.key];
+  store.set(LS.goals, JSON.stringify(goals));
+  const rev = log.list().filter((e) => e.id.startsWith(`goal-${date}-${g.key}-`)).length;
+  log.append({ id: `goal-${date}-${g.key}-r${rev}`, basis: 'declared', source: 'director-local-input', timestamp: new Date().toISOString(), date, title: `${on ? 'Ticked' : 'Unticked'}: ${g.text}` });
+  emit('lvdvs.goal.toggle', { date, goal: g.key, on }); renderAll();
+}
+
+// ---------- Plan panel (gates, lanes, today) ----------
+const planEl = $('#plan');
+function renderPlan(date) {
+  const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
+  $('#today-box').replaceChildren(document.createTextNode(longDate(date)), el('small', {}, `${m.name} · New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min · ISO week ${W.isoWeek(date).week}`));
+  $('#gates').replaceChildren(...W.GATES.map((g) => el('div', { class: 'gate ' + g.status, title: `${g.id} ${g.name}: ${g.status}` }, g.id, el('small', {}, g.status))));
+  $('#lanes').replaceChildren(...W.LANES.map((l) => el('div', { class: 'lane' }, el('b', {}, l.id), el('span', {}, l.role), el('div', { class: 'st ' + (l.status === 'pending' ? 'pending' : 'ok') }, l.status))));
+  renderCalSlot(date); renderRooms();
+  $('#plan-note').textContent = `Gates and lanes: snapshot ${W.PLAN_SNAPSHOT.asOf.replace('T', ' ')}, ${W.PLAN_SNAPSHOT.basis}, from council files. Not live.`;
+}
+function setPlan(open) { planEl.classList.toggle('closed', !open); $('#plan-toggle').textContent = open ? '›' : '‹'; store.set(LS.plan, open ? '1' : '0'); }
+$('#plan-toggle').onclick = () => setPlan(planEl.classList.contains('closed'));
+setPlan(store.get(LS.plan) !== '0' && innerWidth > 900);
+function footBasis(id) { const live = hasCal();
+  return { sky: 'computed', dodeca: live ? 'computed · live dots' : 'computed', chronos: live ? 'live calendar' : CAL ? 'declared' : 'calendar', edition: live ? 'live · rule-written' : 'synthetic', goals: live ? 'guidance' : 'synthetic', mentor: live ? 'guidance · live' : 'guidance', morning: live ? 'generated · live' : 'generated', log: 'event log', provenance: 'provenance' }[id] || 'synthetic'; }
+function renderAll() { const d = bus.date; for (const [id, app] of Object.entries(APPS)) { app.render(nodes[id].querySelector('.body'), d); const fb = nodes[id].querySelector('.fb'); if (fb) fb.textContent = footBasis(id); } renderPlan(d);
+  $('#ribbon').textContent = LIVE ? (hasCal() ? 'Live calendar · mentor guidance generated · scene illustrative' : LD.feeds ? 'Calendar not read · see the plan panel' : 'Reading your calendar…') : CAL ? 'Your .ics calendar · edition synthetic · scene illustrative' : 'Synthetic data · illustrative scene · not live'; }
+
+// ---------- Header controls ----------
+const dateInput = $('#date'), modeSel = $('#mode');
+dateInput.addEventListener('change', () => { try { bus.set(dateInput.value); } catch { dateInput.value = bus.date; } });
+$('#prev').onclick = () => bus.step(-1); $('#next').onclick = () => bus.step(1); $('#today').onclick = () => bus.set(deviceToday());
+modeSel.value = mode; modeSel.onchange = () => { mode = modeSel.value; emit('editorial.mode.set', { mode }); store.set(LS.mode, mode); renderAll(); };
+$('#reset').onclick = () => { wm = defaultLayout(); paint(); save(); };
+function setTheme(day) { document.body.classList.toggle('day', day); $('#daynight').textContent = day ? '☀ Day' : '☾ Night'; store.set(LS.theme, day ? 'day' : 'night'); emit('atrium.view.set', { theme: day ? 'day' : 'night' }); }
+$('#daynight').onclick = () => setTheme(!document.body.classList.contains('day'));
+$('#pure').onclick = () => document.body.classList.toggle('pure');
+$('#cta-edition').onclick = () => openWin('edition'); $('#cta-morning').onclick = () => openWin('morning');
+if (LIVE) { const lk = $('#lock'); lk.hidden = false; lk.onclick = () => { const f = el('form', { method: 'post', action: LIVE.lock, target: '_top' }); document.body.append(f); f.submit(); }; } $('#cta-plan').onclick = () => setPlan(true);
+$('#cta-all').onclick = () => { for (const id of Object.keys(APPS)) wm.restore(id); emit('forvm.window.restore', { id: '*' }); paint(); save(); };
+document.addEventListener('keydown', (e) => {
+  if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); bus.step(e.key === 'ArrowLeft' ? -1 : 1); return; }
+  if (e.target.closest && e.target.closest('input,select,textarea,.win')) return;
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('pure');
+  if (e.key === 'n' || e.key === 'N') setTheme(!document.body.classList.contains('day'));
+  if (e.key === 'p' || e.key === 'P' || e.key === ' ') { e.preventDefault(); scene.setPaused(!scene.opt.paused); }
+  const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (k && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); scene.nudge(k[0], k[1]); }
+});
+const clock = $('#clock'); const tick = () => { clock.textContent = new Date().toLocaleString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }) + ' (device clock)'; }; tick(); setInterval(tick, 1000);
+
+// ---------- ATRIUM scene: One Mind, One World (Canvas 2D, no libraries) ----------
+const scene = (() => {
+  const cv = $('#atrium'), labels = $('#labels');
+  let ctx = null; try { ctx = cv.getContext && cv.getContext('2d'); } catch { ctx = null; }
+  const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const opt = { spin: 'synced', halo: true, net: true, auto: !reduce, speed: 1, nest: W.NEST, paused: false, reduce };
+  const HOME = { yaw: -Math.PI / 2, pitch: 0.16 }; const view = { yaw: HOME.yaw, pitch: HOME.pitch, zoom: 1, dragging: false };
+  const earth = W.fibonacciSphere(8000).map((p) => { const ll = W.vecToLatLon(p); return { p, land: W.isLand(ll.lat, ll.lon), lat: ll.lat }; });
+  const brain = W.enclose(W.brainShell(2600));
+  const edges = W.synapses(brain, 2000, 3);
+  const pulses = Array.from({ length: 140 }, (_, i) => ({ e: edges[(i * 97) % edges.length], t: (i * 0.137) % 1 }));
+  const byId = Object.fromEntries(W.PLACES.map((p) => [p.id, p]));
+  const routes = W.ROUTES.map(([a, b]) => { const A = W.latLonToVec(byId[a].lat, byId[a].lon), B = W.latLonToVec(byId[b].lat, byId[b].lon); const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, v = W.slerp(A, B, t), h = 1 + 0.16 * Math.sin(Math.PI * t); pts.push(v.map((c) => c * h)); } return { pts, t: Math.random() }; });
+  const COL = { night: { frontal: '#ff9f1c', parietal: '#4ea8ff', occipital: '#b46cff', temporal: '#ff5fa8', cerebellum: '#c084fc', brainstem: '#ffd23f', halo: '#7cc4ff', gate: '#f2c14e', route: '#ffd27a' },
+    day: { frontal: '#c2410c', parietal: '#1d4ed8', occipital: '#7c3aed', temporal: '#be185d', cerebellum: '#6d28d9', brainstem: '#a16207', halo: '#274e65', gate: '#9d642e', route: '#9d642e' } };
+  let sunDecl = W.solarDeclination(bus.date);
+  const setDate = (d) => { sunDecl = W.solarDeclination(d); };
+  // DOM labels
+  const nodeLabels = W.SUBSYSTEMS.map((s) => { const b = el('button', { class: 'node-label', 'data-node': s.id, title: `${s.id}: ${s.role}`, onclick: () => { emit('atrium.node.open', { node: s.id, win: s.win }); openWin(s.win, 'atrium'); } }, s.id, el('small', {}, s.role)); labels.append(b); return b; });
+  const placeLabels = W.PLACES.map((p) => { const s = el('span', { class: 'place-label', 'data-place': p.id, title: `${p.name}: ${p.idea}` }, p.name); labels.append(s); return s; });
+  const gateLabels = W.GATES.map((g) => { const s = el('span', { class: 'gate-label', 'data-gate': g.id }, `${g.id} ${g.name}`); labels.append(s); return s; });
+  const place = (n, x, y, vis) => { const mid = n.classList.contains('node-label') || n.classList.contains('sport-label'); n.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${mid ? '-50%,-50%' : '8px,-50%'})`; n.style.opacity = vis; };
+  // fallback layout when the canvas cannot draw (labels stay usable)
+  function staticLabels() { const w = innerWidth || 1200, h = innerHeight || 800, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.33; nodeLabels.forEach((n, i) => { const a = (i / 6) * Math.PI * 2 - Math.PI / 2; place(n, cx + Math.cos(a) * R, cy + Math.sin(a) * R, 1); }); placeLabels.forEach((n) => place(n, -999, -999, 0)); gateLabels.forEach((n) => place(n, -999, -999, 0)); }
+  // interaction
+  let lx = 0, ly = 0, sx0 = 0, sy0 = 0;
+  const sport = { mode: 'atrium', selected: new Set(), cardio: false, zone: 2, session: 0, mesh: null, meshes: null, lod: 'hi', skin: null, skinOn: true, heart: null, cent: null, proj: null, facing: null, picked: null, yaw: 0.35, pitch: 0.06, spin: 0, labels: {}, last: null, onPick: null, turnTo: null };
+  cv.addEventListener('pointerdown', (e) => { view.dragging = true; lx = sx0 = e.clientX; ly = sy0 = e.clientY; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!view.dragging) return; const dx = e.clientX - lx, dy = e.clientY - ly;
+    if (sport.mode === 'sport') { sport.yaw += dx * 0.008; sport.pitch = Math.max(-0.8, Math.min(0.8, sport.pitch + dy * 0.005)); } else { view.yaw += dx * 0.006; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + dy * 0.005)); }
+    lx = e.clientX; ly = e.clientY; dirty = true; });
+  const endDrag = (e) => { const click = view.dragging && e && Math.hypot(e.clientX - sx0, e.clientY - sy0) < 5; view.dragging = false; cv.style.cursor = 'grab';
+    if (click && sport.mode === 'sport' && !sport.cardio) { const r = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { left: 0, top: 0 }, x = e.clientX - (r.left || 0), y = e.clientY - (r.top || 0), hit = pickAt(x, y);
+      if (hit) { const G = W.MUSCLE_GROUPS.find((g) => g.id === hit.group); sport.labels.pick.textContent = `${hit.name} (${hit.side}) · ${G ? G.name : 'not in a workout group'}`; sport.labels.pick.style.color = G ? G.color : ''; sport.picked = { x, y, at: simT * 1000 }; dirty = true; emit('sport.pick', { name: hit.name, side: hit.side, group: hit.group || null }); if (hit.group && sport.onPick) sport.onPick(hit.group); } } };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', () => endDrag(null));
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); view.zoom = Math.max(0.6, Math.min(1.8, view.zoom * (e.deltaY > 0 ? 0.94 : 1.06))); dirty = true; }, { passive: false });
+  cv.addEventListener('dblclick', () => { view.yaw = HOME.yaw; view.pitch = HOME.pitch; view.zoom = 1; });
+  // controls
+  document.querySelectorAll('[data-spin]').forEach((b) => b.onclick = () => { opt.spin = b.dataset.spin; document.querySelectorAll('[data-spin]').forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#opt-halo').onchange = (e) => opt.halo = e.target.checked; $('#opt-net').onchange = (e) => opt.net = e.target.checked; $('#opt-auto').onchange = (e) => opt.auto = e.target.checked; $('#opt-auto').checked = opt.auto;
+  $('#opt-skin').onchange = (e) => { sport.skinOn = e.target.checked; dirty = true; };
+  $('#opt-speed').oninput = (e) => { opt.speed = +e.target.value; $('#opt-speed-v').textContent = opt.speed.toFixed(1) + '×'; };
+  $('#opt-nest').oninput = (e) => { opt.nest = +e.target.value; $('#opt-nest-v').textContent = opt.nest.toFixed(2) + '×'; };
+  $('#st-nodes').textContent = (brain.length).toLocaleString('en-US'); $('#st-links').textContent = edges.length.toLocaleString('en-US');
+  let brainYaw = 0, earthSpin = 0, last = 0, frames = 0, fpsT = 0, simT = 0, dirty = true, lastPaint = 0;
+  // Paused: scene time stops (spin, beat, flow, glow) and frames are drawn only after input, so an idle page costs almost nothing.
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (opt.paused) { if (!dirty && sport.turnTo == null && now - lastPaint < 1000) { requestAnimationFrame(frame); return; } }
+    else {
+      simT += dt;
+      if (opt.auto && !view.dragging) { brainYaw += dt * 0.16 * opt.speed; }
+      earthSpin = opt.spin === 'synced' ? brainYaw : opt.spin === 'counter' ? -brainYaw * 1.4 : earthSpin + dt * 0.3 * opt.speed * (opt.auto ? 1 : 0);
+      if (sport.mode === 'sport' && opt.auto && !view.dragging) sport.spin += dt * 0.22 * opt.speed;
+    }
+    dirty = false; lastPaint = now;
+    frames++; if (now - fpsT > 1000) { $('#st-fps').textContent = String(frames); frames = 0; fpsT = now; }
+    if (sport.mode === 'sport') drawSport(simT); else draw(simT); requestAnimationFrame(frame);
+  }
+  function setPaused(p) { opt.paused = !!p; dirty = true; const b = $('#pause'); b.textContent = p ? '▶' : '❚❚'; b.setAttribute('aria-pressed', String(!!p)); b.setAttribute('aria-label', p ? 'Resume motion' : 'Pause motion'); emit('atrium.motion.set', { paused: !!p }); }
+  // arrow keys turn whichever figure is showing
+  function nudge(dx, dy) { if (sport.mode === 'sport') { sport.turnTo = null; sport.yaw += dx * 0.12; sport.pitch = Math.max(-0.8, Math.min(0.8, sport.pitch + dy * 0.06)); } else { view.yaw += dx * 0.1; view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + dy * 0.06)); } dirty = true; }
+  const touch = () => { dirty = true; };
+  function draw(t) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const day = document.body.classList.contains('day'), C = day ? COL.day : COL.night, pure = document.body.classList.contains('pure');
+    const panelOpen = !planEl.classList.contains('closed') && w > 900 && !pure;
+    const cx = panelOpen ? (w - 340) / 2 + 10 : w / 2, cy = h / 2 + 10, S = (w < h ? w * 0.22 : Math.min(panelOpen ? w - 360 : w, h) * 0.17) * view.zoom, D = 6;
+    const yaw = view.yaw + brainYaw, pitch = view.pitch, nest = opt.nest / W.NEST; const rimR = S * (D / Math.sqrt(D * D - 1));
+    const P = (p) => W.perspective(W.rotateYP(p, yaw, pitch), D, S, cx, cy);
+    // stars
+    if (!day) { ctx.fillStyle = 'rgba(200,220,255,.5)'; for (let i = 0; i < 140; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * w, y = (Math.sin(i * 47.3 + 2) * 0.5 + 0.5) * h; ctx.fillRect(x, y, i % 9 ? 1 : 1.6, i % 9 ? 1 : 1.6); } }
+    // brain projection
+    const bp = brain.map((n) => { const q = P(n.p.map((v) => v * nest)); return q; });
+    const drawBrain = (front) => {
+      ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
+      if (opt.net) { const groups = {}; for (const [a, b] of edges) { const A = bp[a], B = bp[b]; if ((A.z + B.z >= 0) !== front) continue; const over = front && Math.hypot((A.x + B.x) / 2 - cx, (A.y + B.y) / 2 - cy) < rimR * 0.96; const r = brain[a].region + (over ? '~' : ''); (groups[r] ||= new Path2D()).moveTo(A.x, A.y); groups[r].lineTo(B.x, B.y); }
+        ctx.lineWidth = 0.7; for (const r in groups) { const over = r.endsWith('~'); ctx.strokeStyle = C[r.replace('~', '')]; ctx.globalAlpha = front ? (over ? 0.12 : (day ? 0.4 : 0.42)) : 0.12; ctx.stroke(groups[r]); } }
+      const dots = {}; for (let i = 0; i < brain.length; i++) { const q = bp[i]; if ((q.z >= 0) !== front) continue; const over = front && Math.hypot(q.x - cx, q.y - cy) < rimR * 0.96; const r = brain[i].region + (over ? '~' : ''), s = 1.3 + q.k * 1.0; (dots[r] ||= new Path2D()).rect(q.x - s / 2, q.y - s / 2, s, s); }
+      for (const r in dots) { const over = r.endsWith('~'); ctx.fillStyle = C[r.replace('~', '')]; ctx.globalAlpha = front ? (over ? 0.45 : 0.95) : 0.35; ctx.fill(dots[r]); }
+      if (opt.net && front) { ctx.fillStyle = day ? '#111' : '#fff'; ctx.globalAlpha = 0.9; for (const p of pulses) { p.t = (p.t + 0.006 * opt.speed) % 1; const A = bp[p.e[0]], B = bp[p.e[1]]; if (A.z < 0 || Math.hypot(A.x - cx, A.y - cy) < rimR) continue; ctx.fillRect(A.x + (B.x - A.x) * p.t - 1.2, A.y + (B.y - A.y) * p.t - 1.2, 2.4, 2.4); } }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    };
+    const ring = (r, tiltX, tiltZ, a0 = 0, a1 = Math.PI * 2, steps = 160) => { const pts = []; for (let i = 0; i <= steps; i++) { const a = a0 + (a1 - a0) * (i / steps); let p = [Math.cos(a) * r, 0, Math.sin(a) * r]; p = [p[0], p[1] * Math.cos(tiltX) - p[2] * Math.sin(tiltX), p[1] * Math.sin(tiltX) + p[2] * Math.cos(tiltX)]; p = [p[0] * Math.cos(tiltZ) - p[1] * Math.sin(tiltZ), p[0] * Math.sin(tiltZ) + p[1] * Math.cos(tiltZ), p[2]]; pts.push(p); } return pts; };
+    const strokeRing = (pts, color, alpha, width, front) => { ctx.beginPath(); let pen = false; for (const p of pts) { const q = P(p); if ((q.z >= 0) !== front) { pen = false; continue; } pen ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); pen = true; } ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = width; ctx.stroke(); ctx.globalAlpha = 1; };
+    const HALO = [2.3, 0.12, 0.42], GATE = [2.5, -0.08, -0.26, -1.3, 1.3]; const haloPts = ring(HALO[0] * nest, HALO[1], HALO[2]), gatePts = ring(GATE[0] * nest, GATE[1], GATE[2], GATE[3], GATE[4], 120);
+    if (opt.halo) { strokeRing(haloPts, C.halo, 0.35, 1.2, false); strokeRing(gatePts, C.gate, 0.3, 1, false); }
+    drawBrain(false);
+    // Earth: disk, sun-lit land and ocean dots, atmosphere
+    ctx.beginPath(); ctx.arc(cx, cy, S * (D / Math.sqrt(D * D - 1)), 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(cx - S * 0.35, cy - S * 0.35, S * 0.1, cx, cy, S * 1.05); g.addColorStop(0, day ? '#2f5f86' : '#0c2a4a'); g.addColorStop(1, day ? '#132c45' : '#020812'); ctx.fillStyle = g; ctx.fill();
+    const sd = sunDecl * Math.PI / 180, sun = [-0.5 * Math.cos(sd), Math.sin(sd) + 0.3, 0.82 * Math.cos(sd)], sl = Math.hypot(...sun); sun.forEach((v, i) => sun[i] = v / sl);
+    const buckets = {};
+    for (const e of earth) { const wp = W.spinTilt(e.p, earthSpin - brainYaw + W.EARTH_FACE_OFFSET); const c = W.rotateYP(wp, yaw, pitch); if (c[2] < 0) continue; const camN = c; const light = Math.max(0, camN[0] * sun[0] + camN[1] * sun[1] + camN[2] * sun[2]); const L = Math.min(5, Math.floor(light * 6)); const q = W.perspective(c, D, S, cx, cy);
+      const kind = e.land ? (Math.abs(e.lat) > 62 ? 'ice' : Math.abs(e.lat) < 32 ? 'dry' : 'green') : 'sea'; const key = kind + L; const s = e.land ? 2.5 : 1.7; (buckets[key] ||= new Path2D()).rect(q.x - s / 2, q.y - s / 2, s, s); }
+    const base = { ice: [240, 244, 248], dry: [232, 196, 120], green: [118, 196, 104], sea: [52, 128, 196] };
+    for (const key in buckets) { const kind = key.slice(0, -1), L = +key.slice(-1), [r, gg, b] = base[kind], f = 0.22 + 0.9 * (L / 5); ctx.fillStyle = `rgb(${Math.round(r * f)},${Math.round(gg * f)},${Math.round(b * f)})`; ctx.globalAlpha = kind === 'sea' ? 0.6 : 1; ctx.fill(buckets[key]); }
+    ctx.globalAlpha = 1;
+    const atm = ctx.createRadialGradient(cx, cy, rimR * 0.7, cx, cy, rimR * 1.1); atm.addColorStop(0, 'rgba(80,170,255,0)'); atm.addColorStop(0.62, day ? 'rgba(39,78,101,.12)' : 'rgba(80,170,255,.16)'); atm.addColorStop(0.75, day ? 'rgba(39,78,101,.6)' : 'rgba(110,190,255,.9)'); atm.addColorStop(1, 'rgba(80,170,255,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, rimR * 1.1, 0, Math.PI * 2); ctx.fillStyle = atm; ctx.fill();
+    // routes between places (world ↔ ideas)
+    ctx.lineWidth = 1.1; ctx.strokeStyle = C.route;
+    for (const r of routes) { ctx.beginPath(); let pen = false; for (const p of r.pts) { const c = W.rotateYP(W.spinTilt(p, earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); if (c[2] < 0) { pen = false; continue; } const q = W.perspective(c, D, S, cx, cy); pen ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); pen = true; } ctx.globalAlpha = 0.7; ctx.stroke();
+      r.t = (r.t + 0.004 * opt.speed) % 1; const i = Math.floor(r.t * 40); const c = W.rotateYP(W.spinTilt(r.pts[i], earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); if (c[2] > 0) { const q = W.perspective(c, D, S, cx, cy); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 7); ctx.fill(); } }
+    ctx.globalAlpha = 1;
+    const taken = [];
+    W.PLACES.forEach((p, i) => { const c = W.rotateYP(W.spinTilt(W.latLonToVec(p.lat, p.lon, 1.01), earthSpin - brainYaw + W.EARTH_FACE_OFFSET), yaw, pitch); const q = W.perspective(c, D, S, cx, cy); const vis = c[2] > 0.15;
+      if (vis) { ctx.fillStyle = C.gate; ctx.beginPath(); ctx.arc(q.x, q.y, 3.4, 0, 7); ctx.fill(); ctx.strokeStyle = C.gate; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(q.x, q.y, 6 + 2 * Math.sin(t * 2 + i), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      const free = vis && !taken.some(([x, y]) => Math.abs(x - q.x) < 70 && Math.abs(y - q.y) < 13); if (free) taken.push([q.x, q.y]);
+      place(placeLabels[i], q.x, q.y, free && !pure && S > 100 ? 1 : 0); });
+    drawBrain(true);
+    if (opt.halo) { strokeRing(haloPts, C.halo, 0.75, 1.6, true); strokeRing(gatePts, C.gate, 0.6, 1.2, true); }
+    // subsystem nodes on the halo, gates on the outer ring
+    W.SUBSYSTEMS.forEach((s, i) => { const a = (i / 6) * Math.PI * 2 + t * 0.05 * opt.speed; const p = ring(HALO[0] * nest, HALO[1], HALO[2], a, a, 1)[0]; const q = P(p);
+      if (opt.halo) { ctx.fillStyle = C.halo; ctx.globalAlpha = q.z >= 0 ? 1 : 0.4; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      place(nodeLabels[i], q.x, q.y - 18, !opt.halo || pure ? 0 : q.z >= 0 ? 1 : 0.55); nodeLabels[i].style.zIndex = q.z >= 0 ? '2' : '1'; });
+    W.GATES.forEach((gt, i) => { const a = GATE[4] - ((GATE[4] - GATE[3]) * i) / 6; const p = ring(GATE[0] * nest, GATE[1], GATE[2], a, a, 1)[0]; const q = P(p); const hot = gt.status !== 'open';
+      if (opt.halo) { ctx.fillStyle = hot ? C.gate : (day ? '#94a3b8' : '#64748b'); ctx.globalAlpha = q.z >= 0 ? 1 : 0.4; ctx.beginPath(); ctx.arc(q.x, q.y, hot ? 5 : 3.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      place(gateLabels[i], q.x, q.y, !opt.halo || pure ? 0 : q.z >= 0 ? 1 : 0.4); });
+  }
+
+  // ---------- SPORT scene: real anatomy (Z-Anatomy / BodyParts3D meshes) and glass heart ----------
+  function loadAnatomy() {
+    if (sport.loading || sport.loadErr || !LIVE) return; sport.loading = true;
+    fetch(LIVE.anatomy, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(Error('HTTP ' + r.status))))
+      .then((a) => { W.setAnatomy(a); sport.loading = false; ensureSport(); dirty = true; emit('sport.anatomy.load', { ok: true }); })
+      .catch(() => { sport.loading = false; sport.loadErr = true; dirty = true; });
+  }
+  function ensureSport() {
+    if (sport.mesh) return true;
+    if (!W.anatomyReady()) { loadAnatomy(); return false; }
+    sport.meshes = { hi: W.muscleMesh('hi'), lo: W.muscleMesh('lo') }; sport.mesh = sport.meshes[sport.lod]; sport.skin = W.skinMesh(); sport.heart = W.heartMesh();
+    sport.cent = W.meshGroupCentroids(sport.meshes.hi);
+    for (const g of W.MUSCLE_GROUPS) { const s = el('span', { class: 'sport-label', 'data-label': g.id, style: `color:${g.color}` }, g.name); s.style.opacity = '0'; labels.append(s); sport.labels[g.id] = s; }
+    for (const c of [...W.CHAMBERS, ...W.VESSELS]) { const s = el('span', { class: 'sport-label', 'data-label': c.id }, c.name); s.style.opacity = '0'; labels.append(s); sport.labels[c.id] = s; }
+    const pk = el('span', { class: 'sport-label sport-pick', 'data-label': 'pick' }); pk.style.opacity = '0'; labels.append(pk); sport.labels.pick = pk;
+    return true;
+  }
+  function setMode(m) { sport.mode = m; if (m === 'sport') ensureSport(); dirty = true; }
+  const GCOL = Object.fromEntries(W.MUSCLE_GROUPS.map((g) => [g.id, g.color]));
+  const GIDX = Object.fromEntries(W.MUSCLE_GROUPS.map((g, i) => [g.id, i]));
+  function prep() { const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); return { w, h }; }
+  // shaded colour ramps: 10 light levels per material
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const rgb = (c) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
+  const NL = 10, RAMPS = {};
+  function ramp(key, base, { rim = [150, 190, 255], spec = 0.35, amb = 0.2 } = {}) {
+    if (RAMPS[key]) return RAMPS[key]; const b = hex(base);
+    return (RAMPS[key] = Array.from({ length: NL }, (_, l) => { const f = l / (NL - 1), lit = amb + (1 - amb) * f; let c = b.map((v) => v * lit); if (f > 0.75) c = mix(c, [255, 245, 235], spec * (f - 0.75) * 4); return rgb(c); }));
+  }
+  const MAT = (day) => ({ muscle: ramp('m' + day, day ? '#b8403a' : '#b03a34', { amb: 0.14, spec: 0.45 }), tendon: ramp('t' + day, '#c9b9a0', { spec: 0.15, amb: 0.18 }), dim: ramp('d' + day, day ? '#9a8a88' : '#5b4a4c', { spec: 0.1, amb: 0.3 }) });
+  const GRAMP = (g, day) => ramp('g' + g + day, rgb(mix(hex(day ? '#b23a32' : '#a3302c'), hex(GCOL[g]), 0.72)).replace(/rgb\((\d+),(\d+),(\d+)\)/, (_, r, gg, b) => '#' + [r, gg, b].map((v) => (+v).toString(16).padStart(2, '0')).join('')), { amb: 0.38, spec: 0.5 });
+  let PROJ = new Float32Array(0), FACE = new Float32Array(0);
+  // rotate + project every vertex into PROJ (sx, sy, depth); returns rotation for normals
+  function projectAll(pos, n, yaw, pitch, D, S, cx, cy, scale = 1, out) {
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    for (let i = 0; i < n * 3; i += 3) { const x = pos[i] * scale, y = pos[i + 1] * scale, z = pos[i + 2] * scale; const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, k = D / (D - z2);
+      out[i] = cx + x1 * k * S; out[i + 1] = cy - y2 * k * S; out[i + 2] = z2; }
+    return { cyw, syw, cp, sp };
+  }
+  const rotN = (r, x, y, z) => { const x1 = x * r.cyw + z * r.syw, z1 = -x * r.syw + z * r.cyw; return [x1, y * r.cp - z1 * r.sp, y * r.sp + z1 * r.cp]; };
+  // triangle into a Path2D, grown by ~0.45 px so neighbouring buckets meet without hairline gaps
+  function tri(p, P, a, b, c) { const mx = (P[a] + P[b] + P[c]) / 3, my = (P[a + 1] + P[b + 1] + P[c + 1]) / 3;
+    const g = (x, m) => x + Math.sign(x - m) * 0.45; p.moveTo(g(P[a], mx), g(P[a + 1], my)); p.lineTo(g(P[b], mx), g(P[b + 1], my)); p.lineTo(g(P[c], mx), g(P[c + 1], my)); p.closePath(); }
+  const L0 = [-0.45, 0.55, 0.7], LL = Math.hypot(...L0), LIGHT = L0.map((v) => v / LL);
+  const NB = 18, ZR = 1.7; // painter bands over camera depth [-ZR, ZR]
+  let perf = { n: 0, ms: 0 };
+  function drawSport(t) {
+    const t0 = performance.now ? performance.now() : 0;
+    const { w, h } = prep(); const day = document.body.classList.contains('day'), pure = document.body.classList.contains('pure');
+    const wide = w > 900 && !pure, narrow = w <= 900 && !pure, cx = wide ? (w - 370) / 2 + 10 : w / 2, cy = narrow ? Math.max(120, (h * 0.5 - 56 + 96) / 2) : h / 2 + 6, D = 7;
+    for (const k in sport.labels) if (k !== 'pick') sport.labels[k].style.opacity = '0';
+    if (!day) { ctx.fillStyle = 'rgba(200,220,255,.4)'; for (let i = 0; i < 110; i++) ctx.fillRect((Math.sin(i * 91.7) * 0.5 + 0.5) * w, (Math.sin(i * 47.3 + 2) * 0.5 + 0.5) * h, 1, 1); }
+    if (!sport.mesh && !ensureSport()) { ctx.fillStyle = day ? '#334155' : '#dbe7ff'; ctx.font = '600 14px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillText(sport.loadErr ? 'The body could not be loaded. Reload to try again.' : 'Loading the body…', cx, cy); ctx.textAlign = 'start'; dirty = true; return; }
+    if (sport.cardio) { sport.labels.pick.style.opacity = '0'; return drawHeart(t, w, h, cx, cy, day, wide, narrow); }
+    const S2 = narrow ? Math.max(48, Math.min(w * 0.42, (h * 0.5 - 170) / 2.6)) : w < h ? Math.min(w * 0.55, h * 0.26) : Math.min(h * 0.29, (wide ? w - 370 : w) * 0.4);
+    if (sport.turnTo != null) { const cur = sport.yaw + sport.spin, d = (((sport.turnTo - cur + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; sport.yaw += Math.abs(d) < 0.02 ? d : d * 0.14; if (Math.abs(d) < 0.02) sport.turnTo = null; }
+    const yaw = sport.yaw + sport.spin, pitch = sport.pitch; sport.last = { yaw, pitch, S2, cx, cy, D };
+    // floor rings
+    ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, q = W.project([Math.cos(a) * (0.34 + 0.17 * k), -1.47, Math.sin(a) * (0.34 + 0.17 * k)], yaw, pitch, D, S2, cx, cy); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); } ctx.strokeStyle = day ? '#274e65' : '#7cc4ff'; ctx.globalAlpha = 0.32 - 0.06 * k; ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const m = sport.mesh = sport.meshes[sport.lod];
+    if (PROJ.length < m.nv * 3) PROJ = new Float32Array(sport.meshes.hi.nv * 3); if (FACE.length < m.nt) FACE = new Float32Array(sport.meshes.hi.nt);
+    const R = projectAll(m.pos, m.nv, yaw, pitch, D, S2, cx, cy, 1, PROJ);
+    const any = sport.selected.size > 0, mats = MAT(day), buckets = new Map(), T = m.tri, fn = m.fn, st = m.structs;
+    for (let f = 0, ti = 0; f < m.nt; f++, ti += 3) {
+      const s = st[m.sid[f]]; let [nx, ny, nz] = rotN(R, fn[ti], fn[ti + 1], fn[ti + 2]);
+      if (nz <= 0) { if (!s.two) { FACE[f] = 0; continue; } nx = -nx; ny = -ny; nz = -nz; }
+      FACE[f] = 1;
+      const a = T[ti] * 3, b = T[ti + 1] * 3, c = T[ti + 2] * 3;
+      const lam = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]), rim = Math.pow(1 - nz, 4) * 0.22;
+      const lvl = Math.min(NL - 1, Math.floor((Math.pow(0.06 + 0.94 * lam, 1.6) + rim) * NL));
+      const sel = s.group && sport.selected.has(s.group);
+      const mat = sel ? 3 + GIDX[s.group] : s.tendon ? 1 : any ? 2 : 0;
+      const band = Math.max(0, Math.min(NB - 1, Math.floor(((PROJ[a + 2] + PROJ[b + 2] + PROJ[c + 2]) / 3 + ZR) / (2 * ZR) * NB)));
+      const key = band * 10000 + (sel ? 3 : s.rank) * 1000 + mat * 10 + lvl; // selected groups win ties inside their depth band
+      let p = buckets.get(key); if (!p) buckets.set(key, (p = new Path2D())); tri(p, PROJ, a, b, c);
+    }
+    const keys = [...buckets.keys()].sort((x, y) => x - y);
+    for (const key of keys) { const mat = Math.floor(key / 10) % 100, lvl = key % 10;
+      ctx.fillStyle = mat === 0 ? mats.muscle[lvl] : mat === 1 ? mats.tendon[lvl] : mat === 2 ? mats.dim[lvl] : GRAMP(W.MUSCLE_GROUPS[mat - 3].id, day)[lvl]; ctx.fill(buckets.get(key)); }
+    sport.facing = FACE; sport.proj = PROJ;
+    // glass skin: front faces only, alpha by fresnel so the silhouette glows and the muscles stay readable
+    if (sport.skinOn) { const sk = sport.skin; if (!sport.skinProj || sport.skinProj.length < sk.nv * 3) sport.skinProj = new Float32Array(sk.nv * 3);
+      const SP = sport.skinProj, R2 = projectAll(sk.pos, sk.nv, yaw, pitch, D, S2, cx, cy, 1, SP), sb = [null, null, null, null, null, null];
+      for (let f = 0, ti = 0; f < sk.nt; f++, ti += 3) { const nz = rotN(R2, sk.fn[ti], sk.fn[ti + 1], sk.fn[ti + 2])[2]; if (nz <= 0) continue; const fr = Math.pow(1 - nz, 2.2), lv = Math.min(5, Math.floor(fr * 6)); if (lv < 1) continue;
+        tri(sb[lv] ||= new Path2D(), SP, sk.tri[ti] * 3, sk.tri[ti + 1] * 3, sk.tri[ti + 2] * 3); }
+      ctx.fillStyle = day ? '#5b8db3' : '#bfe3ff'; for (let lv = 1; lv < 6; lv++) if (sb[lv]) { ctx.globalAlpha = (day ? 0.035 : 0.03) + lv * (day ? 0.035 : 0.045); ctx.fill(sb[lv]); }
+      ctx.globalAlpha = 1; }
+    // halo and label on each selected group, on the side nearer the camera
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    for (const g of sport.selected) { const C = sport.cent[g]; if (!C) continue; const cl = W.rotateYP(C.l, yaw, pitch), cr = W.rotateYP(C.r, yaw, pitch), c = cl[2] >= cr[2] ? cl : cr, P = W.perspective(c, D, S2, cx, cy);
+      if (!day) { const gr = ctx.createRadialGradient(P.x, P.y, 0, P.x, P.y, S2 * 0.16); gr.addColorStop(0, GCOL[g] + '33'); gr.addColorStop(1, GCOL[g] + '00'); ctx.globalAlpha = 0.4 + 0.5 * pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(P.x, P.y, S2 * 0.16, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      place(sport.labels[g], P.x, P.y - 16, pure ? 0 : 1); }
+    if (sport.picked) { const pk = sport.labels.pick; if (t * 1000 - sport.picked.at > 3500) { pk.style.opacity = '0'; sport.picked = null; } else place(pk, sport.picked.x, sport.picked.y - 26, pure ? 0 : 1); }
+    // adaptive detail: fall back to the lighter mesh on slow devices
+    if (t0) { perf.ms += performance.now() - t0; if (++perf.n === 40) { if (perf.ms / 40 > 26 && sport.lod === 'hi') sport.lod = 'lo'; perf = { n: 0, ms: 0 }; } }
+  }
+  function pickAt(x, y) { if (!sport.mesh || !sport.facing) return null; return W.pickMesh(sport.mesh, sport.proj, sport.facing, x, y); }
+  // glass heart: real heart mesh, beating at an illustrative zone tempo
+  const HK = { myocardium: 0, valve: 1, artery: 2, coronary: 3, vein: 4, cardiacvein: 5 };
+  let HPROJ = new Float32Array(0);
+  function drawHeart(t, w, h, cx, cy, day, wide, narrow) {
+    const H = sport.heart, MID = H.mid, S3 = (narrow ? Math.max(40, Math.min(w * 0.2, (h * 0.5 - 200) / 3)) : w < h ? w * 0.24 : Math.min(h * 0.2, (wide ? w - 370 : w) * 0.26)) * 0.92, D = 6;
+    const bpm = W.illustrativeBpm(sport.zone), ph = t * bpm / 60, pulse = W.beat(ph), sc = 1 + 0.045 * pulse;
+    const yaw = sport.yaw * 0.8 + sport.spin * 0.6, pitch = sport.pitch * 0.6 + 0.05; sport.last = { yaw, pitch, S3, cx, cy, D };
+    const at = (p, s = 1) => W.perspective(W.rotateYP([p[0] * s - MID[0], p[1] * s - MID[1], p[2] * s - MID[2]], yaw, pitch), D, S3, cx, cy), ctr = at([0, 0, 0]);
+    const gl = ctx.createRadialGradient(ctr.x, ctr.y, 0, ctr.x, ctr.y, S3 * 1.35 * sc); gl.addColorStop(0, `rgba(255,70,100,${(day ? 0.07 : 0.12) + 0.2 * pulse})`); gl.addColorStop(1, 'rgba(255,70,100,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(ctr.x, ctr.y, S3 * 1.35 * sc, 0, 7); ctx.fill();
+    if (HPROJ.length < H.nv * 3) HPROJ = new Float32Array(H.nv * 3);
+    // the myocardium beats; vessels follow at half amplitude
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), R = { cyw, syw, cp, sp };
+    for (let i = 0; i < H.nv * 3; i += 3) HPROJ[i] = NaN;
+    for (let f = 0, ti = 0; f < H.nt; f++, ti += 3) { const s = H.kind[f] <= 1 ? sc : 1 + (sc - 1) * 0.5; for (let k = 0; k < 3; k++) { const i = H.tri[ti + k] * 3; if (HPROJ[i] === HPROJ[i]) continue;
+      const x = H.pos[i] * s - MID[0], y = H.pos[i + 1] * s - MID[1], z = H.pos[i + 2] * s - MID[2], x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw, y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp, kk = D / (D - z2);
+      HPROJ[i] = cx + x1 * kk * S3; HPROJ[i + 1] = cy - y2 * kk * S3; HPROJ[i + 2] = z2; } }
+    const Hh = [LIGHT[0], LIGHT[1], LIGHT[2] + 1], hl = Math.hypot(...Hh); Hh.forEach((v, i) => (Hh[i] = v / hl));
+    const tint = { myo: day ? '#be123c' : '#ff6b8b', valve: day ? '#c9a38f' : '#ffd9c9', art: day ? '#d6334f' : '#ff4d6d', vein: day ? '#4c63d2' : '#748ffc', cor: day ? '#e11d48' : '#ff2d55', cvein: day ? '#3b5bdb' : '#91a7ff' };
+    const layers = [new Map(), new Map(), new Map()]; // 0 back walls, 1 inside (valves), 2 front glass and surface vessels
+    const add = (L, key, a, b, c) => { let p = layers[L].get(key); if (!p) layers[L].set(key, (p = new Path2D())); tri(p, HPROJ, a, b, c); };
+    for (let f = 0, ti = 0; f < H.nt; f++, ti += 3) {
+      const k = H.kind[f], [nx, ny, nz] = rotN(R, H.fn[ti], H.fn[ti + 1], H.fn[ti + 2]), a = H.tri[ti] * 3, b = H.tri[ti + 1] * 3, c = H.tri[ti + 2] * 3;
+      const lam = Math.max(0, nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] * Math.sign(nz || 1)), fr = Math.pow(1 - Math.abs(nz), 1.6), spec = Math.pow(Math.max(0, nx * Hh[0] + ny * Hh[1] + nz * Hh[2]), 30);
+      if (k === HK.valve) { add(1, 'valve|' + Math.min(5, Math.floor((0.3 + 0.7 * lam) * 6)), a, b, c); continue; }
+      const tk = k === HK.myocardium ? 'myo' : k === HK.artery ? 'art' : k === HK.vein ? 'vein' : k === HK.coronary ? 'cor' : 'cvein';
+      if (nz < 0) { if (k === HK.myocardium || k === HK.artery || k === HK.vein) add(0, tk + '|' + Math.min(5, Math.floor((0.15 + 0.85 * fr) * 6)), a, b, c); continue; }
+      if (k === HK.coronary || k === HK.cardiacvein) { add(2, tk + '|solid' + Math.min(5, Math.floor((0.35 + 0.65 * lam) * 6)), a, b, c); continue; }
+      add(2, tk + '|' + Math.min(5, Math.floor((0.08 + 0.92 * fr) * 6)), a, b, c); if (spec > 0.35) add(2, 'spec|' + Math.min(5, Math.floor(spec * 6)), a, b, c);
+    }
+    ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
+    layers.forEach((Lm, L) => { for (const [key, p] of Lm) { const [tk, lv] = key.split('|');
+      if (lv.startsWith('solid')) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = tint[tk]; ctx.globalAlpha = 0.45 + 0.1 * +lv.slice(5); ctx.fill(p); ctx.globalCompositeOperation = day ? 'source-over' : 'lighter'; continue; }
+      const n = +lv; ctx.fillStyle = tk === 'spec' ? '#ffffff' : tk === 'valve' ? tint.valve : tint[tk];
+      ctx.globalAlpha = tk === 'spec' ? 0.08 + 0.07 * n : tk === 'valve' ? 0.04 + 0.03 * n : L === 0 ? 0.015 + 0.02 * n : (tk === 'myo' ? 0.02 : 0.04) + (tk === 'myo' ? 0.05 : 0.06) * n;
+      ctx.fill(p); } });
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    // blood flow particles along the great vessels (illustrative direction of flow)
+    for (const v of W.VESSELS) { ctx.fillStyle = v.tint; for (let i = 0; i < 7; i++) { const tt = (ph * 0.5 + i / 7) % 1, P = at(W.alongPolyline(v.flow, tt), 1 + (sc - 1) * 0.5); ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(P.x, P.y, 2.4, 0, 7); ctx.fill(); } }
+    ctx.globalAlpha = 1;
+    const pure = document.body.classList.contains('pure');
+    for (const c of [...W.CHAMBERS, ...W.VESSELS]) { const P = at(c.p, sc); place(sport.labels[c.id], P.x, P.y, pure ? 0 : P.z > -0.15 - MID[2] ? 1 : 0.4); }
+  }
+  // test hook: screen point on the nearest front-facing triangle of a group
+  function debugProject(g) { const m = sport.mesh; let best = null; if (!m || !sport.facing) return null;
+    for (let f = 0; f < m.nt; f++) { if (!sport.facing[f] || m.structs[m.sid[f]].group !== g) continue; const a = m.tri[f * 3] * 3, b = m.tri[f * 3 + 1] * 3, c = m.tri[f * 3 + 2] * 3, P = sport.proj;
+      const area = Math.abs((P[b] - P[a]) * (P[c + 1] - P[a + 1]) - (P[c] - P[a]) * (P[b + 1] - P[a + 1])); if (area < 6) continue;
+      const z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; if (!best || z > best.z) best = { x: (P[a] + P[b] + P[c]) / 3, y: (P[a + 1] + P[b + 1] + P[c + 1]) / 3, z }; }
+    return best; }
+  if (ctx) requestAnimationFrame((n) => { last = n; fpsT = n; frame(n); }); else { staticLabels(); addEventListener('resize', staticLabels); }
+  return { setDate, setMode, ensureSport, sport, debugProject, setPaused, nudge, touch, time: () => simT, ok: !!ctx, opt, view, counts: { earth: earth.length, land: earth.filter((e) => e.land).length, brain: brain.length, edges: edges.length } };
+})();
+
+bus.subscribe((d) => { dateInput.value = d; store.set(LS.date, d); W.loadDay(log, d); loadCalDay(d); renderAll(); scene.setDate(d); scene.touch(); });
+
+// ---------- SPORT panel ----------
+const SP = scene.sport;
+$('#pause').onclick = () => scene.setPaused(!scene.opt.paused);
+const GROUP = Object.fromEntries(W.MUSCLE_GROUPS.map((g) => [g.id, g]));
+function renderSport() {
+  scene.touch();
+  $('#chips').replaceChildren(...W.MUSCLE_GROUPS.map((g) => el('button', { class: 'chip' + (SP.selected.has(g.id) ? ' on' : ''), 'data-group': g.id, style: `color:${g.color}`, 'aria-pressed': String(SP.selected.has(g.id)), onclick: () => toggleGroup(g.id) }, el('i', { style: `background:${g.color}` }), el('span', { style: 'color:var(--ink)' }, g.name))),
+    el('button', { class: 'chip cardio' + (SP.cardio ? ' on' : ''), 'data-group': 'cardio', 'aria-pressed': String(SP.cardio), onclick: () => setCardio(!SP.cardio) }, '♥ Cardio · Running'));
+  $('#presets').replaceChildren(...Object.entries(W.PRESETS).map(([k, gs]) => el('button', { 'data-preset': k, onclick: () => { SP.cardio = false; document.body.classList.remove('cardio'); SP.selected = new Set(gs); emit('sport.select', { groups: gs, cardio: false }); faceSelection(); renderSport(); } }, k)),
+    el('button', { 'data-preset': 'Clear', onclick: () => { SP.selected.clear(); renderSport(); } }, 'Clear'));
+  const out = $('#sport-out');
+  if (SP.cardio) {
+    const zoneRows = W.HR_ZONES.map((z) => el('div', { class: 'zr' + (z.z === SP.zone ? ' on' : '') }, el('span', {}, 'Z' + z.z), el('div', { class: 'bar' }, Object.assign(el('span'), { style: `left:${z.lo - 50}%;width:${(z.hi - z.lo) * 2}%` })), el('span', {}, `${z.lo}–${z.hi}% max`)));
+    const sess = W.CARDIO.map((c, i) => el('li', { class: i === SP.session ? 'on' : '', 'data-session': String(i), onclick: () => { SP.session = i; SP.zone = c.zone; emit('sport.select', { cardio: true, session: c.name }); renderSport(); } }, el('b', {}, c.name), el('span', { class: 'dose' }, c.dose), el('small', {}, `Zone ${c.zone} · ${c.note}`)));
+    out.replaceChildren(el('div', { class: 'sec' }, 'Heart-rate zones (% of your maximum)'), el('div', { class: 'zones' }, zoneRows), el('div', { class: 'sec' }, 'Cardio and running sessions'), el('div', { class: 'wk sess' }, el('ul', {}, sess)));
+    const z = W.HR_ZONES.find((x) => x.z === SP.zone); $('#gc-bpm').firstChild.textContent = String(W.illustrativeBpm(SP.zone)); $('#gc-lbl').innerHTML = '';
+    $('#gc-lbl').append(`Zone ${z.z} · ${z.name} · ${W.CARDIO[SP.session].name}`, el('br'), 'illustrative tempo, not measured');
+    $('#sport-count').textContent = 'cardio';
+  } else {
+    const list = W.workoutsFor([...SP.selected]);
+    out.replaceChildren(el('div', { class: 'sec' }, 'Workouts for your selection'), list.length ? el('div', { class: 'wk' }, list.map((g) => el('div', { 'data-workouts': g.group }, el('h4', {}, el('i', { style: `background:${GROUP[g.group].color}` }), g.name), el('ul', {}, g.items.map((x) => el('li', {}, el('b', {}, x.name), el('span', { class: 'dose' }, x.dose), el('small', {}, `${x.kit} · ${x.level}`))))))) : el('div', { class: 'empty' }, 'Tap a muscle on the body, a chip, or a quick pick to see workouts.'));
+    $('#sport-count').textContent = SP.selected.size ? `${SP.selected.size} selected` : '';
+  }
+}
+// turn the figure so the chosen muscles face the viewer (not after a tap on the body: the person is already looking at it)
+function faceSelection() { const f = W.facingFor([...SP.selected]); if (f) SP.turnTo = f === 'back' ? Math.PI + 0.35 : 0.35; }
+function toggleGroup(id, fromTap = false) { if (SP.selected.has(id)) SP.selected.delete(id); else SP.selected.add(id); SP.cardio = false; document.body.classList.remove('cardio'); emit('sport.select', { groups: [...SP.selected], cardio: false }); if (!fromTap) faceSelection(); renderSport(); }
+function setCardio(on) { SP.cardio = on; if (on) SP.selected.clear(); document.body.classList.toggle('cardio', on); emit('sport.select', { groups: [], cardio: on }); renderSport(); }
+SP.onPick = (g) => toggleGroup(g, true);
+$('#addplan').onclick = () => {
+  const date = bus.date; const what = SP.cardio ? `${W.CARDIO[SP.session].name} (${W.CARDIO[SP.session].dose}, zone ${SP.zone})` : [...SP.selected].map((g) => GROUP[g].name).join(', ');
+  if (!what) { $('#addplan').textContent = 'Pick something first'; return; }
+  const n = log.list().filter((e) => e.id.startsWith(`plan-${date}-`)).length;
+  log.append({ id: `plan-${date}-${n}`, basis: 'declared', source: 'director-local-input', timestamp: new Date().toISOString(), date, title: `Workout planned: ${what}` });
+  emit('sport.plan.add', { date, what }); renderAll(); $('#addplan').textContent = `Added to ${date}`; setTimeout(() => { $('#addplan').textContent = "Add to today's plan"; }, 2200);
+};
+const HERO = { atrium: ['00 / 06 · ATRIUM · CONCENTRIC SYSTEM', 'One Mind, One World', 'Our world and our ideas in one orbit. The six MENS subsystems ride the halo; the gates of the plan circle outside it. Click any of them to open it.'],
+  sport: ['SPORT · ANATOMY · BODY & MOTION', 'Body & Motion', 'Real anatomy from Z-Anatomy. Tap any muscle to see its name and the workouts for its group. Choose Cardio to see the real heart beat at the pace of your session.'] };
+function setView(v, record = true) {
+  v = v === 'sport' ? 'sport' : 'atrium'; document.body.classList.toggle('sport', v === 'sport'); scene.setMode(v);
+  document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+  [$('#hero-idx').textContent, $('#hero-title').textContent, $('#hero-desc').textContent] = HERO[v]; $('#cta-atrium').style.display = v === 'sport' ? 'none' : '';
+  store.set(LS.view, v); if (record) emit('atrium.view.set', { view: v }); renderSport();
+}
+document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+setView(params.get('view') || store.get(LS.view) || 'atrium', false);
+// deep links: ?view=sport&groups=chest,triceps or ?view=sport&cardio=1
+if (params.get('groups')) { for (const g of params.get('groups').split(',')) if (GROUP[g]) SP.selected.add(g); faceSelection(); renderSport(); }
+if (params.get('cardio') === '1') setCardio(true);
+setTheme(store.get(LS.theme) === 'day');
+addEventListener('resize', () => { wm.setBounds(bounds()); paint(); });
+renderAll(); paint(); save();
+if (LIVE) {
+  if (store.get(LS.morning) !== deviceToday()) { store.set(LS.morning, deviceToday()); openWin('morning', 'auto-morning'); }
+  setInterval(() => { if (document.visibilityState !== 'hidden') refreshLive(); }, 15 * 60 * 1000);
+}
+
+// ---------- Test hook (read-only view of state) ----------
+window.MENS = { version: W.VERSION, W, G, live: () => ({ on: !!LIVE, hasCal: hasCal(), years: Object.keys(LD.years), feeds: LD.feeds }), refreshLive, bus, wm: () => wm, log, nexvs, mode: () => mode, scene, setView, toggleGroup, setCardio,
+  check() { const ds = [...desk.querySelectorAll('.win')].map((n) => n.dataset.date); const ev = log.list();
+    return { date: bus.date, windows: ds.length, allSameDate: ds.every((d) => d === bus.date), mode: $('.ed').dataset.mode, simulatedOnly: ev.filter((e) => e.basis !== 'declared').every((e) => e.basis === 'simulated'), events: ev.length, scene: scene.ok ? 'canvas' : 'fallback', layout: wm.list().map(({ id, x, y, w, h, minimized }) => ({ id, x, y, w, h, minimized })) }; } };
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

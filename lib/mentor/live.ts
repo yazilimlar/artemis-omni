@@ -1,0 +1,54 @@
+// Shared pieces for the MENS live page at /go/mentor/app: who is signed in, the private response headers,
+// and the day-by-day calendar payload the page reads. Pure apart from the session check, which reads the cookie.
+import { COOKIE_NAME, configuredPassword, verifySession } from "./session";
+import { feedAdvice, type FeedStatus } from "./feeds";
+import { calendarIndex, dayDiff, isCivilDate, toNewYork, type IcsEvent } from "./ics";
+
+export const MAX_RANGE_DAYS = 400;
+
+/** True only with a valid, unexpired session cookie for the configured password (fails closed). */
+export function signedIn(cookie: string | undefined, env: Record<string, string | undefined> = process.env): boolean {
+  return verifySession(cookie, configuredPassword(env));
+}
+export const cookieOf = (req: { cookies: { get(name: string): { value: string } | undefined } }) => req.cookies.get(COOKIE_NAME)?.value;
+
+/** Headers for anything personal or private: never cached by a shared cache, never indexed, no referrer. */
+export const PRIVATE_HEADERS: Record<string, string> = {
+  "Cache-Control": "private, no-store, max-age=0",
+  "X-Robots-Tag": "noindex, nofollow",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+};
+/** The MENS page runs its own inline script, reads only this origin, and may be framed only by /go/mentor. */
+export const APP_CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+  "connect-src 'self'", "font-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'self'",
+].join("; ");
+
+/** Read a requested range: two civil dates, in order, at most MAX_RANGE_DAYS long. */
+export function parseRange(from: string | null, to: string | null): { from: string; to: string } | null {
+  if (!from || !to || !isCivilDate(from) || !isCivilDate(to)) return null;
+  const n = dayDiff(from, to);
+  return n >= 0 && n < MAX_RANGE_DAYS ? { from, to } : null;
+}
+
+export type LiveDay = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string };
+export type LivePayload = {
+  fetchedAt: string; readAt: string; timeZone: string;
+  feeds: { label: string; ok: boolean; events?: number; advice?: string }[];
+  days: Record<string, LiveDay[]>;
+};
+const ampm = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
+
+/** The page's payload: occurrences by New York date, without ids, plus one line per feed. Addresses never appear. */
+export function livePayload(load: { events: IcsEvent[]; feeds: FeedStatus[]; fetchedAt: Date }, from: string, to: string): LivePayload {
+  const idx = calendarIndex(load.events, from, to), days: Record<string, LiveDay[]> = {};
+  for (const [d, list] of Object.entries(idx)) days[d] = list.map((o) => ({ title: o.title, time: o.time, end: o.end, allDay: o.allDay, ...(o.location ? { location: o.location } : {}), ...(o.source ? { source: o.source } : {}) }));
+  return {
+    fetchedAt: load.fetchedAt.toISOString(),
+    readAt: `${ampm(toNewYork(load.fetchedAt).time)} New York time`,
+    timeZone: "America/New_York",
+    feeds: load.feeds.map((f) => (f.ok ? { label: f.label, ok: true, events: f.events } : { label: f.label, ok: false, advice: feedAdvice(f) })),
+    days,
+  };
+}

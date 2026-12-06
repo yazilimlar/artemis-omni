@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { issueSession } from "@/lib/mentor/session";
+import { parseIcs } from "@/lib/mentor/ics";
+import { APP_CSP, PRIVATE_HEADERS, livePayload, parseRange, signedIn } from "@/lib/mentor/live";
+import { MENS_APP_HTML, MENS_APP_SHA256 } from "@/lib/mentor/mens/app-html.generated";
+import { MENS_ANATOMY_JSON } from "@/lib/mentor/mens/anatomy.generated";
+import { GUIDE_VERSION } from "@/lib/mentor/guide";
+
+// MENS v0.6 at /go/mentor: the page, its calendar days and its anatomy all sit behind the password.
+// Made-up password and calendar; no real secret or event is in the repo.
+const PW = "correct horse battery staple";
+const ENV = { MENTOR_PASSWORD: PW };
+
+describe("MENS live page gate", () => {
+  it("accepts only a valid session for the configured password", () => {
+    expect(signedIn(issueSession(PW), ENV)).toBe(true);
+    expect(signedIn(undefined, ENV)).toBe(false);
+    expect(signedIn(issueSession(PW), {})).toBe(false);
+    expect(signedIn(issueSession(PW + "x"), ENV)).toBe(false);
+  });
+  it("checks the session before sending the page, the calendar or the anatomy", () => {
+    for (const f of ["app/go/mentor/app/route.ts", "app/go/mentor/days/route.ts", "app/go/mentor/anatomy/route.ts"]) {
+      const src = fs.readFileSync(f, "utf8");
+      const gate = src.indexOf("if (!signedIn(cookieOf(request)))");
+      expect(gate).toBeGreaterThan(0);
+      for (const sensitive of ["MENS_APP_HTML, {", "await loadCalendar()", "MENS_ANATOMY_JSON, {"]) { const i = src.indexOf(sensitive); if (i >= 0) expect(gate).toBeLessThan(i); }
+      expect(src).toContain("PRIVATE_HEADERS");
+    }
+    expect(PRIVATE_HEADERS["Cache-Control"]).toMatch(/private/);
+    expect(PRIVATE_HEADERS["X-Robots-Tag"]).toMatch(/noindex/);
+    expect(APP_CSP).toContain("frame-ancestors 'self'");
+    expect(APP_CSP).toContain("connect-src 'self'");
+  });
+  it("frames MENS only after the password check on /go/mentor", () => {
+    const page = fs.readFileSync("app/go/mentor/page.tsx", "utf8");
+    expect(page.indexOf("verifySession(")).toBeLessThan(page.indexOf("<MensFrame"));
+  });
+});
+
+describe("calendar days for the page", () => {
+  it("reads only sensible ranges", () => {
+    expect(parseRange("2026-01-01", "2026-12-31")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(parseRange("2026-12-31", "2026-01-01")).toBeNull();
+    expect(parseRange("2026-01-01", "2027-06-01")).toBeNull();
+    expect(parseRange("2026-02-30", "2026-03-01")).toBeNull();
+    expect(parseRange(null, "2026-03-01")).toBeNull();
+  });
+  it("groups entries by New York date, drops ids and never carries an address", () => {
+    const ics = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:a1", "SUMMARY:Site walk", "LOCATION:Pier 36", "DTSTART:20261210T140000Z", "DTEND:20261210T153000Z", "END:VEVENT",
+      "BEGIN:VEVENT", "UID:a2", "SUMMARY:Holiday", "DTSTART;VALUE=DATE:20261225", "DTEND;VALUE=DATE:20261226", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const p = livePayload({ events: parseIcs(ics).events, fetchedAt: new Date(Date.UTC(2026, 11, 6, 11, 5)),
+      feeds: [{ ok: true, label: "Work", kind: "google-secret", events: 2 }, { ok: false, label: "calendar 2", kind: "google-public", problem: "not_found", status: 404 }] }, "2026-12-01", "2026-12-31");
+    expect(p.days["2026-12-10"]).toEqual([{ title: "Site walk", time: "09:00", end: "10:30", allDay: false, location: "Pier 36" }]);
+    expect(p.days["2026-12-25"][0]).toMatchObject({ title: "Holiday", allDay: true });
+    expect(p.readAt).toBe("6:05 AM New York time");
+    expect(p.feeds[1]).toMatchObject({ ok: false, label: "calendar 2" });
+    expect(p.feeds[1].advice).toMatch(/Secret address in iCal format/);
+    expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);
+  });
+});
+
+describe("the built MENS page", () => {
+  it("is the build of the current sources, with live settings on and the anatomy left out", () => {
+    expect(createHash("sha256").update(MENS_APP_HTML, "utf8").digest("hex")).toBe(MENS_APP_SHA256);
+    expect(MENS_APP_HTML).toContain('const LIVE = {"home":"/go/mentor","days":"/go/mentor/days","anatomy":"/go/mentor/anatomy"');
+    expect(MENS_APP_HTML).toContain("const ANATOMY_INLINE = null;");
+    expect(MENS_APP_HTML).toContain(GUIDE_VERSION);
+    expect(MENS_APP_HTML).toContain("mens-workspace/0.6.0");
+    expect(Buffer.byteLength(MENS_APP_HTML)).toBeLessThan(300_000);
+    for (const ph of ["/*CORE*/", "/*ANAT*/", "/*GUIDE*/", "/*LIVE*/", "/*WORKSPACE*/", "/*WEXPORTS*/"]) expect(MENS_APP_HTML).not.toContain(ph);
+  });
+  it("holds no calendar address and none of the owner's events", () => {
+    expect(MENS_APP_HTML).not.toMatch(/calendar\.google\.com|private-[a-f0-9]{8}/);
+    expect(MENS_APP_HTML).not.toMatch(/\bOVERRIDES\s*=|\bEVENTS\s*=\s*\{/); // no hardcoded events or per-date texts
+  });
+  it("ships the anatomy as licensed, attributed data", () => {
+    const a = JSON.parse(MENS_ANATOMY_JSON);
+    expect(a.license).toBe("CC BY-SA 4.0");
+    expect(a.attribution).toMatch(/Z-Anatomy/);
+    expect(a.muscle && a.skin && a.heart).toBeTruthy();
+  });
+});
