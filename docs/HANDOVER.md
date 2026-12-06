@@ -3,6 +3,16 @@
 Standardized, parse-friendly handover. Historical states remain available through Git, pull requests, issues, and dated files under `docs/evolution/` and `docs/history/`. The previous handover (2026-07-11, CivicBid canonical bridge integration) is preserved at commit `7d620ff` (`git show 7d620ff:docs/HANDOVER.md`).
 
 
+## 2026-12-06 update — /go/mentor: owner's live calendar behind a server-side password (MENS-001 · CHRONOS)
+
+- Branch `feature/go-mentor-calendar` from `main` @ `802beb1`; draft PR. Division: UNREVIEWED (personal project; owner to place, likely studio-media personal_demo). Product: MENS-001 personal digital twin, CHRONOS calendar. Lifecycle prototype; visibility private pilot (password, robots noindex,nofollow); data mode private approved, live (owner's own Google Calendar); change type product-specific. No registry entry added (follow-up governance PR).
+- Owner instruction: George, 2026-12-06 04:12Z: "Please create publishing my calendar with my password under artemis.agoraxai.com/go/mentor"; 04:15Z, asked which calendar: "Live Google Calendar".
+- Files: `app/go/mentor/{page.tsx,login/route.ts,logout/route.ts}`, `lib/mentor/{session.ts,ics.ts,fetch-calendar.ts}`, `tests/unit/gate-mentor.test.ts`, this entry.
+- Design: password only in env `MENTOR_PASSWORD` (12+ characters, set by the owner in Vercel; gate stays shut if unset); session = signed httpOnly cookie (HMAC-SHA256 keyed from the password, 12 h, path `/go/mentor`); wrong password waits ~0.9 s. Calendar = owner's private iCal address in env `MENTOR_ICS_URL`, fetched on the server only after the password check; never sent to the browser. Recurrence, moved and cancelled instances, all-day spans; times shown in New York time. No client-side crypto, no secret or calendar data in the repo.
+- Verification: lib logic run with Node 22 type stripping; CI runs typecheck, lint, `tests/unit/gate*` (includes gate-mentor) and build.
+- Known risks: no persistent rate limit (serverless); strength rests on a long password. Anyone with the password sees the whole calendar.
+- Next: owner sets the two env vars in Vercel (Production), merges, then checks /go/mentor locked and unlocked.
+
 ## 2026-11-03 update — ArtLoop logo v2 (canonical files; v1 retired)
 
 - Branch `labs/artloop-logo-v2` from `main` @ `6c95776`; draft PR. Division: infrastructure-construction. Product: ArtLoop (brand assets). Visibility public (files under `public/brand/artloop/`); data mode n/a; change type product-specific. No page, route, registry or dependency changes.
