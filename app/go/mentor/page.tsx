@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createMetadata } from "@/lib/seo/metadata";
 import { COOKIE_NAME, configuredPassword, verifySession } from "@/lib/mentor/session";
 import { loadCalendar } from "@/lib/mentor/fetch-calendar";
+import { feedAdvice } from "@/lib/mentor/feeds";
 import { addDays, calendarIndex, isCivilDate, monthGrid, toNewYork, type Occurrence } from "@/lib/mentor/ics";
 
 // Private page: the owner's live Google Calendar behind a server-side password (MENS-001 · CHRONOS).
@@ -44,7 +45,7 @@ function Item({ o }: { o: Occurrence }) {
   return (
     <li className="flex gap-3 border-b border-dashed border-white/10 py-1.5 text-sm">
       <time className="w-16 shrink-0 font-mono text-xs text-sky-300">{o.allDay ? "all day" : o.end ? `${o.time}–${o.end}` : o.time}</time>
-      <span>{o.title}{o.location ? <span className="text-white/50"> · {o.location}</span> : null}</span>
+      <span>{o.title}{o.location ? <span className="text-white/50"> · {o.location}</span> : null}{o.source ? <span className="block text-[11px] text-white/40">{o.source}</span> : null}</span>
     </li>
   );
 }
@@ -64,9 +65,11 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
   const cal = await loadCalendar();
   // each panel gets its own small window, so browsing far back or ahead never crowds out another panel
-  const gridIdx = cal.ok ? calendarIndex(cal.events, grid[0].date, grid[41].date) : {};
-  const upIdx = cal.ok ? calendarIndex(cal.events, today, addDays(today, 13)) : {};
-  const selIdx = cal.ok ? calendarIndex(cal.events, sel, sel) : {};
+  const gridIdx = calendarIndex(cal.events, grid[0].date, grid[41].date);
+  const upIdx = calendarIndex(cal.events, today, addDays(today, 13));
+  const selIdx = calendarIndex(cal.events, sel, sel);
+  const readOk = cal.feeds.filter((f) => f.ok);
+  const monthEmpty = !grid.some((c) => c.inMonth && gridIdx[c.date]?.length);
   const upcoming = Array.from({ length: 14 }, (_, i) => addDays(today, i)).filter((d) => upIdx[d]?.length);
 
   return (
@@ -113,13 +116,15 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
               <div key={d} className="mt-3"><p className="font-mono text-[11px] uppercase tracking-wider text-white/50">{longDate(d)}</p><ul>{upIdx[d].map((o, i) => <Item key={i} o={o} />)}</ul></div>
             )) : <p className="mt-2 text-sm text-white/60">Nothing in the next two weeks.</p>}
           </section>
-          <p className="text-xs text-white/50">
-            {cal.ok
-              ? <>Observed · live from your Google Calendar, read {toNewYork(cal.fetchedAt).time} New York time. Times are New York time.</>
-              : cal.reason === "not_configured"
-                ? <>The calendar feed is not set up yet.</>
-                : <>Your calendar couldn&apos;t be read just now. Reload to try again.</>}
-          </p>
+          <section className="space-y-1.5 text-xs text-white/55" aria-label="Calendar feeds">
+            {cal.feeds.map((f, i) => f.ok
+              ? <p key={i}>Observed · read <span className="text-white/80">{f.label}</span> live from Google Calendar at {toNewYork(cal.fetchedAt).time} New York time ({f.events} {f.events === 1 ? "entry" : "entries"}).</p>
+              : <p key={i} className="text-amber-200" role="status"><span className="text-white/80">{f.label}</span> couldn&apos;t be read. {feedAdvice(f)}</p>)}
+            {readOk.length && monthEmpty ? (
+              <p className="text-white/70">Nothing in {MONTHS[m - 1]} on {readOk.length === 1 ? "this calendar" : "these calendars"}. Google gives each calendar its own secret address, so events kept on another calendar (for example Work or Gym) only show when that calendar&apos;s &quot;Secret address in iCal format&quot; is added to MENTOR_ICS_URL too, separated by a comma.</p>
+            ) : null}
+            <p>Times are New York time.</p>
+          </section>
         </aside>
       </div>
     </main>

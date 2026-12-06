@@ -3,6 +3,16 @@
 Standardized, parse-friendly handover. Historical states remain available through Git, pull requests, issues, and dated files under `docs/evolution/` and `docs/history/`. The previous handover (2026-07-11, CivicBid canonical bridge integration) is preserved at commit `7d620ff` (`git show 7d620ff:docs/HANDOVER.md`).
 
 
+## 2026-12-06 update — /go/mentor: say why events don't show; read several calendars (MENS-001 · CHRONOS)
+
+- Branch `fix/go-mentor-feed-diagnostics` from `main` @ `79c8753`; draft PR. Same classification as the entry below (private pilot, owner's own live calendar, product-specific).
+- Owner report: George, 2026-12-06 05:30Z, after signing in: "I can't see event. I just see a calendar."
+- Cause found so far: the page had one generic failure line and no logs, so the reason could not be seen. Google gives each calendar its own secret iCal address, and the owner keeps events on several calendars, so one address shows only that calendar.
+- Change: `MENTOR_ICS_URL` takes one or several addresses (comma, space or new line; up to 12; quotes stripped; webcal:// accepted). Each feed is reported by its calendar name with plain advice (public address on a private calendar, a non-iCal Google link, 404 after a reset, timeouts, not a calendar). A note appears when the month is empty. One `[mentor]` log line per request carries kinds, counts and problems only, never an address or event.
+- Files: `lib/mentor/{feeds.ts (new),fetch-calendar.ts,ics.ts}`, `app/go/mentor/page.tsx`, `tests/unit/gate-mentor-feeds.test.ts` (new), this entry.
+- Verification: `tests/unit/gate*` 54/54, typecheck and lint clean locally; Google-shaped feed test (VTIMEZONE, folded lines, 3-weekly series with renamed and cancelled instances).
+- Next: owner reloads /go/mentor and reads the feed line; adds other calendars' secret addresses if wanted.
+
 ## 2026-12-06 update — /go/mentor: owner's live calendar behind a server-side password (MENS-001 · CHRONOS)
 
 - Branch `feature/go-mentor-calendar` from `main` @ `802beb1`; draft PR. Division: UNREVIEWED (personal project; owner to place, likely studio-media personal_demo). Product: MENS-001 personal digital twin, CHRONOS calendar. Lifecycle prototype; visibility private pilot (password, robots noindex,nofollow); data mode private approved, live (owner's own Google Calendar); change type product-specific. No registry entry added (follow-up governance PR).
