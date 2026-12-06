@@ -79,6 +79,11 @@ describe("calendar days for the page", () => {
     const two = livePayload({ events: parseIcs(["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:b1", "SUMMARY:Night pour", "DTSTART:20261214T230000Z", "DTEND:20261215T150000Z", "END:VEVENT", "END:VCALENDAR"].join("\r\n")).events, fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
     expect(two.days["2026-12-14"][0]).toMatchObject({ time: "18:00", end: "10:00", endDate: "2026-12-15" });
     expect(two.days["2026-12-15"][0]).toMatchObject({ time: "00:00", end: "10:00", continued: true });
+    const ev = (st: string, en: string) => parseIcs(["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:b2", "SUMMARY:Shift", `DTSTART:${st}`, `DTEND:${en}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n")).events;
+    const span = livePayload({ events: ev("20261231T230000Z", "20270101T150000Z"), fetchedAt: new Date(), feeds: [] }, "2027-01-01", "2027-12-31");
+    expect(span.days["2027-01-01"][0]).toMatchObject({ time: "00:00", end: "10:00", continued: true }); // under way when the range starts
+    const midnight = livePayload({ events: ev("20261214T140000Z", "20261215T050000Z"), fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
+    expect(midnight.days["2026-12-15"]).toBeUndefined(); // ending at midnight leaves the next day free
     expect(p.feeds[1]).toMatchObject({ ok: false, label: "calendar 2" });
     expect(p.feeds[1].advice).toMatch(/Secret address in iCal format/);
     expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);

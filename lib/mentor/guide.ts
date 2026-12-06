@@ -195,7 +195,7 @@ export function recommend(date: string, occ: GuideOcc[], opts: { hasCalendar?: b
   const weekday = dow(date) >= 1 && dow(date) <= 5;
   let doL: RecLine;
   if (dl) doL = { label: "DO", text: `Finish and close ${dl.title}${dl.allDay ? "" : ` before ${fmt12(toMin(dl.time)!)}`}`, why: "A dated item that reads like a deadline is on your calendar today; the rest of the day bends around it.", basis: "observed" };
-  else if (t.length && free && free.minutes >= 90) doL = { label: "DO", text: `Protect ${fmt12(free.from)}–${fmt12(free.to)} for one piece of deep work`, why: `The longest open stretch between your entries today (${dur(free.minutes)}). Unclaimed time gets spent by other people’s priorities.`, basis: "computed" };
+  else if ((t.length || occ.some((o) => o.continued)) && free && free.minutes >= 90) doL = { label: "DO", text: `Protect ${fmt12(free.from)}–${fmt12(free.to)} for one piece of deep work`, why: `The longest open stretch between your entries today (${dur(free.minutes)}). Unclaimed time gets spent by other people’s priorities.`, basis: "computed" };
   else if (t.length) doL = { label: "DO", text: `Be fully ready for ${label(t[0])}`, why: "Today is mostly booked; the mentor’s rule is to prepare the first fixed point well and let it carry the rest.", basis: "observed" };
   else if (weekday) doL = { label: "DO", text: "Protect one deep-work block before anything else touches the day", why: `${opts.hasCalendar ? "Nothing timed is on your calendars today." : "No calendar is connected."} A weekday with no protected block is spent by other people’s priorities.`, basis: "guidance" };
   else doL = { label: "DO", text: SCHOOL_DO[school.name], why: `Standing guidance from ${mentor.name} and ${school.name} for a day with no fixed entry.`, basis: "guidance" };
@@ -337,7 +337,8 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
     const lastEnd = Math.max(...t.map(endMin)); // the latest end, not the latest start
     headline = `${t.length} timed ${t.length === 1 ? "entry" : "entries"}, the first at ${fmt12(toMin(t[0].time)!)}`;
     parts.push(`Today holds ${t.length} timed ${t.length === 1 ? "entry" : "entries"}: the first is ${t[0].title} at ${fmt12(toMin(t[0].time)!)}, and the last ends around ${fmt12(lastEnd)}${lastEnd >= 1440 ? " after midnight" : ""}.`);
-  } else if (opts.partial) { headline = "Nothing timed on the calendars that could be read"; parts.push("Nothing timed is on the calendars that could be read today; at least one calendar could not be read, so the day may not be as open as it looks."); }
+  } else if (occ.some((o) => o.continued)) { const c = occ.find((o) => o.continued)!; headline = `${c.title} continues${c.end ? ` until ${fmt12(toMin(c.end)!)}` : ""}`; parts.push(`${c.title} carries over from an earlier day${c.end ? ` and runs until ${fmt12(toMin(c.end)!)}` : ""}.`); }
+  else if (opts.partial) { headline = "Nothing timed on the calendars that could be read"; parts.push("Nothing timed is on the calendars that could be read today; at least one calendar could not be read, so the day may not be as open as it looks."); }
   else { headline = "An open day: nothing timed"; parts.push("Nothing timed is on your calendars today, so the day’s schedule is yours to write."); }
   if (a.length) parts.push(`All day: ${a.map((o) => o.title).join("; ")}.`);
   if (opts.hasCalendar && free && t.length) parts.push(`Longest open stretch between 8 AM and 8 PM: ${fmt12(free.from)}–${fmt12(free.to)} (${dur(free.minutes)}).`);
@@ -380,7 +381,7 @@ export function morningCards(date: string, ctx: MorningCtx): Card[] {
       lines: [{ text: mentor.counsel }, { label: "Domain", text: mentor.domain }], note: "Counsel is a distilled teaching in our words, not a quotation." },
     { id: "plan", kicker: "Mentor’s plan · Do · Read · Go · Leave", title: "The day, recommended", basis: "guidance",
       lines: rec.map((x) => ({ label: x.label, text: x.text, why: x.why })), note: "Recommendations are standing guidance worked out from your calendar, not facts about your life. Leave-by times are planning assumptions." },
-    { id: "schedule", kicker: "Schedule · as booked", title: t.length || a.length ? "Your day, as booked" : "Nothing booked today", basis: ctx.hasCalendar ? "observed" : "guidance",
+    { id: "schedule", kicker: "Schedule · as booked", title: schedule.length && (t.length || a.length || occ.some((o) => o.continued)) ? "Your day, as booked" : "Nothing booked today", basis: ctx.hasCalendar ? "observed" : "guidance",
       lines: schedule,
       note: readNote },
     { id: "loose", kicker: "Loose ends · next 14 days", title: loose.length ? "Chase these" : "No dated loose ends", basis: ctx.hasCalendar ? "observed" : "guidance",

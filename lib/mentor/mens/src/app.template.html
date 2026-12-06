@@ -283,10 +283,11 @@ let CAL = null; try { CAL = JSON.parse(store.get(LS.cal) || 'null'); } catch { C
 let calYears = {}, calNote = '';
 // v0.6 live page: the server reads your Google calendars after the password check and sends one year at a time.
 // Nothing is stored in this browser; entries are observed (read live), not typed in.
-const LD = { years: {}, loading: {}, failed: {}, readAt: null, readAtIso: null, feeds: null, note: '' };
+const LD = { years: {}, feedsByYear: {}, loading: {}, failed: {}, readAt: null, readAtIso: null, feeds: null, note: '' };
 // with a date: only true once that date's year has been read, so an unread year is never reported as empty
-const partialCal = () => !!(LIVE && LD.feeds && LD.feeds.some((f) => !f.ok));
-const hasCal = (d) => (LIVE ? !!(LD.feeds && LD.feeds.some((f) => f.ok)) && (!d || !!LD.years[d.slice(0, 4)]) : !!CAL);
+const yearFeeds = (d) => (d ? LD.feedsByYear[d.slice(0, 4)] : LD.feeds) || null;
+const partialCal = (d) => { const f = yearFeeds(d); return !!(LIVE && f && f.some((x) => !x.ok)); };
+const hasCal = (d) => { if (!LIVE) return !!CAL; const f = yearFeeds(d); return !!(f && f.some((x) => x.ok)) && (!d || !!LD.years[d.slice(0, 4)]); };
 async function fetchYear(y, force = false) {
   if (!LIVE || LD.loading[y] || (!force && (LD.years[y] || LD.failed[y]))) return;
   LD.loading[y] = true;
@@ -295,11 +296,11 @@ async function fetchYear(y, force = false) {
     if (r.status === 401) { LD.note = 'Your session ended. Open the page again to sign in.'; LD.failed[y] = true; try { window.top.location.assign(LIVE.home); } catch {} return; }
     if (!r.ok) throw Error('HTTP ' + r.status);
     const j = await r.json();
-    LD.years[y] = j.days || {}; LD.feeds = j.feeds || []; LD.readAt = j.readAt || null; LD.readAtIso = j.fetchedAt || null; LD.note = ''; delete LD.failed[y];
+    LD.years[y] = j.days || {}; LD.feeds = j.feeds || []; LD.feedsByYear[y] = LD.feeds; /* feed status kept per year, like the days */ LD.readAt = j.readAt || null; LD.readAtIso = j.fetchedAt || null; LD.note = ''; delete LD.failed[y];
     emit('chronos.calendar.live', { year: y, days: Object.keys(LD.years[y]).length, feeds: LD.feeds.length }, { basis: 'observed', source: 'google-calendar-live' });
-    loadCalDay(bus.date); renderAll();
-  } catch (err) { LD.failed[y] = true; LD.note = 'Could not read your calendar just now (' + err.message + '). Use Refresh to try again.'; renderAll(); }
-  finally { LD.loading[y] = false; }
+    loadCalDay(bus.date);
+  } catch (err) { LD.failed[y] = true; LD.note = 'Could not read your calendar just now (' + err.message + '). Use Refresh to try again.'; }
+  finally { LD.loading[y] = false; renderAll(); } // render the final state once the loading flag is cleared
 }
 function refreshLive() { if (!LIVE) return; for (const y of Object.keys(LD.years).concat(Object.keys(LD.failed))) { delete LD.failed[y]; fetchYear(y, true); } if (!Object.keys(LD.years).length) fetchYear(bus.date.slice(0, 4), true); }
 function calYear(y) {
@@ -326,7 +327,7 @@ function calList(date, max = 6) { const xs = calFor(date); if (!xs.length) retur
   return el('ul', { class: 'mycal' }, xs.slice(0, max).map((o) => el('li', {}, el('time', {}, o.allDay ? 'all day' : o.time), ' ', o.title, o.location ? el('small', {}, ' · ' + o.location) : '')), xs.length > max ? el('li', { class: 'more' }, `+${xs.length - max} more`) : ''); }
 function renderCalSlot(date) {
   if (LIVE) {
-    const feeds = LD.feeds || [], ok = feeds.filter((f) => f.ok), n = Object.values(LD.years[date.slice(0, 4)] || {}).reduce((s, a) => s + a.length, 0);
+    const feeds = yearFeeds(date) || LD.feeds || [], ok = feeds.filter((f) => f.ok), n = Object.values(LD.years[date.slice(0, 4)] || {}).reduce((s, a) => s + a.length, 0);
     const head = !LD.feeds ? el('div', {}, LD.note || 'Reading your calendars…')
       : ok.length ? el('div', {}, el('span', { class: 'badge b-observed' }, 'live'), ` ${ok.length} ${ok.length === 1 ? 'calendar' : 'calendars'} · ${n} entries in ${date.slice(0, 4)}`, LD.readAt ? el('small', {}, ` · read ${LD.readAt}`) : '')
       : el('div', { class: 'warn' }, 'No calendar could be read.');
@@ -366,7 +367,7 @@ const APPS = {
     let items = day.events.map((e) => el('li', {}, `${e.timestamp.slice(11, 16)} — ${e.title} (${e.lane}, simulated)`));
     let node;
     if (hasCal(date)) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
-      const b = G.briefing(date, calFor, { hasCalendar: true, partial: partialCal() }), mine = calFor(date), mw = G.mentorWeek(date);
+      const b = G.briefing(date, calFor, { hasCalendar: true, partial: partialCal(date) }), mine = calFor(date), mw = G.mentorWeek(date);
       items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : o.continued ? 'Ongoing' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
       const recs = el('ul', { class: 'recs' }, G.recommend(date, mine, { hasCalendar: true }).map((r) => el('li', {}, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, el('small', {}, r.why)))));
       if (mode === 'tablet') node = el('article', { class: 'ed tablet' }, el('div', { class: 'kicker' }, 'Inscriptio · ex calendario'), el('h1', {}, 'MENS'), el('div', { class: 'roman' }, W.tabletDate(date)), el('h2', {}, b.headline), el('ul', {}, items), el('div', { class: 'kicker' }, `sub ${mw.mentor.name}`));
@@ -449,7 +450,7 @@ function goSport(sp) { setView('sport'); if (sp.cardio !== undefined) { SP.sessi
 function morningRender(body, date) {
   if (MORN.date !== date) { MORN.date = date; MORN.idx = 0; MORN.id = null; MORN.open = {}; }
   const m = W.moonPhase(date), dl = W.dayLengthHours(40.71, date);
-  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), partial: partialCal(), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
+  const cards = G.morningCards(date, { occFor: calFor, hasCalendar: hasCal(date), partial: partialCal(date), readAt: LD.readAt, sky: { moon: m.name, illum: m.illum, daylight: `New York daylight about ${Math.floor(dl)} h ${Math.round((dl % 1) * 60)} min` } });
   if (MORN.id) { const k = cards.findIndex((x) => x.id === MORN.id); if (k >= 0) MORN.idx = k; }
   MORN.idx = Math.max(0, Math.min(cards.length - 1, MORN.idx)); const c = cards[MORN.idx]; MORN.id = c.id;
   const had = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.ctl : null;
@@ -590,7 +591,7 @@ function renderPlan(date) {
   renderCalSlot(date); renderRooms();
   $('#plan-note').textContent = `Gates and lanes: snapshot ${W.PLAN_SNAPSHOT.asOf.replace('T', ' ')}, ${W.PLAN_SNAPSHOT.basis}, from council files. Not live.`;
 }
-function setPlan(open) { const pb = planEl.querySelector('.pb'); if (!open && pb.contains(document.activeElement)) $('#plan-toggle').focus(); pb.inert = !open; if (!open) pb.setAttribute('inert', ''); else pb.removeAttribute('inert'); planEl.classList.toggle('closed', !open); $('#plan-toggle').textContent = open ? '›' : '‹'; store.set(LS.plan, open ? '1' : '0'); }
+function setPlan(open) { if (!open && planEl.contains(document.activeElement)) { const c = $('#cta-plan'); if (c && c.offsetParent !== null) c.focus(); else document.activeElement.blur(); } planEl.inert = !open; if (!open) planEl.setAttribute('inert', ''); else planEl.removeAttribute('inert'); /* the whole closed panel is off screen: out of the Tab order */ planEl.classList.toggle('closed', !open); $('#plan-toggle').textContent = open ? '›' : '‹'; store.set(LS.plan, open ? '1' : '0'); }
 $('#plan-toggle').onclick = () => setPlan(planEl.classList.contains('closed'));
 setPlan(store.get(LS.plan) !== '0' && innerWidth > 900);
 function footBasis(id) { const live = hasCal();

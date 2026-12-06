@@ -64,6 +64,11 @@ describe("Do · Read · Go · Leave", () => {
     expect(timed([{ ...at("Site shift", "00:00", "10:00"), continued: true }])).toEqual([]);
     expect(briefing("2026-12-07", () => [at("Shift", "09:00", "18:00"), at("Review", "15:00", "16:00")], { hasCalendar: true }).text).toContain("the last ends around 6:00 PM");
   });
+  it("describes a day held by a carried-over booking as booked", () => {
+    const occ = [{ ...at("Site shift", "00:00", "18:00"), continued: true }];
+    expect(briefing("2026-12-08", () => occ, { hasCalendar: true }).headline).toBe("Site shift continues until 6:00 PM");
+    expect(morningCards("2026-12-08", { occFor: () => occ, hasCalendar: true }).find((c) => c.id === "schedule")!.title).toBe("Your day, as booked");
+  });
   it("gives a week that crosses New Year the selected date's school", () => {
     const plan = weekPlan("2025-12-29", () => [], "2026-01-01");
     expect(plan[1].why).toContain("The Builders");

@@ -42,13 +42,14 @@ const ampm = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); ret
 
 /** The page's payload: occurrences by New York date, without ids, plus one line per feed. Addresses never appear. */
 export function livePayload(load: { events: IcsEvent[]; feeds: FeedStatus[]; fetchedAt: Date }, from: string, to: string): LivePayload {
-  const idx = calendarIndex(load.events, from, to), days: Record<string, LiveDay[]> = {};
+  // index from a month earlier so bookings already under way when the range starts still block their days; put() clips to the range
+  const idx = calendarIndex(load.events, addDays(from, -31), to), days: Record<string, LiveDay[]> = {};
   const put = (d: string, x: LiveDay) => { if (d >= from && d <= to) (days[d] ||= []).push(x); };
   for (const [d, list] of Object.entries(idx)) for (const o of list) {
     const base = { title: o.title, ...(o.location ? { location: o.location } : {}), ...(o.source ? { source: o.source } : {}) };
     put(d, { ...base, time: o.time, end: o.end, allDay: o.allDay, ...(o.endDate ? { endDate: o.endDate } : {}) });
     // a timed entry that runs into later days also blocks those days, from midnight, marked as continued
-    if (o.endDate) for (let k = 1, n = Math.min(dayDiff(d, o.endDate), 31); k <= n; k++) { const dd = addDays(d, k); put(dd, { ...base, time: "00:00", end: dd === o.endDate ? o.end : "23:59", allDay: false, continued: true }); }
+    if (o.endDate) for (let k = 1, n = Math.min(dayDiff(d, o.endDate), 31); k <= n; k++) { const dd = addDays(d, k); if (dd === o.endDate && o.end === "00:00") break; /* DTEND is exclusive: ending at midnight leaves the next day free */ put(dd, { ...base, time: "00:00", end: dd === o.endDate ? o.end : "23:59", allDay: false, continued: true }); }
   }
   for (const d in days) days[d].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
   return {
