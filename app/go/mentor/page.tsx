@@ -6,8 +6,9 @@ import { loadCalendar } from "@/lib/mentor/fetch-calendar";
 import { feedAdvice } from "@/lib/mentor/feeds";
 import { addDays, calendarIndex, isCivilDate, monthGrid, toNewYork, type Occurrence } from "@/lib/mentor/ics";
 
-// Private page: the owner's live Google Calendar behind a server-side password (MENS-001 · CHRONOS).
-// Nothing personal is rendered, fetched or sent before the password check passes.
+// Private page: MENS v0.6 and the owner's live Google Calendar behind a server-side password (MENS-001 · CHRONOS).
+// Nothing personal is rendered, fetched or sent before the password check passes. Signed in, the page shows MENS
+// (served by /go/mentor/app, which checks the session again); ?view=calendar keeps the plain month list.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const runtime = "nodejs";
@@ -41,6 +42,16 @@ function Gate({ configured, error }: { configured: boolean; error: boolean }) {
   );
 }
 
+function MensFrame({ date }: { date: string | null }) {
+  return (
+    <div id="mens-frame" className="fixed inset-0 z-[100] bg-[#05080d]">
+      {/* the site header and footer sit behind the full-screen frame: take them out of view and out of the keyboard order */}
+      <style>{"body:has(#mens-frame) > :not(main):not(script){display:none !important}"}</style>
+      <iframe src={`/go/mentor/app${date ? `?date=${date}` : ""}`} title="MENS · Mentor" className="h-full w-full border-0" allow="fullscreen" />
+    </div>
+  );
+}
+
 function Item({ o }: { o: Occurrence }) {
   return (
     <li className="flex gap-3 border-b border-dashed border-white/10 py-1.5 text-sm">
@@ -50,11 +61,12 @@ function Item({ o }: { o: Occurrence }) {
   );
 }
 
-export default async function MentorPage({ searchParams }: { searchParams: Promise<{ m?: string; d?: string; e?: string }> }) {
+export default async function MentorPage({ searchParams }: { searchParams: Promise<{ m?: string; d?: string; e?: string; view?: string }> }) {
   const sp = await searchParams;
   const password = configuredPassword();
   const jar = await cookies();
   if (!verifySession(jar.get(COOKIE_NAME)?.value, password)) return <Gate configured={!!password} error={sp.e === "1"} />;
+  if (sp.view !== "calendar") return <MensFrame date={sp.d && isCivilDate(sp.d) ? sp.d : null} />;
 
   const today = toNewYork(new Date()).date;
   const sel = sp.d && isCivilDate(sp.d) ? sp.d : today;
@@ -82,9 +94,10 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
               <h1 className="font-serif text-3xl">{MONTHS[m - 1]} {y}</h1>
             </div>
             <nav className="flex items-center gap-2 text-sm">
-              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href={`/go/mentor?m=${prev}`} aria-label="Previous month">‹</Link>
-              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href="/go/mentor">Today</Link>
-              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href={`/go/mentor?m=${next}`} aria-label="Next month">›</Link>
+              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href={`/go/mentor?view=calendar&m=${prev}`} aria-label="Previous month">‹</Link>
+              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href="/go/mentor?view=calendar">Today</Link>
+              <Link prefetch={false} className="rounded-md border border-white/15 px-3 py-1 hover:border-sky-400" href={`/go/mentor?view=calendar&m=${next}`} aria-label="Next month">›</Link>
+              <Link prefetch={false} className="rounded-md border border-sky-400/60 px-3 py-1 text-sky-200 hover:border-sky-300" href={`/go/mentor?d=${sel}`}>Open MENS</Link>
               <form method="post" action="/go/mentor/logout"><button className="rounded-md border border-white/15 px-3 py-1 text-white/70 hover:border-rose-400">Lock</button></form>
             </nav>
           </div>
@@ -93,7 +106,7 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
             {grid.map((c) => {
               const items = gridIdx[c.date] ?? [];
               return (
-                <Link prefetch={false} key={c.date} href={`/go/mentor?m=${month}&d=${c.date}`}
+                <Link prefetch={false} key={c.date} href={`/go/mentor?view=calendar&m=${month}&d=${c.date}`}
                   className={`min-h-[86px] rounded-lg border p-1.5 text-left text-xs transition ${c.date === sel ? "border-sky-400 bg-sky-400/10" : "border-white/10 hover:border-white/30"} ${c.inMonth ? "" : "opacity-40"}`}>
                   <span className={`font-mono ${c.date === today ? "rounded bg-sky-400 px-1 text-black" : "text-white/70"}`}>{Number(c.date.slice(8))}</span>
                   <ul className="mt-1 space-y-0.5">

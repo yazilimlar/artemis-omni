@@ -8,7 +8,7 @@ export type IcsEvent = {
   rrule: Record<string, string> | null; exdates: IcsTime[]; recurrenceId: IcsTime | null; cancelled: boolean;
   source?: string; // which calendar the event came from, when several are shown
 };
-export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean; source?: string };
+export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean; source?: string; endDate?: string; mins?: number }; // endDate: set when a timed entry ends on a later New York date; mins: its real length in minutes, which can differ from the clock difference across a clock change
 
 export const ICS_MAX_BYTES = 5 * 1024 * 1024;
 export const TIME_ZONE = "America/New_York";
@@ -202,7 +202,10 @@ export function occurrences(ev: IcsEvent, from: string, to: string, max = 1000):
 }
 
 /** Occurrences in [from, to] (New York dates), grouped by date. Moved or cancelled instances (RECURRENCE-ID) replace their series date; all-day events span to DTEND. */
-export function calendarIndex(events: IcsEvent[], from: string, to: string): Record<string, Occurrence[]> {
+const MAX_OVERLAP_DAYS = 3660; // a timed entry longer than ten years is read as a data error, not looked back to
+/** Occurrences by New York date inside [from, to]. With `overlapping`, a timed entry that starts before `from` but is still
+ *  running on `from` is kept too, under its own start date, so a caller can block the days it covers. */
+export function calendarIndex(events: IcsEvent[], from: string, to: string, opts: { overlapping?: boolean } = {}): Record<string, Occurrence[]> {
   const masters = new Map<string, IcsEvent>();
   for (const e of events) if (!e.recurrenceId) masters.set(e.uid, e);
   const moved = new Map<string, Set<string>>();
@@ -218,7 +221,9 @@ export function calendarIndex(events: IcsEvent[], from: string, to: string): Rec
     const span = allDay && e.end && e.end.date > e.start.date ? dayDiff(e.start.date, e.end.date) : 1;
     const durMin = !allDay && e.end && e.end.time ? (() => { const a = instantOf(e.start) ?? wallMs(e.start.date, e.start.time!), b = instantOf(e.end!) ?? wallMs(e.end!.date, e.end!.time!); return Math.max(0, Math.round((b - a) / 60000)); })() : null;
     // expand one day wider on each side: converting to New York can move a date across midnight
-    const lo = addDays(from, -(span - 1) - 1), hi = addDays(to, 1);
+    // with `overlapping`, each timed entry looks back only as far as its own length reaches, so unrelated series keep their window
+    const back = opts.overlapping && durMin !== null ? Math.min(Math.ceil(durMin / 1440), MAX_OVERLAP_DAYS) : 0;
+    const lo = addDays(from, -(span - 1) - 1 - back), hi = addDays(to, 1);
     for (const d0 of occurrences(e.rrule && !e.recurrenceId ? e : { ...e, rrule: null }, lo, hi)) {
       if (skip && skip.has(d0)) continue;
       if (allDay) {
@@ -227,10 +232,11 @@ export function calendarIndex(events: IcsEvent[], from: string, to: string): Rec
         continue;
       }
       const ny = nyOf(d0, e.start.time, tz);
-      if (ny.date < from || ny.date > to) continue;
-      let endTime: string | null = null;
-      if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); endTime = startMs !== null ? toNewYork(new Date(startMs + durMin * 60000)).time : e.end?.time ?? null; }
-      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source });
+      if (ny.date > to || (ny.date < from && !back)) continue;
+      let endTime: string | null = null, endDate: string | undefined;
+      if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); if (startMs !== null) { const en = toNewYork(new Date(startMs + durMin * 60000)); endTime = en.time; if (en.date > ny.date) endDate = en.date; } else { const iso = new Date(wallMs(d0, e.start.time!) + durMin * 60000).toISOString(); endTime = iso.slice(11, 16); if (iso.slice(0, 10) > ny.date) endDate = iso.slice(0, 10); } } // floating times: wall-clock arithmetic
+      if (ny.date < from && !(endDate && endDate >= from)) continue; // started earlier and already over
+      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source, ...(endDate ? { endDate } : {}), ...(durMin !== null ? { mins: durMin } : {}) });
     }
   }
   for (const d in idx) idx[d].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
