@@ -55,7 +55,7 @@ export async function loadCalendar(opts: CalendarOptions = {}): Promise<Calendar
   // where the iCal fallback for a cut-off Google calendar worked, it replaces that calendar's partial API entries
   const replaced = new Set<string>();
   urls.forEach((u, i) => { const id = icalCalendarId(u), k = id === null ? undefined : apiIndex.get(id); if (k !== undefined && got[i].status.ok) replaced.add(`g${k}|`); });
-  if (replaced.size) for (let k = events.length - 1; k >= 0; k--) if (replaced.has(events[k].uid.slice(0, events[k].uid.indexOf("|") + 1))) events.splice(k, 1);
+  if (replaced.size) { let w = 0; for (const e of events) if (!replaced.has(e.uid.slice(0, e.uid.indexOf("|") + 1))) events[w++] = e; events.length = w; } // one stable pass
   const many = feeds.filter((f) => f.ok).length + got.filter((x) => x.status.ok).length > 1;
   // with more than one calendar, every entry names the calendar it came from
   if (many) { const one = feeds.find((f) => f.ok)?.label; for (let k = 0; k < events.length; k++) if (!events[k].source && one) events[k] = { ...events[k], source: one }; }
