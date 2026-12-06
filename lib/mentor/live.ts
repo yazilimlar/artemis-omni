@@ -13,9 +13,12 @@ export function signedIn(cookie: string | undefined, env: Record<string, string 
 }
 type Jar = { get(name: string): { value: string } | undefined };
 export const cookieOf = (req: { cookies: Jar }) => req.cookies.get(COOKIE_NAME)?.value;
-/** What the calendar loader needs to read through Google: present only after Google sign-in, while its sealed token opens. */
+/** What the calendar loader needs to read through Google: present only in a valid Google session, while its sealed token opens. */
 export function googleFor(jar: Jar, env: Record<string, string | undefined> = process.env): { config: GoogleConfig; refreshToken: string } | null {
-  const config = googleConfig(env), refreshToken = openToken(config, jar.get(TOKEN_COOKIE)?.value);
+  const config = googleConfig(env);
+  // only a live Google session may use the stored token: a password session, or a Google session ended by a change to the list, may not
+  if (!verifyGoogleSession(jar.get(COOKIE_NAME)?.value, config)) return null;
+  const refreshToken = openToken(config, jar.get(TOKEN_COOKIE)?.value);
   return config && refreshToken ? { config, refreshToken } : null;
 }
 

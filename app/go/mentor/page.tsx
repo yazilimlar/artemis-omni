@@ -77,7 +77,7 @@ function Item({ o }: { o: Occurrence }) {
 export default async function MentorPage({ searchParams }: { searchParams: Promise<{ m?: string; d?: string; e?: string; view?: string }> }) {
   const sp = await searchParams;
   const jar = await cookies();
-  if (!signedIn(jar.get(COOKIE_NAME)?.value)) return <Gate password={!!configuredPassword()} google={!!googleConfig()} error={(sp.e && GATE_ERRORS[sp.e]) || null} />;
+  if (!signedIn(jar.get(COOKIE_NAME)?.value)) return <Gate password={!!configuredPassword()} google={!!googleConfig()} error={sp.e && Object.hasOwn(GATE_ERRORS, sp.e) ? GATE_ERRORS[sp.e] : null} />;
   if (sp.view !== "calendar") return <MensFrame date={sp.d && isCivilDate(sp.d) ? sp.d : null} />;
 
   const today = toNewYork(new Date()).date;

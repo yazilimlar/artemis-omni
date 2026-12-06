@@ -2,7 +2,7 @@ import "server-only";
 import { ICS_MAX_BYTES, parseIcs, type IcsEvent } from "./ics";
 import { ICS_URL_ENV } from "./session";
 import { feedKind, feedLabel, feedList, type FeedStatus } from "./feeds";
-import { loadGoogle, refreshAccess, type GoogleConfig } from "./google";
+import { icalCalendarId, loadGoogle, refreshAccess, type GoogleConfig } from "./google";
 
 export type CalendarLoad = { events: IcsEvent[]; feeds: FeedStatus[]; fetchedAt: Date };
 
@@ -32,7 +32,8 @@ export type CalendarOptions = { env?: Record<string, string | undefined>; google
  *  feeds in MENTOR_ICS_URL. The addresses and tokens never reach the browser or the logs. */
 export async function loadCalendar(opts: CalendarOptions = {}): Promise<CalendarLoad> {
   const env = opts.env ?? process.env;
-  const { urls, bad } = feedList(env[ICS_URL_ENV]);
+  const listed = feedList(env[ICS_URL_ENV]), bad = listed.bad;
+  const readViaApi = new Set<string>();
   const feeds: FeedStatus[] = [];
   const events: IcsEvent[] = [];
   const g = opts.google && opts.from && opts.to ? opts.google : null;
@@ -40,11 +41,15 @@ export async function loadCalendar(opts: CalendarOptions = {}): Promise<Calendar
     const token = await refreshAccess(g.config, g.refreshToken);
     const got = token ? await loadGoogle(token, opts.from!, opts.to!) : { events: [], calendars: [], problem: "expired" as const };
     if (got.problem) feeds.push({ ok: false, label: "Google Calendar", kind: "google-api", problem: got.problem === "denied" ? "google_denied" : got.problem === "expired" ? "google_expired" : "unreachable" });
-    for (const c of got.calendars) feeds.push(c.ok ? { ok: true, label: c.label, kind: "google-api", events: c.events } : { ok: false, label: c.label, kind: "google-api", problem: c.status === 403 ? "google_denied" : c.status === 401 ? "google_expired" : "http_error", status: c.status });
+    for (const c of got.calendars) feeds.push(c.ok ? { ok: true, label: c.label, kind: "google-api", events: c.events }
+      : { ok: false, label: c.label, kind: "google-api", problem: c.incomplete ? "google_incomplete" : c.status === 403 ? "google_denied" : c.status === 401 ? "google_expired" : "http_error", ...(c.status ? { status: c.status } : {}) });
     events.push(...got.events);
+    // a Google calendar already read through the API is not read again from its iCal address; a failed one still falls back to it
+    for (const c of got.calendars) if (c.ok) readViaApi.add(c.id.toLowerCase());
   }
-  if (!urls.length && !g) feeds.push({ ok: false, label: "calendar", kind: null, problem: bad ? "bad_address" : "not_configured" });
+  if (!listed.urls.length && !g) feeds.push({ ok: false, label: "calendar", kind: null, problem: bad ? "bad_address" : "not_configured" });
   else if (bad) feeds.push({ ok: false, label: "one entry", kind: null, problem: "bad_address" });
+  const urls = listed.urls.filter((u) => { const id = icalCalendarId(u); return !id || !readViaApi.has(id); });
   const got = await Promise.all(urls.map((u, i) => loadOne(u, i)));
   const many = feeds.filter((f) => f.ok).length + got.filter((x) => x.status.ok).length > 1;
   // with more than one calendar, every entry names the calendar it came from

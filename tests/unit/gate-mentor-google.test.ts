@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { issueSession } from "@/lib/mentor/session";
 import {
-  SCOPES, allowedEmail, authUrl, checkOAuthState, fromGoogle, gTime, googleConfig, idClaims, issueGoogleSession, newOAuthState, openToken, sealToken, verifyGoogleSession,
+  MAX_PAGES, SCOPES, allowedEmail, icalCalendarId, loadGoogle, authUrl, checkOAuthState, fromGoogle, gTime, googleConfig, idClaims, issueGoogleSession, newOAuthState, openToken, sealToken, verifyGoogleSession,
 } from "@/lib/mentor/google";
 import { googleFor, livePayload, signedIn } from "@/lib/mentor/live";
 import { NextRequest } from "next/server";
@@ -71,10 +71,16 @@ describe("the sign-in round trip", () => {
     expect(openToken(C, sealed)).toBe("1//refresh-token-made-up");
     expect(openToken(googleConfig({ ...ENV, MENTOR_GOOGLE_CLIENT_SECRET: "other" }), sealed)).toBeNull();
     expect(openToken(C, sealed.replace(/\.(.)/, (_, c) => `.${c === "A" ? "B" : "A"}`))).toBeNull();
-    const jar = (v?: string) => ({ get: (n: string) => (n === "mentor_gtok" && v ? { value: v } : undefined) });
-    expect(googleFor(jar(sealed), ENV)?.refreshToken).toBe("1//refresh-token-made-up");
-    expect(googleFor(jar(), ENV)).toBeNull();
-    expect(googleFor(jar(sealed), {})).toBeNull();
+    const jar = (tok?: string, session?: string) => ({ get: (n: string) => (n === "mentor_gtok" && tok ? { value: tok } : n === "mentor_session" && session ? { value: session } : undefined) });
+    const gs = issueGoogleSession(C);
+    expect(googleFor(jar(sealed, gs), ENV)?.refreshToken).toBe("1//refresh-token-made-up");
+    expect(googleFor(jar(undefined, gs), ENV)).toBeNull();
+    expect(googleFor(jar(sealed, gs), {})).toBeNull();
+    // only a live Google session may use the token: not a password session, not one ended by a change to the list
+    const PWENV = { ...ENV, MENTOR_PASSWORD: "correct horse battery staple" };
+    expect(googleFor(jar(sealed, issueSession("correct horse battery staple")), PWENV)).toBeNull();
+    expect(googleFor(jar(sealed), ENV)).toBeNull();
+    expect(googleFor(jar(sealed, gs), { ...ENV, MENTOR_GOOGLE_EMAILS: "owner@example.com" })).toBeNull();
   });
   it("sends a return without a matching state back to the gate with no session", async () => {
     const keep = { ...process.env };
@@ -94,6 +100,7 @@ describe("the sign-in round trip", () => {
 });
 
 describe("calendars read through Google", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
   it("turns Google's entries into the same day-by-day payload as the iCal feeds", () => {
     expect(gTime({ dateTime: "2026-12-10T09:00:00-05:00" })).toEqual({ date: "2026-12-10", time: "14:00", tz: "UTC" });
     expect(gTime({ date: "2026-12-25" })).toEqual({ date: "2026-12-25", time: null, tz: null });
@@ -109,6 +116,26 @@ describe("calendars read through Google", () => {
     expect(p.days["2026-12-15"][0]).toMatchObject({ title: "Night pour", time: "00:00", end: "10:00", continued: true });
     expect(p.days["2026-12-11"]).toBeUndefined();
     expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);
+  });
+  it("knows which Google calendar an iCal address belongs to, so it is not read twice", () => {
+    expect(icalCalendarId(new URL("https://calendar.google.com/calendar/ical/owner%40example.com/private-abc/basic.ics"))).toBe("owner@example.com");
+    expect(icalCalendarId(new URL("https://calendar.google.com/calendar/ical/abc%40group.calendar.google.com/public/basic.ics"))).toBe("abc@group.calendar.google.com");
+    expect(icalCalendarId(new URL("https://example.com/ical/owner%40example.com/basic.ics"))).toBeNull();
+  });
+  it("reports a calendar cut off by the page budget, and survives a body that is not JSON", async () => {
+    const page = (items: object[], next?: string) => new Response(JSON.stringify({ items, ...(next ? { nextPageToken: next } : {}) }), { status: 200 });
+    let calls = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.includes("/calendarList")) return new Response(JSON.stringify({ items: [{ id: "big@example.com", summary: "Big", primary: true }, { id: "odd@example.com", summary: "Odd", selected: true }] }));
+      if (url.includes("odd%40example.com")) return new Response("not json", { status: 200 });
+      calls++;
+      return page([{ id: `e${calls}`, summary: "Entry", start: { dateTime: "2026-12-10T14:00:00Z" }, end: { dateTime: "2026-12-10T15:00:00Z" } }], "more");
+    });
+    const r = await loadGoogle("token", "2026-12-01", "2026-12-31");
+    expect(calls).toBe(MAX_PAGES);
+    expect(r.calendars.find((c) => c.label === "Big")).toMatchObject({ ok: false, incomplete: true, events: MAX_PAGES });
+    expect(r.calendars.find((c) => c.label === "Odd")).toMatchObject({ ok: false, status: 0 });
+    expect(r.events).toHaveLength(MAX_PAGES);
   });
   it("keeps the client secret and tokens out of the code and the browser", () => {
     for (const f of ["lib/mentor/google.ts", "app/go/mentor/google/route.ts", "app/go/mentor/google/callback/route.ts", "app/go/mentor/page.tsx"]) {

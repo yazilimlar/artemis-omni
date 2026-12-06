@@ -15,6 +15,7 @@ export const OAUTH_MS = 10 * 60 * 1000;
 export const CALLBACK_PATH = "/go/mentor/google/callback";
 export const SCOPES = ["openid", "email", "https://www.googleapis.com/auth/calendar.readonly"];
 export const MAX_CALENDARS = 12;
+export const MAX_PAGES = 10; // 2,500 entries a page
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/calendar/v3";
@@ -149,10 +150,10 @@ const get = async <T>(url: string, token: string): Promise<{ ok: true; data: T }
   const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
   if (!res) return { ok: false, status: 0 };
   if (!res.ok) return { ok: false, status: res.status };
-  return { ok: true, data: (await res.json()) as T };
+  try { return { ok: true, data: (await res.json()) as T }; } catch { return { ok: false, status: 0 }; } // a body cut off by the timeout, or not JSON
 };
 
-export type GoogleLoad = { events: IcsEvent[]; calendars: { label: string; ok: boolean; events: number; status?: number }[]; problem?: "expired" | "denied" | "unreachable" };
+export type GoogleLoad = { events: IcsEvent[]; calendars: { id: string; label: string; ok: boolean; events: number; status?: number; incomplete?: boolean }[]; problem?: "expired" | "denied" | "unreachable" };
 /** The calendars shown in the owner's Google Calendar (the primary one and any ticked in the side list), for [from, to]. */
 export async function loadGoogle(accessToken: string, from: string, to: string): Promise<GoogleLoad> {
   const list = await get<{ items?: GCal[] }>(`${API}/users/me/calendarList?minAccessRole=reader&maxResults=250`, accessToken);
@@ -164,17 +165,26 @@ export async function loadGoogle(accessToken: string, from: string, to: string):
     const label = (c.summaryOverride || c.summary || `calendar ${i + 1}`).slice(0, 60);
     const items: GEvent[] = [];
     let page: string | undefined;
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < MAX_PAGES; n++) {
       const q = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", timeMin, timeMax, maxResults: "2500", fields: "items(id,summary,location,status,start,end),nextPageToken", ...(page ? { pageToken: page } : {}) });
       const r = await get<{ items?: GEvent[]; nextPageToken?: string }>(`${API}/calendars/${encodeURIComponent(c.id)}/events?${q}`, accessToken);
-      if (!r.ok) return { label, ok: false, status: r.status, items: [] as GEvent[] };
+      if (!r.ok) return { id: c.id, label, ok: false, status: r.status, items: [] as GEvent[], incomplete: false };
       items.push(...(r.data.items ?? []));
       page = r.data.nextPageToken;
       if (!page) break;
     }
-    return { label, ok: true, items };
+    // more pages than the budget: keep what was read, but say the calendar is incomplete rather than read
+    return { id: c.id, label, ok: !page, items, incomplete: !!page };
   }));
   const many = got.length > 1, events: IcsEvent[] = [];
-  got.forEach((g, i) => { if (g.ok) events.push(...fromGoogle(g.items, i, many ? g.label : undefined)); });
-  return { events, calendars: got.map((g) => ({ label: g.label, ok: g.ok, events: g.ok ? fromGoogle(g.items, 0).length : 0, ...(g.ok ? {} : { status: g.status }) })) };
+  got.forEach((g, i) => events.push(...fromGoogle(g.items, i, many ? g.label : undefined)));
+  return { events, calendars: got.map((g) => ({ id: g.id, label: g.label, ok: g.ok, events: fromGoogle(g.items, 0).length, ...(g.incomplete ? { incomplete: true } : g.ok ? {} : { status: g.status }) })) };
+}
+
+/** The calendar an iCal address belongs to, for a Google address (…/calendar/ical/<calendar id>/private-…/basic.ics); else null. */
+export function icalCalendarId(u: URL): string | null {
+  if (!/(^|\.)google\.com$/i.test(u.hostname)) return null;
+  const m = /\/ical\/([^/]+)\//i.exec(u.pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]).toLowerCase(); } catch { return null; }
 }
