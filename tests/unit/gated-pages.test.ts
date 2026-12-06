@@ -62,6 +62,13 @@ describe('client-side encrypted gate pages', () => {
   // The generic "Restricted" gate screen must not leak what sits behind it.
   const restricted = gated.filter((f) => /<title>Restricted<\/title>/.test(fs.readFileSync(f, 'utf8')));
 
+  it('leak-checks a non-empty set of Restricted gate screens, BidRadar included', () => {
+    // Guard against a vacuous pass: if no page matched the Restricted title,
+    // it.each(restricted) below would register zero tests and pass silently.
+    expect(restricted.length).toBeGreaterThan(0);
+    expect(restricted).toContain(path.join('public', 'gowdf', 'bidradar', 'index.html'));
+  });
+
   it.each(restricted)('%s keeps project data out of the readable shell', (file) => {
     const { shell } = parse(file);
     expect(shell.length).toBeLessThan(8000);
