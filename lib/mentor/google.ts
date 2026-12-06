@@ -167,7 +167,7 @@ export async function loadGoogle(accessToken: string, from: string, to: string):
   for (let n = 0; n < LIST_PAGES; n++) {
     const list = await get<{ items?: GCal[]; nextPageToken?: string }>(`${API}/users/me/calendarList?minAccessRole=reader&maxResults=250${listPage ? `&pageToken=${encodeURIComponent(listPage)}` : ""}`, accessToken);
     if (!list.ok) return { events: [], calendars: [], problem: list.status === 401 ? "expired" : list.status === 403 ? "denied" : "unreachable" };
-    all.push(...(list.data.items ?? []));
+    for (const c of list.data.items ?? []) all.push(c);
     listPage = list.data.nextPageToken;
     if (!listPage) break;
   }
@@ -184,7 +184,7 @@ export async function loadGoogle(accessToken: string, from: string, to: string):
       const q = new URLSearchParams({ singleEvents: "true", orderBy: "startTime", timeMin, timeMax, maxResults: "2500", fields: "items(id,summary,location,status,start,end),nextPageToken", ...(page ? { pageToken: page } : {}) });
       const r = await get<{ items?: GEvent[]; nextPageToken?: string }>(`${API}/calendars/${encodeURIComponent(c.id)}/events?${q}`, accessToken);
       if (!r.ok) return { id: c.id, label, ok: false, status: r.status, items: [] as GEvent[], incomplete: false };
-      items.push(...(r.data.items ?? []));
+      for (const it of r.data.items ?? []) items.push(it);
       page = r.data.nextPageToken;
       if (!page) break;
     }
@@ -192,7 +192,7 @@ export async function loadGoogle(accessToken: string, from: string, to: string):
     return { id: c.id, label, ok: !page, items, incomplete: !!page };
   }));
   const many = got.length > 1, events: IcsEvent[] = [];
-  got.forEach((g, i) => events.push(...fromGoogle(g.items, i, many ? g.label : undefined)));
+  got.forEach((g, i) => { for (const e of fromGoogle(g.items, i, many ? g.label : undefined)) events.push(e); }); // no spread: tens of thousands of entries
   return { events, calendars: got.map((g) => ({ id: g.id, label: g.label, ok: g.ok, events: fromGoogle(g.items, 0).length, ...(g.incomplete ? { incomplete: true } : g.ok ? {} : { status: g.status }) })),
     ...(listMore || shown.length > cals.length ? { tooMany: true } : {}) };
 }

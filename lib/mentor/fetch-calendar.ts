@@ -44,7 +44,7 @@ export async function loadCalendar(opts: CalendarOptions = {}): Promise<Calendar
     for (const c of got.calendars) feeds.push(c.ok ? { ok: true, label: c.label, kind: "google-api", events: c.events }
       : { ok: false, label: c.label, kind: "google-api", problem: c.incomplete ? "google_incomplete" : c.status === 403 ? "google_denied" : c.status === 401 ? "google_expired" : "http_error", ...(c.status ? { status: c.status } : {}) });
     if (got.tooMany) feeds.push({ ok: false, label: "Google Calendar", kind: "google-api", problem: "google_too_many" });
-    events.push(...got.events);
+    for (const e of got.events) events.push(e); // one at a time: a spread of this many arguments can overflow the call stack
     // a Google calendar already read through the API is not read again from its iCal address; a failed or cut-off one still falls back to it
     got.calendars.forEach((c, i) => { if (c.ok) readViaApi.add(c.id.toLowerCase()); else apiIndex.set(c.id.toLowerCase(), i); });
   }
