@@ -73,7 +73,7 @@ describe("calendar days for the page", () => {
       "BEGIN:VEVENT", "UID:a2", "SUMMARY:Holiday", "DTSTART;VALUE=DATE:20261225", "DTEND;VALUE=DATE:20261226", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
     const p = livePayload({ events: parseIcs(ics).events, fetchedAt: new Date(Date.UTC(2026, 11, 6, 11, 5)),
       feeds: [{ ok: true, label: "Work", kind: "google-secret", events: 2 }, { ok: false, label: "calendar 2", kind: "google-public", problem: "not_found", status: 404 }] }, "2026-12-01", "2026-12-31");
-    expect(p.days["2026-12-10"]).toEqual([{ title: "Site walk", time: "09:00", end: "10:30", allDay: false, location: "Pier 36" }]);
+    expect(p.days["2026-12-10"]).toEqual([{ title: "Site walk", time: "09:00", end: "10:30", allDay: false, location: "Pier 36", mins: 90 }]);
     expect(p.days["2026-12-25"][0]).toMatchObject({ title: "Holiday", allDay: true });
     expect(p.readAt).toBe("6:05 AM New York time");
     const two = livePayload({ events: parseIcs(["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:b1", "SUMMARY:Night pour", "DTSTART:20261214T230000Z", "DTEND:20261215T150000Z", "END:VEVENT", "END:VCALENDAR"].join("\r\n")).events, fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
@@ -87,6 +87,9 @@ describe("calendar days for the page", () => {
     const floating = livePayload({ events: ev("20261207T090000", "20261208T100000"), fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
     expect(floating.days["2026-12-07"][0]).toMatchObject({ time: "09:00", end: "10:00", endDate: "2026-12-08" });
     expect(floating.days["2026-12-08"][0]).toMatchObject({ continued: true, end: "10:00" }); // floating times keep their end day
+    const fallback = livePayload({ events: ev("20261101T053000Z", "20261101T061500Z"), fetchedAt: new Date(), feeds: [] }, "2026-11-01", "2026-11-30");
+    expect(fallback.days["2026-11-01"][0]).toMatchObject({ time: "01:30", end: "01:15", mins: 45 }); // the autumn hour repeats: the real length travels with it
+    expect(fallback.days["2026-11-01"][0].endDate).toBeUndefined();
     expect(p.feeds[1]).toMatchObject({ ok: false, label: "calendar 2" });
     expect(p.feeds[1].advice).toMatch(/Secret address in iCal format/);
     expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);

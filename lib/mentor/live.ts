@@ -32,7 +32,7 @@ export function parseRange(from: string | null, to: string | null): { from: stri
   return n >= 0 && n < MAX_RANGE_DAYS ? { from, to } : null;
 }
 
-export type LiveDay = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string; endDate?: string; continued?: boolean };
+export type LiveDay = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string; endDate?: string; mins?: number; continued?: boolean };
 export type LivePayload = {
   fetchedAt: string; readAt: string; timeZone: string;
   feeds: { label: string; ok: boolean; events?: number; advice?: string }[];
@@ -47,7 +47,7 @@ export function livePayload(load: { events: IcsEvent[]; feeds: FeedStatus[]; fet
   const put = (d: string, x: LiveDay) => { if (d >= from && d <= to) (days[d] ||= []).push(x); };
   for (const [d, list] of Object.entries(idx)) for (const o of list) {
     const base = { title: o.title, ...(o.location ? { location: o.location } : {}), ...(o.source ? { source: o.source } : {}) };
-    put(d, { ...base, time: o.time, end: o.end, allDay: o.allDay, ...(o.endDate ? { endDate: o.endDate } : {}) });
+    put(d, { ...base, time: o.time, end: o.end, allDay: o.allDay, ...(o.endDate ? { endDate: o.endDate } : {}), ...(o.mins !== undefined ? { mins: o.mins } : {}) });
     // a timed entry that runs into later days also blocks those days, from midnight, marked as continued
     if (o.endDate) for (let k = 1, n = Math.min(dayDiff(d, o.endDate), 31); k <= n; k++) { const dd = addDays(d, k); if (dd === o.endDate && o.end === "00:00") break; /* DTEND is exclusive: ending at midnight leaves the next day free */ put(dd, { ...base, time: "00:00", end: dd === o.endDate ? o.end : "23:59", allDay: false, continued: true }); }
   }

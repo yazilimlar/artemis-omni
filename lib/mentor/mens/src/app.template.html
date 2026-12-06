@@ -537,7 +537,7 @@ const FOCUS_KEYS = ['data-dock', 'data-goal', 'data-date', 'data-open', 'data-we
 function keepFocus(fn) {
   const a = document.activeElement; let sel = null;
   if (a && a !== document.body && a.closest) { const k = FOCUS_KEYS.find((x) => a.hasAttribute(x)); const box = a.closest('.win,#taskbar,#plan,#sport');
-    if (k && box) sel = (box.id ? '#' + box.id + ' ' : '') + `[${k}="${CSS && CSS.escape ? CSS.escape(a.getAttribute(k)) : a.getAttribute(k)}"]`; }
+    if (k && box) sel = (box.id ? '#' + box.id + ' ' : '') + `[${k}="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(a.getAttribute(k)) : a.getAttribute(k)}"]`; }
   const r = fn();
   if (sel && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected)) { const t = document.querySelector(sel); if (t && t.focus) t.focus(); }
   return r;
@@ -563,7 +563,7 @@ function drag(handle, id, kind) {
 }
 for (const [id, app] of Object.entries(APPS)) {
   const body = el('div', { class: 'body' }); const foot = el('div', { class: 'foot' }, el('span', { class: 'fd' }), el('span', { class: 'fb' }, footBasis(id)));
-  const bar = el('div', { class: 'bar' }, el('span', { class: 't' }, app.title), el('button', { title: 'Minimize', 'aria-label': 'Minimize ' + app.title, 'data-min': id, onclick: () => { wm.minimize(id); emit('forvm.window.minimize', { id }); paint(); save(); } }, '–'));
+  const bar = el('div', { class: 'bar' }, el('span', { class: 't' }, app.title), el('button', { title: 'Minimize', 'aria-label': 'Minimize ' + app.title, 'data-min': id, onclick: () => { wm.minimize(id); emit('forvm.window.minimize', { id }); paint(); document.querySelector(`#taskbar [data-dock="${id}"]`)?.focus(); save(); } }, '–')); /* the minimize button is now hidden, so hand focus to the dock button that restores the window */
   const grip = el('div', { class: 'grip', 'aria-hidden': 'true' });
   const n = el('section', { class: 'win', id: 'win-' + id, 'data-app': id, role: 'dialog', 'aria-label': app.title, tabindex: '0' }, bar, body, foot, grip);
   n.addEventListener('pointerdown', () => { wm.focus(id); paint(); });
@@ -916,7 +916,7 @@ function renderSport0() {
     el('button', { 'data-preset': 'Clear', onclick: () => { SP.selected.clear(); renderSport(); } }, 'Clear'));
   const out = $('#sport-out');
   if (SP.cardio) {
-    const zoneRows = W.HR_ZONES.map((z) => el('div', { class: 'zr' + (z.z === SP.zone ? ' on' : '') }, el('span', {}, 'Z' + z.z), el('div', { class: 'bar' }, Object.assign(el('span'), { style: `left:${z.lo - 50}%;width:${(z.hi - z.lo) * 2}%` })), el('span', {}, `${z.lo}–${z.hi}% max`)));
+    const zoneRows = W.HR_ZONES.map((z) => el('div', { class: 'zr' + (z.z === SP.zone ? ' on' : '') }, el('span', {}, 'Z' + z.z), el('div', { class: 'bar' }, Object.assign(el('span'), { style: `left:${(z.lo - 50) * 2}%;width:${(z.hi - z.lo) * 2}%` })), el('span', {}, `${z.lo}–${z.hi}% max`)));
     const sess = W.CARDIO.map((c, i) => el('li', { class: i === SP.session ? 'on' : '' }, el('button', { type: 'button', class: 'sessbtn', 'data-session': String(i), 'aria-pressed': String(i === SP.session), onclick: () => { SP.session = i; SP.zone = c.zone; emit('sport.select', { cardio: true, session: c.name }); renderSport(); } }, el('b', {}, c.name), el('span', { class: 'dose' }, c.dose), el('small', {}, `Zone ${c.zone} · ${c.note}`))));
     out.replaceChildren(el('div', { class: 'sec' }, 'Heart-rate zones (% of your maximum)'), el('div', { class: 'zones' }, zoneRows), el('div', { class: 'sec' }, 'Cardio and running sessions'), el('div', { class: 'wk sess' }, el('ul', {}, sess)));
     const z = W.HR_ZONES.find((x) => x.z === SP.zone); $('#gc-bpm').firstChild.textContent = String(W.illustrativeBpm(SP.zone)); $('#gc-lbl').innerHTML = '';

@@ -58,6 +58,15 @@ describe("Do · Read · Go · Leave", () => {
   it("counts an entry that ends at or before its start as running past midnight", () => {
     expect(freeBlocks([at("Night shift", "09:00", "00:00")])).toEqual([{ from: 480, to: 540, minutes: 60 }]);
   });
+  it("reads an end clock before the start on the autumn clock change by the entry's real length", () => {
+    const repeat = { ...at("Early call", "01:30", "01:15"), mins: 45 };
+    expect(freeBlocks([repeat])).toEqual([{ from: 480, to: 1200, minutes: 720 }]);
+    expect(briefing("2026-11-01", () => [repeat], { hasCalendar: true }).text).toContain("the last ends around 1:15 AM.");
+  });
+  it("never takes a carried-over segment's midnight start for a deadline", () => {
+    const night = { ...at("Night inspection", "00:00", "10:00"), continued: true };
+    expect(recommend("2026-12-08", [night])[0].text).not.toMatch(/before 12:00 AM|Finish and close/);
+  });
   it("treats a booking that runs into the next day as busy on both days, and names the latest end", () => {
     expect(freeBlocks([{ ...at("Site shift", "09:00", "10:00"), endDate: "2026-12-08" }])).toEqual([{ from: 480, to: 540, minutes: 60 }]);
     expect(freeBlocks([{ ...at("Site shift", "00:00", "10:00"), continued: true }]).map((b) => [b.from, b.to])).toEqual([[600, 1200]]);

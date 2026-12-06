@@ -5,7 +5,7 @@
 // Honesty rules carried over from Mentor Calendar 2026 v2: a mentor's counsel is a distilled teaching in our
 // words, never a quotation; a leave-by time is a planning assumption, never a measured route.
 
-export type GuideOcc = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string; endDate?: string; continued?: boolean };
+export type GuideOcc = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string; endDate?: string; mins?: number; continued?: boolean };
 export type Basis = "observed" | "guidance" | "computed" | "curated" | "assumption";
 export type RecLine = { label: "DO" | "READ" | "GO" | "LEAVE"; text: string; why: string; basis: Basis };
 export type Mentor = { name: string; domain: string; color: string; counsel: string };
@@ -159,10 +159,17 @@ export const isDeadline = (o: GuideOcc) => DEADLINE.test(o.title);
 export const isOccasion = (o: GuideOcc) => OCCASION.test(o.title);
 export const isVirtual = (o: GuideOcc) => VIRTUAL.test(o.location || "") || new RegExp(`${W0}(zoom|teams|webex|call)${W1}`, "iu").test(o.title);
 
+/** End of an entry that starts and ends on the same New York date. An end clock at or before the start means a clock change
+ *  (the autumn hour repeats), so the real length decides; with no length known it is read as running past midnight. */
+function spanEnd(o: GuideOcc, s: number, e0: number | null): number {
+  if (e0 === null) return s + (o.mins ?? ASSUMED_EVENT_MIN);
+  if (e0 > s) return e0;
+  return o.mins !== undefined && !o.continued ? s + o.mins : e0 + 1440;
+}
 /** Open stretches between timed entries inside the working day (default 08:00 to 20:00), longest first. */
 export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_END, minLen = 30): { from: number; to: number; minutes: number }[] {
   const lo = toMin(dayStart)!, hi = toMin(dayEnd)!;
-  const busy = occ.filter((o) => !o.allDay && toMin(o.time) !== null).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = o.endDate ? 1440 : e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; /* ends on a later day, or at/before its start: runs past midnight */ return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
+  const busy = occ.filter((o) => !o.allDay && toMin(o.time) !== null).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = o.endDate ? 1440 : spanEnd(o, s, e0); return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
     .filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
   const out: { from: number; to: number; minutes: number }[] = [];
   let cur = lo;
@@ -173,7 +180,7 @@ export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_E
 export const busyMinutes = (occ: GuideOcc[]) => { const lo = toMin(DAY_START)!, hi = toMin(DAY_END)!; return hi - lo - freeBlocks(occ, DAY_START, DAY_END, 1).reduce((s, b) => s + b.minutes, 0); };
 
 /** When an entry ends, in minutes from this day's midnight (past 1440 means after midnight). */
-export function endMin(o: GuideOcc): number { const s = toMin(o.time)!, e0 = toMin(o.end); return o.endDate ? 1440 + (e0 ?? 0) : e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; }
+export function endMin(o: GuideOcc): number { const s = toMin(o.time)!, e0 = toMin(o.end); if (o.endDate) return 1440 + (e0 ?? 0); if (e0 !== null && e0 <= s && o.mins !== undefined && !o.continued) return e0; /* the autumn hour repeats: same day, and the clock reads the end as shown */ return spanEnd(o, s, e0); }
 const label = (o: GuideOcc) => `${o.title}${o.allDay ? "" : o.time ? ` at ${fmt12(toMin(o.time)!)}` : ""}`;
 
 // ---------- Do / Read / Go / Leave ----------
@@ -191,7 +198,7 @@ export function leaveFor(occ: GuideOcc[]): RecLine {
 
 export function recommend(date: string, occ: GuideOcc[], opts: { hasCalendar?: boolean } = {}): RecLine[] {
   const { mentor, school } = mentorWeek(date);
-  const t = timed(occ), dl = occ.find(isDeadline), occasion = occ.find(isOccasion), free = freeBlocks(occ)[0];
+  const t = timed(occ), dl = occ.find((o) => !o.continued && isDeadline(o)), /* a carried-over segment starts at a synthetic midnight, not a deadline */ occasion = occ.find(isOccasion), free = freeBlocks(occ)[0];
   const weekday = dow(date) >= 1 && dow(date) <= 5;
   let doL: RecLine;
   if (dl) doL = { label: "DO", text: `Finish and close ${dl.title}${dl.allDay ? "" : ` before ${fmt12(toMin(dl.time)!)}`}`, why: "A dated item that reads like a deadline is on your calendar today; the rest of the day bends around it.", basis: "observed" };
@@ -216,7 +223,7 @@ export function weekPlan(monday: string, occFor: (d: string) => GuideOcc[], refD
   let first: [string, GuideOcc] | null = null, firstOut: [string, GuideOcc] | null = null, dlCount = 0;
   for (let i = 0; i < 7; i++) {
     const d = gAddDays(monday, i), xs = occFor(d);
-    for (const o of xs) if (isDeadline(o)) dlCount++;
+    for (const o of xs) if (!o.continued && isDeadline(o)) dlCount++;
     if (!first && xs.length) first = [d, timed(xs)[0] || xs[0]];
     const out = timed(xs).find((o) => !isVirtual(o)); if (!firstOut && out) firstOut = [d, out];
   }

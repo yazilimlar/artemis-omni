@@ -8,7 +8,7 @@ export type IcsEvent = {
   rrule: Record<string, string> | null; exdates: IcsTime[]; recurrenceId: IcsTime | null; cancelled: boolean;
   source?: string; // which calendar the event came from, when several are shown
 };
-export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean; source?: string; endDate?: string }; // endDate: set when a timed entry ends on a later New York date
+export type Occurrence = { uid: string; title: string; location: string; date: string; time: string | null; end: string | null; allDay: boolean; source?: string; endDate?: string; mins?: number }; // endDate: set when a timed entry ends on a later New York date; mins: its real length in minutes, which can differ from the clock difference across a clock change
 
 export const ICS_MAX_BYTES = 5 * 1024 * 1024;
 export const TIME_ZONE = "America/New_York";
@@ -230,7 +230,7 @@ export function calendarIndex(events: IcsEvent[], from: string, to: string): Rec
       if (ny.date < from || ny.date > to) continue;
       let endTime: string | null = null, endDate: string | undefined;
       if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); if (startMs !== null) { const en = toNewYork(new Date(startMs + durMin * 60000)); endTime = en.time; if (en.date > ny.date) endDate = en.date; } else { const iso = new Date(wallMs(d0, e.start.time!) + durMin * 60000).toISOString(); endTime = iso.slice(11, 16); if (iso.slice(0, 10) > ny.date) endDate = iso.slice(0, 10); } } // floating times: wall-clock arithmetic
-      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source, ...(endDate ? { endDate } : {}) });
+      (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source, ...(endDate ? { endDate } : {}), ...(durMin !== null ? { mins: durMin } : {}) });
     }
   }
   for (const d in idx) idx[d].sort((a, b) => (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
