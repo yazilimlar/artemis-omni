@@ -1,16 +1,23 @@
 // Shared pieces for the MENS live page at /go/mentor/app: who is signed in, the private response headers,
 // and the day-by-day calendar payload the page reads. Pure apart from the session check, which reads the cookie.
 import { COOKIE_NAME, configuredPassword, verifySession } from "./session";
+import { TOKEN_COOKIE, googleConfig, openToken, verifyGoogleSession, type GoogleConfig } from "./google";
 import { feedAdvice, type FeedStatus } from "./feeds";
 import { addDays, calendarIndex, dayDiff, isCivilDate, toNewYork, type IcsEvent } from "./ics";
 
 export const MAX_RANGE_DAYS = 400;
 
-/** True only with a valid, unexpired session cookie for the configured password (fails closed). */
+/** True only with a valid, unexpired session cookie, from the password or from Google sign-in (fails closed). */
 export function signedIn(cookie: string | undefined, env: Record<string, string | undefined> = process.env): boolean {
-  return verifySession(cookie, configuredPassword(env));
+  return verifySession(cookie, configuredPassword(env)) || verifyGoogleSession(cookie, googleConfig(env));
 }
-export const cookieOf = (req: { cookies: { get(name: string): { value: string } | undefined } }) => req.cookies.get(COOKIE_NAME)?.value;
+type Jar = { get(name: string): { value: string } | undefined };
+export const cookieOf = (req: { cookies: Jar }) => req.cookies.get(COOKIE_NAME)?.value;
+/** What the calendar loader needs to read through Google: present only after Google sign-in, while its sealed token opens. */
+export function googleFor(jar: Jar, env: Record<string, string | undefined> = process.env): { config: GoogleConfig; refreshToken: string } | null {
+  const config = googleConfig(env), refreshToken = openToken(config, jar.get(TOKEN_COOKIE)?.value);
+  return config && refreshToken ? { config, refreshToken } : null;
+}
 
 /** Headers for anything personal or private: never cached by a shared cache, never indexed, no referrer. */
 export const PRIVATE_HEADERS: Record<string, string> = {

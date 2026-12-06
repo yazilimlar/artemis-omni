@@ -2,6 +2,7 @@ import "server-only";
 import { ICS_MAX_BYTES, parseIcs, type IcsEvent } from "./ics";
 import { ICS_URL_ENV } from "./session";
 import { feedKind, feedLabel, feedList, type FeedStatus } from "./feeds";
+import { loadGoogle, refreshAccess, type GoogleConfig } from "./google";
 
 export type CalendarLoad = { events: IcsEvent[]; feeds: FeedStatus[]; fetchedAt: Date };
 
@@ -25,16 +26,31 @@ async function loadOne(u: URL, i: number): Promise<{ events: IcsEvent[]; status:
   } catch { return { events: [], status: { ok: false, label, kind, problem: "not_calendar" } }; }
 }
 
-/** Fetch the owner's private iCal feeds on the server. The addresses stay in MENTOR_ICS_URL and never reach the browser or the logs. */
-export async function loadCalendar(env: Record<string, string | undefined> = process.env): Promise<CalendarLoad> {
+export type CalendarOptions = { env?: Record<string, string | undefined>; google?: { config: GoogleConfig; refreshToken: string } | null; from?: string; to?: string };
+
+/** Fetch the owner's calendars on the server: through Google when signed in with Google, and from any private iCal
+ *  feeds in MENTOR_ICS_URL. The addresses and tokens never reach the browser or the logs. */
+export async function loadCalendar(opts: CalendarOptions = {}): Promise<CalendarLoad> {
+  const env = opts.env ?? process.env;
   const { urls, bad } = feedList(env[ICS_URL_ENV]);
   const feeds: FeedStatus[] = [];
   const events: IcsEvent[] = [];
-  if (!urls.length) feeds.push({ ok: false, label: "calendar", kind: null, problem: bad ? "bad_address" : "not_configured" });
+  const g = opts.google && opts.from && opts.to ? opts.google : null;
+  if (g) {
+    const token = await refreshAccess(g.config, g.refreshToken);
+    const got = token ? await loadGoogle(token, opts.from!, opts.to!) : { events: [], calendars: [], problem: "expired" as const };
+    if (got.problem) feeds.push({ ok: false, label: "Google Calendar", kind: "google-api", problem: got.problem === "denied" ? "google_denied" : got.problem === "expired" ? "google_expired" : "unreachable" });
+    for (const c of got.calendars) feeds.push(c.ok ? { ok: true, label: c.label, kind: "google-api", events: c.events } : { ok: false, label: c.label, kind: "google-api", problem: c.status === 403 ? "google_denied" : c.status === 401 ? "google_expired" : "http_error", status: c.status });
+    events.push(...got.events);
+  }
+  if (!urls.length && !g) feeds.push({ ok: false, label: "calendar", kind: null, problem: bad ? "bad_address" : "not_configured" });
   else if (bad) feeds.push({ ok: false, label: "one entry", kind: null, problem: "bad_address" });
   const got = await Promise.all(urls.map((u, i) => loadOne(u, i)));
-  got.forEach((g, i) => { feeds.push(g.status); const source = g.status.ok && urls.length > 1 ? g.status.label : undefined; for (const e of g.events) events.push({ ...e, uid: `${i}|${e.uid}`, source }); });
-  // one line per request for the owner's Vercel logs: kinds, counts and problems only, never an address or an event
-  console.info(`[mentor] feeds=${urls.length} bad=${bad} ` + feeds.map((f) => (f.ok ? `${f.kind}:ok:${f.events}` : `${f.kind ?? "-"}:${f.problem}${f.status ? `:${f.status}` : ""}`)).join(" "));
+  const many = feeds.filter((f) => f.ok).length + got.filter((x) => x.status.ok).length > 1;
+  // with more than one calendar, every entry names the calendar it came from
+  if (many) { const one = feeds.find((f) => f.ok)?.label; for (let k = 0; k < events.length; k++) if (!events[k].source && one) events[k] = { ...events[k], source: one }; }
+  got.forEach((x, i) => { feeds.push(x.status); const source = x.status.ok && many ? x.status.label : undefined; for (const e of x.events) events.push({ ...e, uid: `${i}|${e.uid}`, source }); });
+  // one line per request for the owner's Vercel logs: kinds, counts and problems only, never an address, a token or an event
+  console.info(`[mentor] google=${g ? 1 : 0} feeds=${urls.length} bad=${bad} ` + feeds.map((f) => (f.ok ? `${f.kind}:ok:${f.events}` : `${f.kind ?? "-"}:${f.problem}${f.status ? `:${f.status}` : ""}`)).join(" "));
   return { events, feeds, fetchedAt: new Date() };
 }

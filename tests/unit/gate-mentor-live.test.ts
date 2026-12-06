@@ -26,7 +26,7 @@ describe("MENS live page gate", () => {
       const src = fs.readFileSync(f, "utf8");
       const gate = src.indexOf("if (!signedIn(cookieOf(request)))");
       expect(gate).toBeGreaterThan(0);
-      for (const sensitive of ["MENS_APP_HTML, {", "await loadCalendar()", "MENS_ANATOMY_JSON, {"]) { const i = src.indexOf(sensitive); if (i >= 0) expect(gate).toBeLessThan(i); }
+      for (const sensitive of ["MENS_APP_HTML, {", "await loadCalendar(", "MENS_ANATOMY_JSON, {"]) { const i = src.indexOf(sensitive); if (i >= 0) expect(gate).toBeLessThan(i); }
       expect(src).toContain("PRIVATE_HEADERS");
     }
     expect(PRIVATE_HEADERS["Cache-Control"]).toMatch(/private/);
@@ -55,7 +55,8 @@ describe("MENS live page gate", () => {
   });
   it("frames MENS only after the password check on /go/mentor", () => {
     const page = fs.readFileSync("app/go/mentor/page.tsx", "utf8");
-    expect(page.indexOf("verifySession(")).toBeLessThan(page.indexOf("<MensFrame"));
+    expect(page.indexOf("if (!signedIn(")).toBeGreaterThan(0);
+    expect(page.indexOf("if (!signedIn(")).toBeLessThan(page.indexOf("<MensFrame"));
     expect(page).toContain("body:has(#mens-frame) > :not(main)"); // site header and footer leave the keyboard order behind the frame
   });
 });
