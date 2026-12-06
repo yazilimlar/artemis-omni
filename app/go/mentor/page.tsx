@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createMetadata } from "@/lib/seo/metadata";
-import { COOKIE_NAME, configuredPassword, verifySession } from "@/lib/mentor/session";
+import { COOKIE_NAME, configuredPassword } from "@/lib/mentor/session";
+import { googleConfig } from "@/lib/mentor/google";
+import { googleFor, signedIn } from "@/lib/mentor/live";
 import { loadCalendar } from "@/lib/mentor/fetch-calendar";
 import { feedAdvice } from "@/lib/mentor/feeds";
 import { addDays, calendarIndex, isCivilDate, monthGrid, toNewYork, type Occurrence } from "@/lib/mentor/ics";
 
-// Private page: MENS v0.6 and the owner's live Google Calendar behind a server-side password (MENS-001 · CHRONOS).
-// Nothing personal is rendered, fetched or sent before the password check passes. Signed in, the page shows MENS
+// Private page: MENS v0.6 and the owner's live Google Calendar behind a server-side password or Sign in with Google
+// (MENS-001 · CHRONOS). Nothing personal is rendered, fetched or sent before the session check passes. Signed in, the page shows MENS
 // (served by /go/mentor/app, which checks the session again); ?view=calendar keeps the plain month list.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,23 +22,34 @@ const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const longDate = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const shell = "min-h-dvh bg-[#05080d] px-4 pb-16 pt-28 text-[#e8eefc] sm:px-8";
 
-function Gate({ configured, error }: { configured: boolean; error: boolean }) {
+const GATE_ERRORS: Record<string, string> = {
+  "1": "That password didn\u2019t work.",
+  g1: "Google sign-in didn\u2019t finish. Try again.",
+  g2: "That Google account isn\u2019t allowed here.",
+};
+
+function Gate({ password, google, error }: { password: boolean; google: boolean; error: string | null }) {
   return (
     <main className={shell}>
       <section className="mx-auto max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur">
         <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/50">MENS · Mentor</p>
         <h1 className="mt-2 font-serif text-3xl">Private calendar</h1>
-        {configured ? (
-          <form method="post" action="/go/mentor/login" className="mt-6 space-y-3">
+        {error ? <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p> : null}
+        {google ? (
+          <a href="/go/mentor/google" className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-white/20 bg-white px-3 py-2 font-medium text-black hover:bg-white/90">
+            <span aria-hidden="true" className="font-bold text-[#4285F4]">G</span> Sign in with Google
+          </a>
+        ) : null}
+        {google && password ? <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-white/40">or</p> : null}
+        {password ? (
+          <form method="post" action="/go/mentor/login" className={`${google ? "mt-2" : "mt-6"} space-y-3`}>
             <label className="block text-sm text-white/70" htmlFor="mentor-password">Password</label>
-            <input id="mentor-password" name="password" type="password" required autoComplete="current-password" autoFocus
+            <input id="mentor-password" name="password" type="password" required autoComplete="current-password" autoFocus={!google}
               className="w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-base outline-none focus:border-sky-400" />
-            {error ? <p className="text-sm text-rose-300" role="alert">That password didn&apos;t work.</p> : null}
             <button type="submit" className="w-full rounded-lg bg-sky-500/90 px-3 py-2 font-medium text-black hover:bg-sky-400">Open</button>
           </form>
-        ) : (
-          <p className="mt-6 text-sm text-white/70">This page is not switched on yet.</p>
-        )}
+        ) : null}
+        {!password && !google ? <p className="mt-6 text-sm text-white/70">This page is not switched on yet.</p> : null}
       </section>
     </main>
   );
@@ -63,9 +76,8 @@ function Item({ o }: { o: Occurrence }) {
 
 export default async function MentorPage({ searchParams }: { searchParams: Promise<{ m?: string; d?: string; e?: string; view?: string }> }) {
   const sp = await searchParams;
-  const password = configuredPassword();
   const jar = await cookies();
-  if (!verifySession(jar.get(COOKIE_NAME)?.value, password)) return <Gate configured={!!password} error={sp.e === "1"} />;
+  if (!signedIn(jar.get(COOKIE_NAME)?.value)) return <Gate password={!!configuredPassword()} google={!!googleConfig()} error={sp.e && Object.hasOwn(GATE_ERRORS, sp.e) ? GATE_ERRORS[sp.e] : null} />;
   if (sp.view !== "calendar") return <MensFrame date={sp.d && isCivilDate(sp.d) ? sp.d : null} />;
 
   const today = toNewYork(new Date()).date;
@@ -75,7 +87,9 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
   const grid = monthGrid(y, m);
   const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
   const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
-  const cal = await loadCalendar();
+  const lo = [grid[0].date, today, sel].sort()[0], hi = [grid[41].date, addDays(today, 13), sel].sort()[2];
+  const viaGoogle = googleFor(jar);
+  const cal = await loadCalendar({ google: viaGoogle, from: lo, to: hi });
   // each panel gets its own small window, so browsing far back or ahead never crowds out another panel
   const gridIdx = calendarIndex(cal.events, grid[0].date, grid[41].date);
   const upIdx = calendarIndex(cal.events, today, addDays(today, 13));
@@ -134,7 +148,7 @@ export default async function MentorPage({ searchParams }: { searchParams: Promi
               ? <p key={i}>Observed · read <span className="text-white/80">{f.label}</span> live from Google Calendar at {toNewYork(cal.fetchedAt).time} New York time ({f.events} {f.events === 1 ? "entry" : "entries"}).</p>
               : <p key={i} className="text-amber-200" role="status"><span className="text-white/80">{f.label}</span> couldn&apos;t be read. {feedAdvice(f)}</p>)}
             {readOk.length && monthEmpty ? (
-              <p className="text-white/70">Nothing in {MONTHS[m - 1]} on {readOk.length === 1 ? "this calendar" : "these calendars"}. Google gives each calendar its own secret address, so events kept on another calendar (for example Work or Gym) only show when that calendar&apos;s &quot;Secret address in iCal format&quot; is added to MENTOR_ICS_URL too, separated by a comma.</p>
+              <p className="text-white/70">Nothing in {MONTHS[m - 1]} on {readOk.length === 1 ? "this calendar" : "these calendars"}. {viaGoogle ? "Through Google sign-in the page reads the calendars ticked in your Google Calendar side list, so tick any calendar you want shown here." : <>Google gives each calendar its own secret address, so events kept on another calendar (for example Work or Gym) only show when that calendar&apos;s &quot;Secret address in iCal format&quot; is added to MENTOR_ICS_URL too, separated by a comma. Signing in with Google reads them all without addresses.</>}</p>
             ) : null}
             <p>Times are New York time.</p>
           </section>

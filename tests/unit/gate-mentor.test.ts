@@ -36,10 +36,10 @@ describe("mentor password gate", () => {
 
   it("checks the password before any calendar data is loaded, and keeps secrets out of the page", () => {
     const page = fs.readFileSync("app/go/mentor/page.tsx", "utf8");
-    expect(page.indexOf("verifySession(")).toBeGreaterThan(0);
-    expect(page.indexOf("verifySession(")).toBeLessThan(page.indexOf("await loadCalendar()"));
+    expect(page.indexOf("if (!signedIn(")).toBeGreaterThan(0);
+    expect(page.indexOf("if (!signedIn(")).toBeLessThan(page.indexOf("await loadCalendar("));
     expect(page).toContain("noIndex: true");
-    for (const f of ["app/go/mentor/page.tsx", "lib/mentor/session.ts", "lib/mentor/fetch-calendar.ts", "app/go/mentor/login/route.ts"]) {
+    for (const f of ["app/go/mentor/page.tsx", "lib/mentor/session.ts", "lib/mentor/fetch-calendar.ts", "app/go/mentor/login/route.ts", "lib/mentor/google.ts", "app/go/mentor/google/route.ts", "app/go/mentor/google/callback/route.ts"]) {
       const src = fs.readFileSync(f, "utf8");
       expect(src).not.toMatch(/calendar\.google\.com\/calendar\/ical\/[^"`\s]+\/private-/);
       expect(src).not.toMatch(/"use client"/);

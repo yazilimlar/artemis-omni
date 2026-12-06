@@ -3,8 +3,8 @@
 
 export const MAX_FEEDS = 12;
 
-export type FeedKind = "google-secret" | "google-public" | "google-not-ical" | "ics";
-export type FeedProblem = "not_configured" | "bad_address" | "not_ical" | "not_found" | "http_error" | "unreachable" | "not_calendar" | "too_big";
+export type FeedKind = "google-secret" | "google-public" | "google-not-ical" | "ics" | "google-api";
+export type FeedProblem = "not_configured" | "bad_address" | "not_ical" | "not_found" | "http_error" | "unreachable" | "not_calendar" | "too_big" | "google_expired" | "google_denied" | "google_incomplete" | "google_too_many";
 export type FeedStatus =
   | { ok: true; label: string; kind: FeedKind; events: number }
   | { ok: false; label: string; kind: FeedKind | null; problem: FeedProblem; status?: number };
@@ -54,5 +54,9 @@ export function feedAdvice(s: Extract<FeedStatus, { ok: false }>): string {
     case "unreachable": return "The calendar server didn't answer in time. Reload to try again.";
     case "not_calendar": return "The address answered, but not with a calendar. Use the \"Secret address in iCal format\".";
     case "too_big": return "This calendar is larger than 5 MB, so it was skipped.";
+    case "google_expired": return "Google no longer accepts this sign-in. Lock the page and sign in with Google again.";
+    case "google_denied": return "Google refused to share this calendar. Sign in with Google again and tick the calendar permission.";
+    case "google_too_many": return "More calendars are ticked in Google Calendar than the page reads (12), so some are left out. Untick the ones you don't need here.";
+    case "google_incomplete": return "This calendar holds more entries in this stretch than the page reads at once (25,000), so some are missing.";
   }
 }
