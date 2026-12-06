@@ -103,19 +103,26 @@ export async function refreshAccess(c: GoogleConfig, refreshToken: string): Prom
 }
 
 // ---------- the refresh token cookie (AES-256-GCM, key from the client secret) ----------
-const tokenKey = (c: GoogleConfig) => sha(`mens-mentor-gtok-v1|${c.clientSecret}`);
-export function sealToken(c: GoogleConfig, token: string): string {
+// The sealed value carries the account it belongs to and the expiry of the session it was issued with, so it opens
+// only beside that very session cookie and only while that account is still on the allowed list.
+const tokenKey = (c: GoogleConfig) => sha(`mens-mentor-gtok-v2|${c.clientSecret}`);
+export const sessionExpiry = (cookie: string | undefined): number | null => { const m = cookie ? /^g\.(\d{13})\./.exec(cookie) : null; return m ? Number(m[1]) : null; };
+export function sealToken(c: GoogleConfig, token: string, email: string, sessionExp: number): string {
   const iv = randomBytes(12), ci = createCipheriv("aes-256-gcm", tokenKey(c), iv);
-  const body = Buffer.concat([ci.update(token, "utf8"), ci.final()]);
+  const body = Buffer.concat([ci.update(JSON.stringify({ t: token, e: email, x: sessionExp }), "utf8"), ci.final()]);
   return `${b64u(iv)}.${b64u(body)}.${b64u(ci.getAuthTag())}`;
 }
-export function openToken(c: GoogleConfig | null, sealed: string | undefined): string | null {
-  const m = sealed && c ? /^([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{1,2048})\.([A-Za-z0-9_-]{22})$/.exec(sealed) : null;
-  if (!m || !c) return null;
+/** The refresh token, only for the session it was issued with, before that session's expiry, for an account still allowed. */
+export function openToken(c: GoogleConfig | null, sealed: string | undefined, sessionCookie: string | undefined, now = Date.now()): string | null {
+  const m = sealed && c ? /^([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{1,3072})\.([A-Za-z0-9_-]{22})$/.exec(sealed) : null;
+  const exp = sessionExpiry(sessionCookie);
+  if (!m || !c || exp === null) return null;
   try {
     const de = createDecipheriv("aes-256-gcm", tokenKey(c), Buffer.from(m[1], "base64url"));
     de.setAuthTag(Buffer.from(m[3], "base64url"));
-    return Buffer.concat([de.update(Buffer.from(m[2], "base64url")), de.final()]).toString("utf8");
+    const v = JSON.parse(Buffer.concat([de.update(Buffer.from(m[2], "base64url")), de.final()]).toString("utf8")) as { t?: unknown; e?: unknown; x?: unknown };
+    if (typeof v.t !== "string" || typeof v.e !== "string" || v.x !== exp || !(exp > now) || !c.allowed.includes(v.e)) return null;
+    return v.t;
   } catch { return null; }
 }
 

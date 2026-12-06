@@ -65,14 +65,18 @@ describe("the sign-in round trip", () => {
     expect(checkOAuthState(undefined, st.state)).toBeNull();
     expect(checkOAuthState(st.cookie, null)).toBeNull();
   });
-  it("keeps the Google token sealed in its cookie", () => {
-    const sealed = sealToken(C, "1//refresh-token-made-up");
+  it("keeps the Google token sealed, bound to its account and its own session", () => {
+    const gs = issueGoogleSession(C), exp = Number(gs.split(".")[1]);
+    const sealed = sealToken(C, "1//refresh-token-made-up", "owner@example.com", exp);
     expect(sealed).not.toContain("refresh");
-    expect(openToken(C, sealed)).toBe("1//refresh-token-made-up");
-    expect(openToken(googleConfig({ ...ENV, MENTOR_GOOGLE_CLIENT_SECRET: "other" }), sealed)).toBeNull();
-    expect(openToken(C, sealed.replace(/\.(.)/, (_, c) => `.${c === "A" ? "B" : "A"}`))).toBeNull();
+    expect(openToken(C, sealed, gs)).toBe("1//refresh-token-made-up");
+    expect(openToken(googleConfig({ ...ENV, MENTOR_GOOGLE_CLIENT_SECRET: "other" }), sealed, gs)).toBeNull();
+    expect(openToken(C, sealed.replace(/\.(.)/, (_, c) => `.${c === "A" ? "B" : "A"}`), gs)).toBeNull();
+    // a saved token replayed beside a newer session, after its session ended, or for an account taken off the list stays shut
+    expect(openToken(C, sealed, issueGoogleSession(C, Date.now() + 5000))).toBeNull();
+    expect(openToken(C, sealed, gs, exp + 1)).toBeNull();
+    expect(openToken(googleConfig({ ...ENV, MENTOR_GOOGLE_EMAILS: "second@example.org" }), sealed, gs)).toBeNull();
     const jar = (tok?: string, session?: string) => ({ get: (n: string) => (n === "mentor_gtok" && tok ? { value: tok } : n === "mentor_session" && session ? { value: session } : undefined) });
-    const gs = issueGoogleSession(C);
     expect(googleFor(jar(sealed, gs), ENV)?.refreshToken).toBe("1//refresh-token-made-up");
     expect(googleFor(jar(undefined, gs), ENV)).toBeNull();
     expect(googleFor(jar(sealed, gs), {})).toBeNull();

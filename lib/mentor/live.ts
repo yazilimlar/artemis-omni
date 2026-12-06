@@ -17,8 +17,9 @@ export const cookieOf = (req: { cookies: Jar }) => req.cookies.get(COOKIE_NAME)?
 export function googleFor(jar: Jar, env: Record<string, string | undefined> = process.env): { config: GoogleConfig; refreshToken: string } | null {
   const config = googleConfig(env);
   // only a live Google session may use the stored token: a password session, or a Google session ended by a change to the list, may not
-  if (!verifyGoogleSession(jar.get(COOKIE_NAME)?.value, config)) return null;
-  const refreshToken = openToken(config, jar.get(TOKEN_COOKIE)?.value);
+  const session = jar.get(COOKIE_NAME)?.value;
+  if (!verifyGoogleSession(session, config)) return null;
+  const refreshToken = openToken(config, jar.get(TOKEN_COOKIE)?.value, session);
   return config && refreshToken ? { config, refreshToken } : null;
 }
 
