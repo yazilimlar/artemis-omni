@@ -229,7 +229,7 @@ export function calendarIndex(events: IcsEvent[], from: string, to: string): Rec
       const ny = nyOf(d0, e.start.time, tz);
       if (ny.date < from || ny.date > to) continue;
       let endTime: string | null = null, endDate: string | undefined;
-      if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); if (startMs !== null) { const en = toNewYork(new Date(startMs + durMin * 60000)); endTime = en.time; if (en.date > ny.date) endDate = en.date; } else endTime = e.end?.time ?? null; }
+      if (durMin !== null) { const startMs = instantOf({ date: d0, time: e.start.time, tz }); if (startMs !== null) { const en = toNewYork(new Date(startMs + durMin * 60000)); endTime = en.time; if (en.date > ny.date) endDate = en.date; } else { const iso = new Date(wallMs(d0, e.start.time!) + durMin * 60000).toISOString(); endTime = iso.slice(11, 16); if (iso.slice(0, 10) > ny.date) endDate = iso.slice(0, 10); } } // floating times: wall-clock arithmetic
       (idx[ny.date] ||= []).push({ uid: e.uid, title: e.title, location: e.location, date: ny.date, time: ny.time, end: endTime, allDay: false, source: e.source, ...(endDate ? { endDate } : {}) });
     }
   }

@@ -196,6 +196,7 @@ export function recommend(date: string, occ: GuideOcc[], opts: { hasCalendar?: b
   let doL: RecLine;
   if (dl) doL = { label: "DO", text: `Finish and close ${dl.title}${dl.allDay ? "" : ` before ${fmt12(toMin(dl.time)!)}`}`, why: "A dated item that reads like a deadline is on your calendar today; the rest of the day bends around it.", basis: "observed" };
   else if ((t.length || occ.some((o) => o.continued)) && free && free.minutes >= 90) doL = { label: "DO", text: `Protect ${fmt12(free.from)}–${fmt12(free.to)} for one piece of deep work`, why: `The longest open stretch between your entries today (${dur(free.minutes)}). Unclaimed time gets spent by other people’s priorities.`, basis: "computed" };
+  else if (!t.length && occ.some((o) => o.continued)) { const c = occ.find((o) => o.continued)!; doL = { label: "DO", text: `Give the day to ${c.title}${c.end ? `, which runs until ${fmt12(toMin(c.end)!)}` : ""}`, why: "A booking carried over from an earlier day holds most of today; no long open stretch is left.", basis: "observed" }; }
   else if (t.length) doL = { label: "DO", text: `Be fully ready for ${label(t[0])}`, why: "Today is mostly booked; the mentor’s rule is to prepare the first fixed point well and let it carry the rest.", basis: "observed" };
   else if (weekday) doL = { label: "DO", text: "Protect one deep-work block before anything else touches the day", why: `${opts.hasCalendar ? "Nothing timed is on your calendars today." : "No calendar is connected."} A weekday with no protected block is spent by other people’s priorities.`, basis: "guidance" };
   else doL = { label: "DO", text: SCHOOL_DO[school.name], why: `Standing guidance from ${mentor.name} and ${school.name} for a day with no fixed entry.`, basis: "guidance" };
@@ -334,7 +335,7 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
   let headline: string;
   if (!opts.hasCalendar) { headline = "No calendar connected"; parts.push("No calendar is connected, so this briefing works from the date alone."); }
   else if (t.length) {
-    const lastEnd = Math.max(...t.map(endMin)); // the latest end, not the latest start
+    const lastEnd = Math.max(...occ.filter((o) => !o.allDay && toMin(o.time) !== null).map(endMin)); // the latest end of anything booked today, carried-over bookings included
     headline = `${t.length} timed ${t.length === 1 ? "entry" : "entries"}, the first at ${fmt12(toMin(t[0].time)!)}`;
     parts.push(`Today holds ${t.length} timed ${t.length === 1 ? "entry" : "entries"}: the first is ${t[0].title} at ${fmt12(toMin(t[0].time)!)}, and the last ends around ${fmt12(lastEnd)}${lastEnd >= 1440 ? " after midnight" : ""}.`);
   } else if (occ.some((o) => o.continued)) { const c = occ.find((o) => o.continued)!; headline = `${c.title} continues${c.end ? ` until ${fmt12(toMin(c.end)!)}` : ""}`; parts.push(`${c.title} carries over from an earlier day${c.end ? ` and runs until ${fmt12(toMin(c.end)!)}` : ""}.`); }
@@ -346,7 +347,7 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
     const ahead: [string, GuideOcc][] = [];
     for (let i = 1; i <= 7; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) if (!o.continued) ahead.push([d, o]); }
     if (ahead.length) { const [d, o] = ahead[0]; parts.push(`The next seven days hold ${ahead.length} more ${ahead.length === 1 ? "entry" : "entries"}; next is ${o.title} on ${shortDate(d)}${o.allDay ? "" : ` at ${fmt12(toMin(o.time)!)}`}.`); }
-    else parts.push(opts.partial ? "Nothing more in the next seven days on the calendars that could be read." : "The next seven days are clear on your calendars.");
+    else parts.push(opts.partial ? "No new entries start in the next seven days on the calendars that could be read." : "No new entries start in the next seven days on your calendars.");
     const dl = upcomingDeadlines(date, occFor, 14).find((x) => x.kind === "deadline");
     if (dl) parts.push(`Nearest deadline-like entry: ${dl.occ.title}, ${dl.days === 0 ? "today" : dl.days === 1 ? "tomorrow" : `in ${dl.days} days (${shortDate(dl.date)})`}.`);
   }
@@ -369,7 +370,7 @@ export function morningCards(date: string, ctx: MorningCtx): Card[] {
   const [word, def] = pickOf(r, WORDS), [tr, en, gist] = pickOf(r, PROVERBS), [mt, mtext] = MEDITATIONS[doy % MEDITATIONS.length];
   const t = timed(occ), a = allDay(occ), loose = upcomingDeadlines(date, ctx.occFor, 14), free = ctx.hasCalendar ? freeBlocks(occ) : [];
   const schedule: Card["lines"] = [
-    ...t.map((o) => ({ label: fmt12(toMin(o.time)!), text: o.title + (o.location ? ` · ${o.location}` : ""), why: o.end ? `until ${fmt12(toMin(o.end)!)}${o.source ? ` · ${o.source}` : ""}` : o.source })),
+    ...t.map((o) => ({ label: fmt12(toMin(o.time)!), text: o.title + (o.location ? ` · ${o.location}` : ""), why: o.end ? `until ${fmt12(toMin(o.end)!)}${o.endDate ? ` on ${shortDate(o.endDate)}` : ""}${o.source ? ` · ${o.source}` : ""}` : o.source })),
     ...a.map((o) => ({ label: "All day", text: o.title, why: o.source })),
     ...occ.filter((o) => o.continued).map((o) => ({ label: "Ongoing", text: o.title, why: `continues from an earlier day${o.end ? `, until ${fmt12(toMin(o.end)!)}` : ""}` })),
   ];

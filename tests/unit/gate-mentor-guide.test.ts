@@ -64,6 +64,13 @@ describe("Do · Read · Go · Leave", () => {
     expect(timed([{ ...at("Site shift", "00:00", "10:00"), continued: true }])).toEqual([]);
     expect(briefing("2026-12-07", () => [at("Shift", "09:00", "18:00"), at("Review", "15:00", "16:00")], { hasCalendar: true }).text).toContain("the last ends around 6:00 PM");
   });
+  it("lets a carried-over booking set the closing time and the Do line, and shows a booking's end day", () => {
+    const shift = { ...at("Site shift", "00:00", "18:00"), continued: true };
+    expect(briefing("2026-12-08", () => [shift, at("Review", "15:00", "16:00")], { hasCalendar: true }).text).toContain("the last ends around 6:00 PM");
+    expect(recommend("2026-12-08", [{ ...shift, end: "23:59" }])[0].text).toContain("Give the day to Site shift");
+    const cards = morningCards("2026-12-07", { occFor: (d) => (d === "2026-12-07" ? [{ ...at("Night pour", "18:00", "10:00"), endDate: "2026-12-08" }] : []), hasCalendar: true });
+    expect(cards.find((c) => c.id === "schedule")!.lines[0].why).toContain("until 10:00 AM on Tue 8 Dec");
+  });
   it("describes a day held by a carried-over booking as booked", () => {
     const occ = [{ ...at("Site shift", "00:00", "18:00"), continued: true }];
     expect(briefing("2026-12-08", () => occ, { hasCalendar: true }).headline).toBe("Site shift continues until 6:00 PM");

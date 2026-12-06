@@ -84,6 +84,9 @@ describe("calendar days for the page", () => {
     expect(span.days["2027-01-01"][0]).toMatchObject({ time: "00:00", end: "10:00", continued: true }); // under way when the range starts
     const midnight = livePayload({ events: ev("20261214T140000Z", "20261215T050000Z"), fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
     expect(midnight.days["2026-12-15"]).toBeUndefined(); // ending at midnight leaves the next day free
+    const floating = livePayload({ events: ev("20261207T090000", "20261208T100000"), fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
+    expect(floating.days["2026-12-07"][0]).toMatchObject({ time: "09:00", end: "10:00", endDate: "2026-12-08" });
+    expect(floating.days["2026-12-08"][0]).toMatchObject({ continued: true, end: "10:00" }); // floating times keep their end day
     expect(p.feeds[1]).toMatchObject({ ok: false, label: "calendar 2" });
     expect(p.feeds[1].advice).toMatch(/Secret address in iCal format/);
     expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);
