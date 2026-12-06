@@ -7,6 +7,7 @@ import { APP_CSP, PRIVATE_HEADERS, livePayload, parseRange, signedIn } from "@/l
 import { MENS_APP_HTML, MENS_APP_SHA256 } from "@/lib/mentor/mens/app-html.generated";
 import { MENS_ANATOMY_JSON } from "@/lib/mentor/mens/anatomy.generated";
 import { GUIDE_VERSION } from "@/lib/mentor/guide";
+import { NextRequest } from "next/server";
 
 // MENS v0.6 at /go/mentor: the page, its calendar days and its anatomy all sit behind the password.
 // Made-up password and calendar; no real secret or event is in the repo.
@@ -32,6 +33,25 @@ describe("MENS live page gate", () => {
     expect(PRIVATE_HEADERS["X-Robots-Tag"]).toMatch(/noindex/);
     expect(APP_CSP).toContain("frame-ancestors 'self'");
     expect(APP_CSP).toContain("connect-src 'self'");
+  });
+  it("answers a request without a session with a redirect or 401 and none of the page or anatomy", async () => {
+    const prev = process.env.MENTOR_PASSWORD; process.env.MENTOR_PASSWORD = PW;
+    try {
+      const app = await import("@/app/go/mentor/app/route"), anat = await import("@/app/go/mentor/anatomy/route");
+      const bare = (path: string, cookie?: string) => new NextRequest(`https://artemis.example${path}`, cookie ? { headers: { cookie: `mentor_session=${cookie}` } } : undefined);
+      const r1 = await app.GET(bare("/go/mentor/app"));
+      expect(r1.status).toBe(303);
+      expect(r1.headers.get("location")).toBe("https://artemis.example/go/mentor");
+      expect(await r1.text()).not.toContain("MENS · ATRIUM");
+      const r2 = await anat.GET(bare("/go/mentor/anatomy", "1234567890123.forged"));
+      expect(r2.status).toBe(401);
+      expect(await r2.text()).not.toContain("Z-Anatomy");
+      const ok = await app.GET(bare("/go/mentor/app", issueSession(PW)));
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("cache-control")).toMatch(/private, no-store/);
+      expect(ok.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
+      expect(await ok.text()).toBe(MENS_APP_HTML);
+    } finally { if (prev === undefined) delete process.env.MENTOR_PASSWORD; else process.env.MENTOR_PASSWORD = prev; }
   });
   it("frames MENS only after the password check on /go/mentor", () => {
     const page = fs.readFileSync("app/go/mentor/page.tsx", "utf8");
