@@ -207,7 +207,7 @@
   <section class="top-copy" aria-labelledby="concept-title">
     <div class="index">Octavian Rotunda</div>
     <h1 id="concept-title">A room that turns like memory.</h1>
-    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v3 — Octagon + İznik Cell pattern modes.</p>
+    <p class="lede">Eight centered art faces are mounted on the true side planes of an octagonal museum body. Scroll, swipe, or orbit to let the facade become the guide. Build v4 — Octagon + İznik Cell pattern modes · free orbit.</p>
   </section>
 
   <aside class="metrics" aria-label="Model summary">
@@ -274,11 +274,19 @@
       if (controls) {
         controls.target.set(0, 3.7, 0);
         controls.enableDamping = true;
-        controls.dampingFactor = 0.065;
-        controls.minDistance = 9;
-        controls.maxDistance = 28;
-        controls.maxPolarAngle = Math.PI * 0.49;
-        controls.minPolarAngle = 0.12;
+        controls.dampingFactor = 0.08;
+        controls.rotateSpeed = 1.0;
+        controls.zoomSpeed = 1.0;
+        controls.panSpeed = 1.0;
+        controls.screenSpacePanning = true;
+        controls.enablePan = true;
+        controls.minDistance = 2.2;
+        controls.maxDistance = 40;
+        controls.maxPolarAngle = Math.PI * 0.95;
+        controls.minPolarAngle = 0.05;
+        // Free orbit: any user grab instantly cancels chapter easing and holds the drift off.
+        controls.addEventListener('start', function () { easing = false; lastInputAt = performance.now(); });
+        controls.addEventListener('end', function () { lastInputAt = performance.now(); });
         controls.enablePan = false;
       }
 
@@ -511,7 +519,13 @@
       iznikGroup.visible = false;
       model.add(iznikGroup);
       var iznikCells = [];
-      function rdCellGeometry() {
+      function rdCellGeometry(focalY) {
+        // Aspect-true band mapping (DeepSeek-verified): u full width; v window = 0.441942 of
+        // texture height centred on the focal point, so texel density matches on both axes
+        // and the painting is never stretched across the rhombus (was x2.263 in v3).
+        var SV = 1 / (2 * Math.SQRT2) / 1.6; // 0.220971
+        var vCenter = Math.max(SV, Math.min(1 - SV, 1 - focalY));
+        var HTU = 0.5 / 1280, HTV = 0.5 / 2048;
         var posArr = [], uvArr = [];
         var axes = [[1,0,0],[0,1,0],[0,0,1]];
         var pairs = [[0,1],[0,2],[1,2]];
@@ -542,7 +556,9 @@
               var du = (p[0]-C[0])*eu[0] + (p[1]-C[1])*eu[1] + (p[2]-C[2])*eu[2];
               var dv = (p[0]-C[0])*ev[0] + (p[1]-C[1])*ev[1] + (p[2]-C[2])*ev[2];
               posArr.push(p[0], p[1], p[2]);
-              uvArr.push(du / (2 * Math.SQRT2) + 0.5, dv / 2 + 0.5);
+              var uu = Math.max(HTU, Math.min(1 - HTU, du / (2 * Math.SQRT2) + 0.5));
+              var vv = Math.max(HTV, Math.min(1 - HTV, vCenter + dv * SV));
+              uvArr.push(uu, vv);
             });
           }); });
         });
@@ -552,11 +568,12 @@
         g.computeVertexNormals();
         return g;
       }
-      var rdGeometry = rdCellGeometry();
+      var rdGeometry = null; // per-cell geometry now (focal-dependent UVs), built in the loop below
       for (var cellSide = 0; cellSide < 8; cellSide++) {
         (function (sideIndex) {
           var cellFrame = sideFrame(sideIndex);
-          var cell = new THREE.Mesh(rdGeometry, new THREE.MeshStandardMaterial({ color: 0xead3b5, roughness: .5, metalness: .02, side: THREE.DoubleSide }));
+          var cellGeo = rdCellGeometry(artItems[sideIndex].fy);
+          var cell = new THREE.Mesh(cellGeo, new THREE.MeshStandardMaterial({ color: 0xead3b5, roughness: .5, metalness: .02, side: THREE.DoubleSide }));
           cell.position.copy(cellFrame.normal).multiplyScalar(6.0);
           cell.position.y = 3.6;
           cell.scale.setScalar(0.95);
@@ -565,7 +582,7 @@
           iznikGroup.add(cell);
           iznikCells.push(cell);
           var cellEdges = new THREE.LineSegments(
-            new THREE.EdgesGeometry(rdGeometry, 1),
+            new THREE.EdgesGeometry(cellGeo, 1),
             new THREE.LineBasicMaterial({ color: darkMode ? 0xe8bd72 : 0x8a6a2f, transparent: true, opacity: .55 })
           );
           cell.add(cellEdges);
@@ -670,6 +687,7 @@
         chapterTitle.textContent = artItems[activeChapter].title;
       }
       var wheelLock = 0;
+      canvas.addEventListener('pointerdown', function () { easing = false; lastInputAt = performance.now(); }, { passive: true });
       window.addEventListener('wheel', function (event) {
         var now = performance.now();
         if (now - wheelLock < 620 || Math.abs(event.deltaY) < 16) return;
@@ -727,7 +745,7 @@
         requestAnimationFrame(render);
         var elapsed = clock.getElapsedTime();
         var idle = performance.now() - lastInputAt;
-        if (!reduceMotion && !easing && idle > 2600 && controls) {
+        if (!reduceMotion && !easing && idle > 4000 && controls) {
           var frame = sideFrame(activeChapter);
           var orbit = Math.sin(elapsed * .32) * .42;
           var rise = Math.sin(elapsed * .21) * .18;
@@ -766,8 +784,9 @@
           if (mesh.material && mesh.material.emissiveIntensity !== undefined) mesh.material.emissiveIntensity = active ? (darkMode ? .36 : .13) : (darkMode ? .11 : .035);
         }
         if (iznikGroup.visible && !reduceMotion) {
+          key.intensity = (darkMode ? 2.15 : 1.65) + Math.sin(elapsed * 0.7) * 0.14;
           for (var cm = 0; cm < iznikCells.length; cm++) {
-            iznikCells[cm].rotateY((cm === activeChapter ? .0035 : .0016) * (cm % 2 ? 1 : -1));
+            if (cm !== activeChapter) iznikCells[cm].rotateY(0.0016 * (cm % 2 ? 1 : -1));
             var cTarget = cm === activeChapter ? 1.08 : 0.95;
             var cs = iznikCells[cm].scale.x + (cTarget - iznikCells[cm].scale.x) * .05;
             iznikCells[cm].scale.setScalar(cs);

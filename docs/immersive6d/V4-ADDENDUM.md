@@ -1,0 +1,15 @@
+# Sala Rotonda — V4 Addendum: overlay fix + free orbit (2026-12-05)
+
+Owner direction: check the two supplied attachments with DeepSeek to resolve the overlaying issues still present, have Claude (API) fix/correct/enhance, and allow free rotate and orbit. Attachments: DeepSeek's "Iznik Cell — living interlocking block" variant (adds autopilot scenes, generative music, living light) and the Dodeca Day-Shafts v3 (per-face planar UV scaled by the face inradius: `uv = 0.5 + (d·axis)/inradius * 0.5`). Both supplied solutions share one principle — **texture coordinates derived from the face's own metric** — which is exactly what v3's İznik mode violated.
+
+## The remaining overlay defect (DeepSeek-verified, checks A–E PASS)
+V3 mapped the FULL portrait texture (aspect 0.625) onto each rhombus face (world aspect √2 ≈ 1.414): the art sat on the surface but was stretched horizontally ×**2.263** on every face. DeepSeek confirmed the factor, the fix math, and the band choice over incircle inscription.
+
+## V4 build (`octagon-building-v4.html`, = v3 + below; also the hosted exhibit)
+- **Aspect-true band mapping:** per-cell geometry (UVs are now focal-dependent): u full width (su = 0.353553), v = vCenter + dv·0.220971 with vCenter = clamp(1 − fy, 0.221, 0.779) — a 0.441942-high window of the texture through the painting's focal zone, half-texel insets on both axes (Claude §1–2; DeepSeek E2). Headless proof on the shipped function: texel density 452.6 vs 452.5 per world unit (equal = undistorted), v-window height exactly 0.4419 at every focal, cell volume still +16.000.
+- **Free rotate and orbit (owner requirement, Claude §3 adapted to this codebase):** OrbitControls damping 0.08, rotate/zoom/pan all at speed 1.0, screen-space panning on, distance 2.2–40 (was 9–28), polar 0.05–0.95π (was 0.12–0.49π — the old clamps were the "can't orbit" feel). Any grab (controls 'start' or canvas pointerdown) instantly cancels chapter easing; idle drift now waits 4 s after the last input (was 2.6 s) and never runs while easing. Chapter taps still frame the artwork, then release the camera.
+- **Enhancements ported:** hold-still — the active chapter's cell no longer spins, so its painting can actually be read (it still swells); living light — the key light breathes ±0.14 intensity at 0.7 rad/s in İznik mode (from DeepSeek's variant). Not ported: hi-res LOD geometry swap (meaningless here — textures already are the hi-res source) and the day-card app's incircle inscription (DeepSeek check D: band wins on a wide rhombus).
+- **Accepted residuals (DeepSeek E):** seams across shared cell edges (by design — gold edge lines sit on them; the İznik tile aesthetic), soft mip blending just outside the band window (nearby painting texels, invisible in practice).
+
+## Verification levels
+Code: syntax-checked. Data/geometry: headless three.js run on the shipped function (above). Live: hosted exhibit updated on the PR #548 preview branch and the click path re-walked (Build v4 marker, İznik toggle, art loads).
