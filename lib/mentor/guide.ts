@@ -5,7 +5,7 @@
 // Honesty rules carried over from Mentor Calendar 2026 v2: a mentor's counsel is a distilled teaching in our
 // words, never a quotation; a leave-by time is a planning assumption, never a measured route.
 
-export type GuideOcc = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string };
+export type GuideOcc = { title: string; time: string | null; end: string | null; allDay: boolean; location?: string; source?: string; endDate?: string; continued?: boolean };
 export type Basis = "observed" | "guidance" | "computed" | "curated" | "assumption";
 export type RecLine = { label: "DO" | "READ" | "GO" | "LEAVE"; text: string; why: string; basis: Basis };
 export type Mentor = { name: string; domain: string; color: string; counsel: string };
@@ -145,7 +145,8 @@ export function fmt12(min: number): string {
 export function leaveBy(startMin: number): string { const t = startMin - TRAVEL_MIN; return t < 0 ? `${fmt12(t)} the evening before` : fmt12(t); }
 const dur = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`);
 
-export const timed = (occ: GuideOcc[]) => occ.filter((o) => !o.allDay && toMin(o.time) !== null).sort((a, b) => toMin(a.time)! - toMin(b.time)!);
+/** Timed entries that start on this day (a booking carried over from an earlier day is left out; it still blocks time). */
+export const timed = (occ: GuideOcc[]) => occ.filter((o) => !o.allDay && !o.continued && toMin(o.time) !== null).sort((a, b) => toMin(a.time)! - toMin(b.time)!);
 export const allDay = (occ: GuideOcc[]) => occ.filter((o) => o.allDay);
 
 // word edges that understand letters like ü and ş (JavaScript's \b does not)
@@ -161,7 +162,7 @@ export const isVirtual = (o: GuideOcc) => VIRTUAL.test(o.location || "") || new 
 /** Open stretches between timed entries inside the working day (default 08:00 to 20:00), longest first. */
 export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_END, minLen = 30): { from: number; to: number; minutes: number }[] {
   const lo = toMin(dayStart)!, hi = toMin(dayEnd)!;
-  const busy = timed(occ).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; /* an end at or before the start runs past midnight */ return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
+  const busy = occ.filter((o) => !o.allDay && toMin(o.time) !== null).map((o) => { const s = toMin(o.time)!; const e0 = toMin(o.end); const e = o.endDate ? 1440 : e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; /* ends on a later day, or at/before its start: runs past midnight */ return [Math.max(lo, s), Math.min(hi, e)] as [number, number]; })
     .filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
   const out: { from: number; to: number; minutes: number }[] = [];
   let cur = lo;
@@ -171,6 +172,8 @@ export function freeBlocks(occ: GuideOcc[], dayStart = DAY_START, dayEnd = DAY_E
 }
 export const busyMinutes = (occ: GuideOcc[]) => { const lo = toMin(DAY_START)!, hi = toMin(DAY_END)!; return hi - lo - freeBlocks(occ, DAY_START, DAY_END, 1).reduce((s, b) => s + b.minutes, 0); };
 
+/** When an entry ends, in minutes from this day's midnight (past 1440 means after midnight). */
+export function endMin(o: GuideOcc): number { const s = toMin(o.time)!, e0 = toMin(o.end); return o.endDate ? 1440 + (e0 ?? 0) : e0 === null ? s + ASSUMED_EVENT_MIN : e0 > s ? e0 : e0 + 1440; }
 const label = (o: GuideOcc) => `${o.title}${o.allDay ? "" : o.time ? ` at ${fmt12(toMin(o.time)!)}` : ""}`;
 
 // ---------- Do / Read / Go / Leave ----------
@@ -331,16 +334,16 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
   let headline: string;
   if (!opts.hasCalendar) { headline = "No calendar connected"; parts.push("No calendar is connected, so this briefing works from the date alone."); }
   else if (t.length) {
-    const last = t[t.length - 1], lastEnd = toMin(last.end) ?? toMin(last.time)! + ASSUMED_EVENT_MIN;
+    const lastEnd = Math.max(...t.map(endMin)); // the latest end, not the latest start
     headline = `${t.length} timed ${t.length === 1 ? "entry" : "entries"}, the first at ${fmt12(toMin(t[0].time)!)}`;
-    parts.push(`Today holds ${t.length} timed ${t.length === 1 ? "entry" : "entries"}: the first is ${t[0].title} at ${fmt12(toMin(t[0].time)!)}, and the last ends around ${fmt12(lastEnd)}.`);
+    parts.push(`Today holds ${t.length} timed ${t.length === 1 ? "entry" : "entries"}: the first is ${t[0].title} at ${fmt12(toMin(t[0].time)!)}, and the last ends around ${fmt12(lastEnd)}${lastEnd >= 1440 ? " after midnight" : ""}.`);
   } else if (opts.partial) { headline = "Nothing timed on the calendars that could be read"; parts.push("Nothing timed is on the calendars that could be read today; at least one calendar could not be read, so the day may not be as open as it looks."); }
   else { headline = "An open day: nothing timed"; parts.push("Nothing timed is on your calendars today, so the day’s schedule is yours to write."); }
   if (a.length) parts.push(`All day: ${a.map((o) => o.title).join("; ")}.`);
   if (opts.hasCalendar && free && t.length) parts.push(`Longest open stretch between 8 AM and 8 PM: ${fmt12(free.from)}–${fmt12(free.to)} (${dur(free.minutes)}).`);
   if (opts.hasCalendar) {
     const ahead: [string, GuideOcc][] = [];
-    for (let i = 1; i <= 7; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) ahead.push([d, o]); }
+    for (let i = 1; i <= 7; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) if (!o.continued) ahead.push([d, o]); }
     if (ahead.length) { const [d, o] = ahead[0]; parts.push(`The next seven days hold ${ahead.length} more ${ahead.length === 1 ? "entry" : "entries"}; next is ${o.title} on ${shortDate(d)}${o.allDay ? "" : ` at ${fmt12(toMin(o.time)!)}`}.`); }
     else parts.push(opts.partial ? "Nothing more in the next seven days on the calendars that could be read." : "The next seven days are clear on your calendars.");
     const dl = upcomingDeadlines(date, occFor, 14).find((x) => x.kind === "deadline");
@@ -352,7 +355,7 @@ export function briefing(date: string, occFor: (d: string) => GuideOcc[], opts: 
 
 export function upcomingDeadlines(date: string, occFor: (d: string) => GuideOcc[], days = 14): { date: string; days: number; occ: GuideOcc; kind: "deadline" | "occasion" }[] {
   const out: { date: string; days: number; occ: GuideOcc; kind: "deadline" | "occasion" }[] = [];
-  for (let i = 0; i <= days; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) { if (isDeadline(o)) out.push({ date: d, days: i, occ: o, kind: "deadline" }); else if (isOccasion(o) && i <= 7) out.push({ date: d, days: i, occ: o, kind: "occasion" }); } }
+  for (let i = 0; i <= days; i++) { const d = gAddDays(date, i); for (const o of occFor(d)) { if (o.continued) continue; if (isDeadline(o)) out.push({ date: d, days: i, occ: o, kind: "deadline" }); else if (isOccasion(o) && i <= 7) out.push({ date: d, days: i, occ: o, kind: "occasion" }); } }
   return out;
 }
 
@@ -367,6 +370,7 @@ export function morningCards(date: string, ctx: MorningCtx): Card[] {
   const schedule: Card["lines"] = [
     ...t.map((o) => ({ label: fmt12(toMin(o.time)!), text: o.title + (o.location ? ` · ${o.location}` : ""), why: o.end ? `until ${fmt12(toMin(o.end)!)}${o.source ? ` · ${o.source}` : ""}` : o.source })),
     ...a.map((o) => ({ label: "All day", text: o.title, why: o.source })),
+    ...occ.filter((o) => o.continued).map((o) => ({ label: "Ongoing", text: o.title, why: `continues from an earlier day${o.end ? `, until ${fmt12(toMin(o.end)!)}` : ""}` })),
   ];
   if (!schedule.length) schedule.push({ text: ctx.hasCalendar ? "No entries on your calendars for this date." : "Connect your calendar to see your day here." });
   const gap = ctx.partial ? " At least one calendar could not be read, so entries may be missing." : "";

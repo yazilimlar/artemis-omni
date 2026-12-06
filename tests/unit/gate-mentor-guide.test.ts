@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import {
-  MENTORS, SCHOOLS, SOLIDS, TRAVEL_MIN, briefing, leaveFor, fmt12, freeBlocks, geometry, mentorWeek, morningCards, recommend, roadStart, sequence, tradeMath, upcomingDeadlines, weekPlan, type GuideOcc,
+  MENTORS, SCHOOLS, SOLIDS, TRAVEL_MIN, briefing, leaveFor, timed, fmt12, freeBlocks, geometry, mentorWeek, morningCards, recommend, roadStart, sequence, tradeMath, upcomingDeadlines, weekPlan, type GuideOcc,
 } from "@/lib/mentor/guide";
 
 // MENS v0.6 mentor guide: made-up calendar entries only; nothing personal is in the repo.
@@ -57,6 +57,12 @@ describe("Do · Read · Go · Leave", () => {
   });
   it("counts an entry that ends at or before its start as running past midnight", () => {
     expect(freeBlocks([at("Night shift", "09:00", "00:00")])).toEqual([{ from: 480, to: 540, minutes: 60 }]);
+  });
+  it("treats a booking that runs into the next day as busy on both days, and names the latest end", () => {
+    expect(freeBlocks([{ ...at("Site shift", "09:00", "10:00"), endDate: "2026-12-08" }])).toEqual([{ from: 480, to: 540, minutes: 60 }]);
+    expect(freeBlocks([{ ...at("Site shift", "00:00", "10:00"), continued: true }]).map((b) => [b.from, b.to])).toEqual([[600, 1200]]);
+    expect(timed([{ ...at("Site shift", "00:00", "10:00"), continued: true }])).toEqual([]);
+    expect(briefing("2026-12-07", () => [at("Shift", "09:00", "18:00"), at("Review", "15:00", "16:00")], { hasCalendar: true }).text).toContain("the last ends around 6:00 PM");
   });
   it("gives a week that crosses New Year the selected date's school", () => {
     const plan = weekPlan("2025-12-29", () => [], "2026-01-01");

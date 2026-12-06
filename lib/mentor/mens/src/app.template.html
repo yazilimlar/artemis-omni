@@ -221,8 +221,8 @@ body.pure .brand,body.pure .hero,body.pure aside#plan,body.pure #labels{opacity:
     <div class="sec">Observatory</div>
     <div class="seg" id="spin"><button data-spin="synced" class="on">Synced</button><button data-spin="independent">Independent</button><button data-spin="counter">Counter</button></div>
     <div class="row"><label class="chk"><input type="checkbox" id="opt-halo" checked> Unity halo</label><label class="chk"><input type="checkbox" id="opt-net" checked> Network</label><label class="chk"><input type="checkbox" id="opt-auto" checked> Rotate</label></div>
-    <div class="row"><span>Speed</span><input type="range" id="opt-speed" min="0" max="3" step="0.1" value="1"><span id="opt-speed-v">1.0×</span></div>
-    <div class="row"><span>Shell</span><input type="range" id="opt-nest" min="1.15" max="1.8" step="0.01" value="1.38"><span id="opt-nest-v">1.38×</span></div>
+    <div class="row"><label for="opt-speed">Speed</label><input type="range" id="opt-speed" min="0" max="3" step="0.1" value="1"><span id="opt-speed-v">1.0×</span></div>
+    <div class="row"><label for="opt-nest">Shell</label><input type="range" id="opt-nest" min="1.15" max="1.8" step="0.01" value="1.38"><span id="opt-nest-v">1.38×</span></div>
     <div class="foot-note" id="plan-note"></div>
   </div>
 </aside>
@@ -367,7 +367,7 @@ const APPS = {
     let node;
     if (hasCal(date)) { // v0.6: the edition is written by rule from your live calendar and the week's mentor
       const b = G.briefing(date, calFor, { hasCalendar: true, partial: partialCal() }), mine = calFor(date), mw = G.mentorWeek(date);
-      items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
+      items = mine.length ? mine.map((o) => el('li', {}, `${o.allDay ? 'All day' : o.continued ? 'Ongoing' : G.fmt12(G.toMin(o.time))} — ${o.title}${o.location ? ' · ' + o.location : ''}`)) : [el('li', {}, 'Nothing on your calendars today.')];
       const recs = el('ul', { class: 'recs' }, G.recommend(date, mine, { hasCalendar: true }).map((r) => el('li', {}, el('span', { class: 'rl' }, r.label), el('span', {}, r.text, el('small', {}, r.why)))));
       if (mode === 'tablet') node = el('article', { class: 'ed tablet' }, el('div', { class: 'kicker' }, 'Inscriptio · ex calendario'), el('h1', {}, 'MENS'), el('div', { class: 'roman' }, W.tabletDate(date)), el('h2', {}, b.headline), el('ul', {}, items), el('div', { class: 'kicker' }, `sub ${mw.mentor.name}`));
       else node = el('article', { class: 'ed ' + mode },
@@ -566,6 +566,7 @@ for (const [id, app] of Object.entries(APPS)) {
   const grip = el('div', { class: 'grip', 'aria-hidden': 'true' });
   const n = el('section', { class: 'win', id: 'win-' + id, 'data-app': id, role: 'dialog', 'aria-label': app.title, tabindex: '0' }, bar, body, foot, grip);
   n.addEventListener('pointerdown', () => { wm.focus(id); paint(); });
+  n.addEventListener('focusin', () => { const top = wm.list().filter((w) => !w.minimized).at(-1); if (!top || top.id !== id) { wm.focus(id); paint(); } }); // Tab into a covered window brings it to the front
   n.addEventListener('keydown', (e) => { if (e.target !== n) return; const w = wm.get(id), st = e.shiftKey ? 40 : 10; const k = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key]; if (!k || e.altKey) return; e.preventDefault(); e.ctrlKey ? wm.resize(id, w.w + k[0], w.h + k[1]) : wm.move(id, w.x + k[0], w.y + k[1]); paint(); save(); });
   drag(bar, id, 'move'); drag(grip, id, 'resize');
   nodes[id] = n; desk.append(n);

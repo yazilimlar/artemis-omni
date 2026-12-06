@@ -76,6 +76,9 @@ describe("calendar days for the page", () => {
     expect(p.days["2026-12-10"]).toEqual([{ title: "Site walk", time: "09:00", end: "10:30", allDay: false, location: "Pier 36" }]);
     expect(p.days["2026-12-25"][0]).toMatchObject({ title: "Holiday", allDay: true });
     expect(p.readAt).toBe("6:05 AM New York time");
+    const two = livePayload({ events: parseIcs(["BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:b1", "SUMMARY:Night pour", "DTSTART:20261214T230000Z", "DTEND:20261215T150000Z", "END:VEVENT", "END:VCALENDAR"].join("\r\n")).events, fetchedAt: new Date(), feeds: [] }, "2026-12-01", "2026-12-31");
+    expect(two.days["2026-12-14"][0]).toMatchObject({ time: "18:00", end: "10:00", endDate: "2026-12-15" });
+    expect(two.days["2026-12-15"][0]).toMatchObject({ time: "00:00", end: "10:00", continued: true });
     expect(p.feeds[1]).toMatchObject({ ok: false, label: "calendar 2" });
     expect(p.feeds[1].advice).toMatch(/Secret address in iCal format/);
     expect(JSON.stringify(p)).not.toMatch(/uid|https?:\/\//i);
